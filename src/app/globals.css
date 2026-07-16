@@ -1,8 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f7fb;
+  --foreground: #1a1a2e;
+  --bg: #f6f7fb;
+  --card: #fff;
+  --fg: #1a1a2e;
+  --muted: #6b7280;
+  --border: #e3e6ef;
+  --accent: #4338ca;
+  --accent-fg: #fff;
+  --chip: #eef0f9;
+  --ok: #16a34a;
 }
 
 @theme inline {
@@ -13,14 +22,53 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --background: #0f1117;
+    --foreground: #e7e9f0;
+    --bg: #0f1117;
+    --card: #171a23;
+    --fg: #e7e9f0;
+    --muted: #9aa1b1;
+    --border: #262a36;
+    --accent: #7c83ff;
+    --accent-fg: #0f1117;
+    --chip: #1e222d;
   }
+}
+
+/* Explicit theme choice (from useTheme) overrides prefers-color-scheme in
+   either direction — "auto" leaves data-theme unset and falls back to the
+   media query above. */
+:root[data-theme="dark"] {
+  --background: #0f1117;
+  --foreground: #e7e9f0;
+  --bg: #0f1117;
+  --card: #171a23;
+  --fg: #e7e9f0;
+  --muted: #9aa1b1;
+  --border: #262a36;
+  --accent: #7c83ff;
+  --accent-fg: #0f1117;
+  --chip: #1e222d;
+}
+
+:root[data-theme="light"] {
+  --background: #f6f7fb;
+  --foreground: #1a1a2e;
+  --bg: #f6f7fb;
+  --card: #fff;
+  --fg: #1a1a2e;
+  --muted: #6b7280;
+  --border: #e3e6ef;
+  --accent: #4338ca;
+  --accent-fg: #fff;
+  --chip: #eef0f9;
+  --ok: #16a34a;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
 }
