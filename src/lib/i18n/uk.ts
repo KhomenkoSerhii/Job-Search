@@ -203,6 +203,8 @@ const uk: Record<string, string> = {
   "settings.telegram.noKvDeploy":
     "На цьому деплої KV не підключений — налаштування бота недоступні.",
   "settings.telegram.saveSuccess": "Збережено ✅",
+  "settings.telegram.saveSuccessWebhook": "Збережено ✅ Вебхук зареєстровано автоматично — кнопки в Telegram працюватимуть.",
+  "settings.telegram.saveSuccessWebhookFailed": "Збережено ✅, але вебхук зареєструвати не вдалося — кнопки в Telegram можуть не працювати.",
   "settings.telegram.saveErrorGeneric": "Помилка збереження",
   "settings.telegram.howToTitle": "Як створити бота",
   "settings.telegram.howTo.step1":
@@ -210,7 +212,7 @@ const uk: Record<string, string> = {
   "settings.telegram.howTo.step2":
     "Дізнайся свій chat_id через @userinfobot — напиши йому будь-що, він відповість твоїм ID.",
   "settings.telegram.howTo.step3":
-    "Для інтерактивних кнопок у Telegram зареєструй вебхук — команда нижче (встав свій токен і секрет):",
+    "Вебхук для кнопок реєструється автоматично при збереженні токена. Якщо кнопки не працюють — зареєструй руками (команда нижче, встав свій токен і секрет деплою):",
   "settings.telegram.howTo.note":
     "Дайджест надсилається 3 рази на день і показує лише нові вакансії.",
   "settings.profile.statusLabel": "Профіль",

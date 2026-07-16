@@ -202,6 +202,8 @@ const en: Record<string, string> = {
   "settings.telegram.noKvDeploy":
     "KV isn't connected on this deployment — bot settings are unavailable.",
   "settings.telegram.saveSuccess": "Saved ✅",
+  "settings.telegram.saveSuccessWebhook": "Saved ✅ Webhook registered automatically — Telegram buttons will work.",
+  "settings.telegram.saveSuccessWebhookFailed": "Saved ✅, but webhook registration failed — Telegram buttons may not work.",
   "settings.telegram.saveErrorGeneric": "Save error",
   "settings.telegram.howToTitle": "How to create a bot",
   "settings.telegram.howTo.step1":
@@ -209,7 +211,7 @@ const en: Record<string, string> = {
   "settings.telegram.howTo.step2":
     "Find your chat_id via @userinfobot — send it any message and it replies with your ID.",
   "settings.telegram.howTo.step3":
-    "For interactive Telegram buttons, register a webhook — the command below (fill in your token and secret):",
+    "The button webhook is registered automatically when you save the token. If the buttons don't work, register it manually (command below — fill in your token and the deployment secret):",
   "settings.telegram.howTo.note":
     "The digest is sent 3 times a day and shows only new jobs.",
   "settings.profile.statusLabel": "Profile",

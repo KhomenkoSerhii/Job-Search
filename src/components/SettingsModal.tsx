@@ -132,7 +132,14 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       }
       setStatus(data as SettingsStatus);
       setToken("");
-      setSaveMsg(t("settings.telegram.saveSuccess"));
+      const webhook = (data as { webhook?: string }).webhook;
+      setSaveMsg(
+        webhook === "registered"
+          ? t("settings.telegram.saveSuccessWebhook")
+          : webhook === "failed"
+            ? t("settings.telegram.saveSuccessWebhookFailed")
+            : t("settings.telegram.saveSuccess"),
+      );
     } catch (e) {
       setSaveMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
     } finally {
