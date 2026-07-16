@@ -202,6 +202,10 @@ const en: Record<string, string> = {
   "settings.telegram.noKvDeploy":
     "KV isn't connected on this deployment — bot settings are unavailable.",
   "settings.telegram.saveSuccess": "Saved ✅",
+  "settings.telegram.test": "📨 Test",
+  "settings.telegram.testing": "Sending…",
+  "settings.telegram.testTitle": "Send a test message to the configured bot",
+  "settings.telegram.testSent": "Test message sent ✅ — check Telegram",
   "settings.telegram.saveSuccessWebhook": "Saved ✅ Webhook registered automatically — Telegram buttons will work.",
   "settings.telegram.saveSuccessWebhookFailed": "Saved ✅, but webhook registration failed — Telegram buttons may not work.",
   "settings.telegram.saveErrorGeneric": "Save error",

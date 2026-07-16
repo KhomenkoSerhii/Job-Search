@@ -46,6 +46,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [token, setToken] = useState("");
   const [chatId, setChatId] = useState("");
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
   const [howToOpen, setHowToOpen] = useState(false);
   const [origin, setOrigin] = useState("");
@@ -144,6 +145,26 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       setSaveMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const sendTest = async () => {
+    setTesting(true);
+    try {
+      const r = await fetch("/api/telegram/test", {
+        method: "POST",
+        headers: { "x-user-id": getUserId() },
+      });
+      const data = (await r.json().catch(() => ({}))) as { error?: string };
+      setSaveMsg(
+        r.ok
+          ? t("settings.telegram.testSent")
+          : data.error || t("settings.telegram.saveErrorGeneric"),
+      );
+    } catch (e) {
+      setSaveMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
+    } finally {
+      setTesting(false);
     }
   };
 
@@ -363,6 +384,15 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
             >
               {saving ? t("settings.telegram.saving") : t("settings.telegram.save")}
+            </button>
+            <button
+              type="button"
+              disabled={testing}
+              onClick={sendTest}
+              title={t("settings.telegram.testTitle")}
+              className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
+            >
+              {testing ? t("settings.telegram.testing") : t("settings.telegram.test")}
             </button>
           </div>
           {saveMsg ? <div className="mb-2 text-xs text-(--muted)">{saveMsg}</div> : null}

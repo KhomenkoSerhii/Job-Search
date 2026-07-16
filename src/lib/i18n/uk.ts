@@ -203,6 +203,10 @@ const uk: Record<string, string> = {
   "settings.telegram.noKvDeploy":
     "На цьому деплої KV не підключений — налаштування бота недоступні.",
   "settings.telegram.saveSuccess": "Збережено ✅",
+  "settings.telegram.test": "📨 Тест",
+  "settings.telegram.testing": "Надсилаю…",
+  "settings.telegram.testTitle": "Надіслати тестове повідомлення в налаштований бот",
+  "settings.telegram.testSent": "Тестове повідомлення надіслано ✅ — перевір Telegram",
   "settings.telegram.saveSuccessWebhook": "Збережено ✅ Вебхук зареєстровано автоматично — кнопки в Telegram працюватимуть.",
   "settings.telegram.saveSuccessWebhookFailed": "Збережено ✅, але вебхук зареєструвати не вдалося — кнопки в Telegram можуть не працювати.",
   "settings.telegram.saveErrorGeneric": "Помилка збереження",
