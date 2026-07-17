@@ -1,13 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme, ACCENT_PRESETS, type ThemeMode } from "@/hooks/useTheme";
 import { getUserId } from "@/hooks/useUserId";
-import type { SettingsStatus } from "@/lib/types";
+import { loadJSON, saveJSON, notifyKey } from "@/hooks/useLocalStorage";
+import type { AiScore, SettingsStatus, StatusMap } from "@/lib/types";
 
 const KEY_PROFILE = "jobSearchBuilder.profile";
+const KEY_STATUS = "jobSearchBuilder.status.v1";
+const KEY_AI = "jobSearchBuilder.ai.v1";
 const MAX_PROFILE_LEN = 2000;
+const MAX_DIGEST_LEN = 500;
+const MAX_DIGEST_COMPANIES_LEN = 1500;
+
+// api/settings/route.ts extends the GET/POST response inline with `digest`
+// without touching types.ts (per SPEC-phase8 A1) — mirror that shape here.
+type SettingsStatusWithDigest = SettingsStatus & {
+  digest?: { keywords: string | null; regions: string | null; companies?: string | null };
+  digestPaused?: boolean;
+};
+
+// Same literal defaults config.ts falls back to (env CRON_KEYWORDS / default
+// keywords, and the hardcoded regions string) — used only as UI placeholders.
+const DEFAULT_CRON_KEYWORDS_PLACEHOLDER =
+  "frontend, front-end, react, typescript, fullstack, full stack";
+const DEFAULT_CRON_REGIONS_PLACEHOLDER = "Ukraine, Poland, Europe, EMEA, Remote";
+
+interface BackupFile {
+  statuses: StatusMap;
+  profile: string;
+  aiScores: Record<string, AiScore>;
+  exportedAt: number;
+}
 
 // Профіль зберігається як звичайний рядок (не JSON), щоб /api/ai-score та
 // інший клієнтський код могли читати його без залежності від useLocalStorage.
@@ -27,6 +52,9 @@ function saveProfile(value: string): void {
   } catch {
     // quota exceeded — не критично
   }
+  // B3: lets OnboardingBanner's "заповни профіль" step flip to done in the
+  // same tab without polling localStorage.
+  notifyKey(KEY_PROFILE);
 }
 
 function StatusRow({ label, ok }: { label: string; ok: boolean }) {
@@ -41,7 +69,7 @@ function StatusRow({ label, ok }: { label: string; ok: boolean }) {
 export function SettingsModal({ onClose }: { onClose: () => void }) {
   const { t, lang, setLang } = useI18n();
   const [theme, setTheme] = useTheme();
-  const [status, setStatus] = useState<SettingsStatus | null>(null);
+  const [status, setStatus] = useState<SettingsStatusWithDigest | null>(null);
   const [statusFailed, setStatusFailed] = useState(false);
   const [token, setToken] = useState("");
   const [chatId, setChatId] = useState("");
@@ -54,6 +82,18 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [profileSavedLocally, setProfileSavedLocally] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSaveMsg, setProfileSaveMsg] = useState("");
+  const [digestKeywords, setDigestKeywords] = useState("");
+  const [digestRegions, setDigestRegions] = useState("");
+  const [digestCompanies, setDigestCompanies] = useState("");
+  const [digestSaving, setDigestSaving] = useState(false);
+  const [digestSaveMsg, setDigestSaveMsg] = useState("");
+  const [digestPaused, setDigestPaused] = useState(false);
+  const [pauseToggling, setPauseToggling] = useState(false);
+  const [botMsg, setBotMsg] = useState("");
+  const [deleteBotConfirming, setDeleteBotConfirming] = useState(false);
+  const [deletingBot, setDeletingBot] = useState(false);
+  const [importMsg, setImportMsg] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const stored = loadProfile();
@@ -69,8 +109,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           headers: { "x-user-id": getUserId() },
         });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const data: SettingsStatus = await r.json();
+        const data: SettingsStatusWithDigest = await r.json();
         setStatus(data);
+        setDigestKeywords(data.digest?.keywords ?? "");
+        setDigestRegions(data.digest?.regions ?? "");
+        setDigestCompanies(data.digest?.companies ?? "");
+        setDigestPaused(Boolean(data.digestPaused));
       } catch {
         setStatusFailed(true);
       }
@@ -112,6 +156,97 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     } finally {
       setProfileSaving(false);
     }
+  };
+
+  const saveDigestFilters = async () => {
+    setDigestSaving(true);
+    setDigestSaveMsg("");
+    try {
+      const r = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-user-id": getUserId() },
+        body: JSON.stringify({
+          cronKeywords: digestKeywords,
+          cronRegions: digestRegions,
+          cronCompanies: digestCompanies,
+        }),
+      });
+      const data = await r.json();
+      if (!r.ok) {
+        setDigestSaveMsg(data.error || t("settings.telegram.saveErrorGeneric"));
+        return;
+      }
+      setStatus(data as SettingsStatusWithDigest);
+      setDigestSaveMsg(t("settings.telegram.saveSuccess"));
+    } catch (e) {
+      setDigestSaveMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
+    } finally {
+      setDigestSaving(false);
+    }
+  };
+
+  const handleExport = () => {
+    const backup: BackupFile = {
+      statuses: loadJSON<StatusMap>(KEY_STATUS, {}),
+      profile: loadProfile(),
+      aiScores: loadJSON<Record<string, AiScore>>(KEY_AI, {}),
+      exportedAt: Date.now(),
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "job-search-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = (file: File) => {
+    setImportMsg("");
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as Partial<BackupFile>;
+        let count = 0;
+
+        // Merge statuses by ts (newer wins) — same rule as KV sync — never
+        // drop a note the incoming record doesn't carry.
+        if (parsed.statuses && typeof parsed.statuses === "object") {
+          const current = loadJSON<StatusMap>(KEY_STATUS, {});
+          const merged: StatusMap = { ...current };
+          for (const [url, incoming] of Object.entries(parsed.statuses)) {
+            const cur = merged[url];
+            if (!cur || incoming.ts >= cur.ts) {
+              merged[url] = { ...cur, ...incoming };
+            }
+            count += 1;
+          }
+          saveJSON(KEY_STATUS, merged);
+        }
+
+        // Overwrite the profile only if the import actually has one.
+        if (parsed.profile && parsed.profile.trim()) {
+          saveProfile(parsed.profile);
+          setProfile(parsed.profile);
+          setProfileSavedLocally(true);
+        }
+
+        if (parsed.aiScores && typeof parsed.aiScores === "object") {
+          const current = loadJSON<Record<string, AiScore>>(KEY_AI, {});
+          const merged = { ...current, ...parsed.aiScores };
+          saveJSON(KEY_AI, merged);
+        }
+
+        setImportMsg(t("settings.help.importSuccess", { n: count }));
+      } catch {
+        setImportMsg(t("settings.help.importError"));
+      }
+    };
+    reader.readAsText(file);
   };
 
   const saveTelegram = async () => {
@@ -168,18 +303,71 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const togglePause = async () => {
+    setPauseToggling(true);
+    setBotMsg("");
+    const next = !digestPaused;
+    try {
+      const r = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-user-id": getUserId() },
+        body: JSON.stringify({ digestPaused: next }),
+      });
+      const data = await r.json();
+      if (!r.ok) {
+        setBotMsg(data.error || t("settings.telegram.saveErrorGeneric"));
+        return;
+      }
+      setStatus(data as SettingsStatusWithDigest);
+      setDigestPaused(Boolean((data as SettingsStatusWithDigest).digestPaused));
+    } catch (e) {
+      setBotMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
+    } finally {
+      setPauseToggling(false);
+    }
+  };
+
+  const handleDeleteBot = async () => {
+    if (!deleteBotConfirming) {
+      setDeleteBotConfirming(true);
+      return;
+    }
+    setDeletingBot(true);
+    setBotMsg("");
+    try {
+      const r = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-user-id": getUserId() },
+        body: JSON.stringify({ deleteBot: true }),
+      });
+      const data = await r.json();
+      if (!r.ok) {
+        setBotMsg(data.error || t("settings.telegram.saveErrorGeneric"));
+        return;
+      }
+      setStatus(data as SettingsStatusWithDigest);
+      setDigestPaused(Boolean((data as SettingsStatusWithDigest).digestPaused));
+      setBotMsg(t("settings.telegram.deleteBotSuccess"));
+    } catch (e) {
+      setBotMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
+    } finally {
+      setDeletingBot(false);
+      setDeleteBotConfirming(false);
+    }
+  };
+
   const webhookCurl = `curl -X POST "https://api.telegram.org/bot<TOKEN>/setWebhook" \\
   -H "Content-Type: application/json" \\
   -d '{"url": "${origin || "https://<your-domain>"}/api/telegram", "secret_token": "<TELEGRAM_WEBHOOK_SECRET>"}'`;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-2 sm:px-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[85vh] w-full max-w-[560px] overflow-y-auto rounded-[14px] border border-(--border) bg-(--card) p-5"
+        className="max-h-[92vh] w-full max-w-[860px] overflow-y-auto rounded-[14px] border border-(--border) bg-(--card) p-5 sm:max-h-[90vh]"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-[16px] font-semibold">{t("settings.title")}</h2>
@@ -193,8 +381,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+
         {/* Мова */}
-        <section className="mb-5">
+        <section className="mb-0">
           <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
             {t("settings.section.language")}
           </h3>
@@ -218,7 +408,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         </section>
 
         {/* Тема */}
-        <section className="mb-5">
+        <section className="mb-0">
           <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
             {t("settings.section.theme")}
           </h3>
@@ -281,47 +471,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </div>
         </section>
 
-        {/* Профіль кандидата */}
-        <section className="mb-5">
-          <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
-            {t("settings.section.profile")}
-          </h3>
-          <div className="mb-3 rounded-[9px] border border-(--border) bg-(--bg) px-3 py-1">
-            <StatusRow
-              label={t("settings.profile.statusLabel")}
-              ok={Boolean(status?.profileSaved) || profileSavedLocally}
-            />
-          </div>
-          <textarea
-            value={profile}
-            onChange={(e) => setProfile(e.target.value.slice(0, MAX_PROFILE_LEN))}
-            placeholder={t("settings.profile.placeholder")}
-            rows={6}
-            className="mb-1.5 w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5 text-sm text-(--fg)"
-          />
-          <div className="mb-2 flex items-center justify-between text-xs text-(--muted)">
-            <span>{t("settings.profile.hint")}</span>
-            <span>
-              {profile.length}/{MAX_PROFILE_LEN}
-            </span>
-          </div>
-          <div className="mb-2 flex items-center gap-2.5">
-            <button
-              type="button"
-              disabled={profileSaving}
-              onClick={handleSaveProfile}
-              className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
-            >
-              {profileSaving ? t("settings.telegram.saving") : t("settings.telegram.save")}
-            </button>
-            {profileSaveMsg ? (
-              <span className="text-xs text-(--muted)">{profileSaveMsg}</span>
-            ) : null}
-          </div>
-        </section>
-
         {/* Telegram-бот */}
-        <section className="mb-5">
+        <section className="mb-0">
           <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
             {t("settings.section.telegram")}
           </h3>
@@ -397,6 +548,46 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </div>
           {saveMsg ? <div className="mb-2 text-xs text-(--muted)">{saveMsg}</div> : null}
 
+          {status && (status.telegram.kvConfig || status.telegram.env) ? (
+            <div className="mb-3">
+              <div className="mb-2 flex items-center justify-between border-b border-(--border) py-1.5 text-[13px] last:border-b-0">
+                <span className="text-(--muted)">{t("settings.telegram.digestLabel")}</span>
+                <span>
+                  {digestPaused
+                    ? t("settings.telegram.digestPausedLabel")
+                    : t("settings.telegram.digestActive")}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  disabled={!kvOk || pauseToggling}
+                  onClick={togglePause}
+                  className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
+                >
+                  {pauseToggling
+                    ? t("settings.telegram.pauseToggling")
+                    : digestPaused
+                      ? t("settings.telegram.resume")
+                      : t("settings.telegram.pause")}
+                </button>
+                {status.telegram.kvConfig ? (
+                  <button
+                    type="button"
+                    disabled={!kvOk || deletingBot}
+                    onClick={handleDeleteBot}
+                    className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
+                  >
+                    {deleteBotConfirming
+                      ? t("settings.telegram.deleteBotConfirm")
+                      : t("settings.telegram.deleteBot")}
+                  </button>
+                ) : null}
+              </div>
+              {botMsg ? <div className="mt-2 text-xs text-(--muted)">{botMsg}</div> : null}
+            </div>
+          ) : null}
+
           <div className="rounded-[9px] border border-(--border)">
             <button
               type="button"
@@ -420,20 +611,144 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               </div>
             ) : null}
           </div>
+
+          <div className="mt-3">
+            <label className="mb-1.5 block text-[13px] font-semibold">
+              {t("settings.digest.keywordsLabel")}
+            </label>
+            <input
+              type="text"
+              value={digestKeywords}
+              onChange={(e) => setDigestKeywords(e.target.value.slice(0, MAX_DIGEST_LEN))}
+              placeholder={DEFAULT_CRON_KEYWORDS_PLACEHOLDER}
+              disabled={!kvOk}
+              className="mb-2 w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg) disabled:opacity-50"
+            />
+            <label className="mb-1.5 block text-[13px] font-semibold">
+              {t("settings.digest.regionsLabel")}
+            </label>
+            <input
+              type="text"
+              value={digestRegions}
+              onChange={(e) => setDigestRegions(e.target.value.slice(0, MAX_DIGEST_LEN))}
+              placeholder={DEFAULT_CRON_REGIONS_PLACEHOLDER}
+              disabled={!kvOk}
+              className="mb-1.5 w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg) disabled:opacity-50"
+            />
+            <div className="mb-2 text-xs text-(--muted)">{t("settings.digest.hint")}</div>
+            <label className="mb-1.5 block text-[13px] font-semibold">
+              {t("settings.digest.companiesLabel")}
+            </label>
+            <textarea
+              value={digestCompanies}
+              onChange={(e) =>
+                setDigestCompanies(e.target.value.slice(0, MAX_DIGEST_COMPANIES_LEN))
+              }
+              placeholder={t("settings.digest.companiesPlaceholder")}
+              disabled={!kvOk}
+              rows={3}
+              className="mb-1.5 w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg) disabled:opacity-50"
+            />
+            <div className="mb-2 text-xs text-(--muted)">
+              {t("settings.digest.companiesHint")}
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                disabled={!kvOk || digestSaving}
+                onClick={saveDigestFilters}
+                className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
+              >
+                {digestSaving ? t("settings.telegram.saving") : t("settings.telegram.save")}
+              </button>
+              {digestSaveMsg ? (
+                <span className="text-xs text-(--muted)">{digestSaveMsg}</span>
+              ) : null}
+            </div>
+          </div>
+        </section>
+
+        {/* Профіль кандидата */}
+        <section className="mb-0">
+          <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
+            {t("settings.section.profile")}
+          </h3>
+          <div className="mb-3 rounded-[9px] border border-(--border) bg-(--bg) px-3 py-1">
+            <StatusRow
+              label={t("settings.profile.statusLabel")}
+              ok={Boolean(status?.profileSaved) || profileSavedLocally}
+            />
+          </div>
+          <textarea
+            value={profile}
+            onChange={(e) => setProfile(e.target.value.slice(0, MAX_PROFILE_LEN))}
+            placeholder={t("settings.profile.placeholder")}
+            rows={6}
+            className="mb-1.5 w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5 text-sm text-(--fg)"
+          />
+          <div className="mb-2 flex items-center justify-between text-xs text-(--muted)">
+            <span>{t("settings.profile.hint")}</span>
+            <span>
+              {profile.length}/{MAX_PROFILE_LEN}
+            </span>
+          </div>
+          <div className="mb-2 flex items-center gap-2.5">
+            <button
+              type="button"
+              disabled={profileSaving}
+              onClick={handleSaveProfile}
+              className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
+            >
+              {profileSaving ? t("settings.telegram.saving") : t("settings.telegram.save")}
+            </button>
+            {profileSaveMsg ? (
+              <span className="text-xs text-(--muted)">{profileSaveMsg}</span>
+            ) : null}
+          </div>
         </section>
 
         {/* Довідка */}
-        <section>
+        <section className="md:col-span-2">
           <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
             {t("settings.section.help")}
           </h3>
-          <div className="text-[13px] text-(--muted)">
+          <div className="mb-3 text-[13px] text-(--muted)">
             {t("settings.help.version")}: v2 ·{" "}
             <a href="#" className="text-(--accent) hover:underline">
               {t("settings.help.repo")}
             </a>
           </div>
+
+          <div className="mb-3 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleExport}
+              className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
+            >
+              {t("settings.help.export")}
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
+            >
+              {t("settings.help.import")}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleImportFile(file);
+                e.target.value = "";
+              }}
+            />
+            {importMsg ? <span className="text-xs text-(--muted)">{importMsg}</span> : null}
+          </div>
         </section>
+        </div>
       </div>
     </div>
   );

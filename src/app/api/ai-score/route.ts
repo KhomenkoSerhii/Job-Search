@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { AiScore } from "@/lib/types";
 import { getProfile } from "@/lib/config";
 import { getUid } from "@/lib/user";
+import { checkRateLimit, rateLimitMessage } from "@/lib/ratelimit";
 
 export const maxDuration = 60;
 
@@ -29,8 +30,9 @@ const SCHEMA = {
           url: { type: "string" },
           score: { type: "integer" },
           verdict: { type: "string" },
+          companyNote: { type: "string" },
         },
-        required: ["url", "score", "verdict"],
+        required: ["url", "score", "verdict", "companyNote"],
         additionalProperties: false,
       },
     },
@@ -76,6 +78,11 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  const rl = await checkRateLimit(request, "ai-score");
+  if (!rl.ok) {
+    return NextResponse.json({ error: rateLimitMessage() }, { status: 429 });
+  }
+
   const client = new Anthropic({ apiKey });
   const model = process.env.AI_SCORE_MODEL || "claude-opus-4-8";
 
@@ -83,7 +90,7 @@ export async function POST(request: Request): Promise<Response> {
     const message = await client.messages.create({
       model,
       max_tokens: 4000,
-      system: `Ти оцінюєш відповідність вакансій профілю кандидата. score 0–10, verdict — 1 коротке речення українською (чому так/red flags). Профіль: ${profile}`,
+      system: `Ти оцінюєш відповідність вакансій профілю кандидата. score 0–10, verdict — 1 коротке речення українською (чому так/red flags). Також повертай companyNote — ОДНЕ коротке речення українською про репутацію компанії (WLB, red flags, загальновідомі факти) на основі загальних знань, приблизно; якщо компанія невідома — порожній рядок "". Профіль: ${profile}`,
       messages: [
         {
           role: "user",

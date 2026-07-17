@@ -11,7 +11,15 @@ const en: Record<string, string> = {
   // ---- tabs ----
   "tabs.google": "🔎 Google search",
   "tabs.jobs": "⚡ Jobs",
-  "tabs.stats": "📊 Stats",
+  "tabs.board": "🗂️ Board",
+  "tabs.resources": "🌐 Resources",
+
+  // ---- OnboardingBanner ----
+  "onboarding.title": "First steps",
+  "onboarding.dismiss": "Dismiss",
+  "onboarding.step.profile": "Fill in your candidate profile",
+  "onboarding.step.telegram": "Connect the Telegram bot",
+  "onboarding.step.jobs": "Load jobs",
 
   // ---- GoogleTab ----
   "google.paramsTitle": "Search parameters",
@@ -100,6 +108,7 @@ const en: Record<string, string> = {
   "jobs.cacheLessHour": "less than an hour",
   "jobs.cacheHoursAgo": "{hours} h.",
   "jobs.loading": "Loading…",
+  "jobs.loadingProgress": "Loading… {done}/{total} sources",
   "jobs.loadError": "Load error: {msg}",
   "jobs.fetched":
     "Fetched {count} jobs from {sources} sources. New since last time: {newCount}.",
@@ -139,6 +148,12 @@ const en: Record<string, string> = {
   "table.colTitle": "Job",
   "table.colLocations": "Locations",
   "table.colSalary": "$",
+  "jobs.col.reviews": "Reviews",
+  "jobs.reviews.gd": "Reviews on Glassdoor",
+  "jobs.reviews.levels": "Salaries on Levels.fyi",
+  "jobs.reviews.google": "Search reviews on Google",
+  "jobs.reviews.gdShort": "GD",
+  "jobs.reviews.levelsShort": "L.fyi",
   "table.colStatus": "Status",
   "table.colActions": "Actions",
   "table.open": "Open",
@@ -153,25 +168,51 @@ const en: Record<string, string> = {
   "table.followupPastTitle": "Reminder time has come",
   "table.remoteTag": "remote",
   "table.newTag": "new",
+  "table.viewTitle": "View job",
+  "table.showMore": "Show 100 more ({n} hidden)",
 
-  // ---- StatsTab ----
-  "stats.statusesTitle": "Statuses",
-  "stats.tile.star": "Starred",
-  "stats.tile.applied": "Applied",
-  "stats.tile.screening": "Screening",
-  "stats.tile.interview": "Interview",
-  "stats.tile.offer": "Offer",
-  "stats.tile.rejected": "Rejected",
-  "stats.weeklyTitle": "Applications by week",
-  "stats.noData": "No data yet.",
-  "stats.funnelTitle": "Funnel conversion",
-  "stats.funnel.applied": "Applied",
-  "stats.funnel.screening": "Screening",
-  "stats.funnel.interview": "Interview",
-  "stats.funnel.offer": "Offer",
-  "stats.pctOfPrev": "{pct}% of previous",
-  "stats.activeTitle": "Active pipeline",
-  "stats.empty": "Empty.",
+  // ---- JobViewModal ----
+  "jobView.aiVerdict": "AI verdict",
+  "jobView.descriptionStripped":
+    "The description is only available for freshly loaded jobs — cached entries don't keep the full text. Click \"Load\" on the «⚡ Jobs» tab to refresh.",
+  "jobView.coverLetter.title": "📝 Cover letter",
+  "jobView.coverLetter.button": "📝 Cover letter",
+  "jobView.coverLetter.loading": "Generating…",
+  "jobView.coverLetter.copy": "Copy",
+  "jobView.coverLetter.copied": "Copied ✅",
+  "jobView.coverLetter.error": "Failed to generate the letter",
+
+  // ---- BoardTab ----
+  "board.col.star": "⭐ Wishlist",
+  "board.col.applied": "📨 Applied",
+  "board.col.screening": "📞 Screening",
+  "board.col.interview": "🎤 Interview",
+  "board.col.offer": "🏆 Offer",
+  "board.col.rejected": "❌ Rejected",
+  "board.empty":
+    "Job cards will show up here — star a job on the «⚡ Jobs» tab to add it to the board.",
+  "board.emptyColumn": "—",
+  "board.addJob": "+ Add job",
+  "board.stats.total": "Tracked: {n}",
+  "board.stats.appliedWeek": "Applied this week: {n}",
+  "board.stats.conversion":
+    "Conversion: screening {screening} · interview {interview} · offer {offer}",
+
+  // ---- JobModal ----
+  "job.company": "Company",
+  "job.title": "Job title",
+  "job.description": "Job description",
+  "job.column": "Column / status",
+  "job.note": "Note",
+  "job.followup": "Follow up",
+  "job.save": "Save",
+  "job.delete": "Delete",
+  "job.deleteConfirm": "Confirm delete?",
+  "job.open": "Open posting",
+  "job.createTitle": "New job",
+  "job.editTitle": "Edit job",
+  "job.required": "Company and job title are required",
+  "job.discard": "Discard",
 
   // ---- SettingsModal ----
   "settings.title": "Settings",
@@ -226,6 +267,88 @@ const en: Record<string, string> = {
   "settings.help.version": "Version",
   "settings.help.repo": "GitHub repository",
   "settings.unknown": "—",
+  "settings.digest.keywordsLabel": "Digest keywords",
+  "settings.digest.regionsLabel": "Digest regions",
+  "settings.digest.hint": "empty = global defaults",
+  "settings.digest.companiesLabel": "My digest companies",
+  "settings.digest.companiesPlaceholder":
+    "platform:slug, one per line or comma-separated, up to 30. Empty = the global default company list.",
+  "settings.digest.companiesHint":
+    "empty = the global company list; same format as the ⚡ Jobs tab (platform:slug)",
+  "settings.telegram.digestLabel": "Digest",
+  "settings.telegram.digestActive": "active",
+  "settings.telegram.digestPausedLabel": "⏸ paused",
+  "settings.telegram.pause": "⏸ Pause digest",
+  "settings.telegram.resume": "▶️ Resume digest",
+  "settings.telegram.pauseToggling": "Updating…",
+  "settings.telegram.deleteBot": "🗑 Delete bot",
+  "settings.telegram.deleteBotConfirm": "Confirm bot deletion?",
+  "settings.telegram.deleteBotSuccess": "Bot deleted, webhook revoked",
+  "settings.help.export": "⬇️ Export data",
+  "settings.help.import": "⬆️ Import",
+  "settings.help.importSuccess": "imported {n} records",
+  "settings.help.importError": "Import error — check the file format",
+
+  // ---- Company catalog packs ----
+  "catalog.pack.euRemote": "Remote-friendly (EU)",
+  "catalog.pack.aiCompanies": "AI companies",
+  "catalog.pack.greatStartups": "Great startups",
+
+  // ---- ResourcesTab ----
+  "resources.filterAll": "All",
+  "resources.free": "free",
+  "resources.cat.aggregators": "Aggregators & search engines",
+  "resources.cat.remote": "Remote boards",
+  "resources.cat.ukraine": "Ukrainian market",
+  "resources.cat.startups": "Startups",
+  "resources.cat.salary": "Salary & company intel",
+  "resources.tag.aggregator": "aggregator",
+  "resources.tag.europe": "Europe",
+  "resources.tag.in-app": "in-app",
+  "resources.tag.remote": "remote",
+  "resources.tag.salary-data": "salary data",
+  "resources.tag.startups": "startups",
+  "resources.tag.ukraine": "Ukraine",
+  "resources.desc.hiring-cafe":
+    "Indexes jobs straight from thousands of ATS boards (Ashby, Greenhouse, Lever, etc.) — the closest analog to this app's ⚡ Jobs tab, with broader coverage and richer filters.",
+  "resources.desc.jobanni":
+    "An aggregator that indexes jobs directly from companies' hiring systems (no middlemen, no paid placements), refreshed hourly — search by title, location, and remote/hybrid.",
+  "resources.desc.simplify":
+    "Aggregated job search plus a browser extension that autofills applications and a status tracker — great for high-volume applying, though autofill occasionally mangles complex forms.",
+  "resources.desc.linkedin":
+    "The baseline tool — worth setting up keyword alerts here; some listings are duplicated from other sources and match quality depends heavily on your profile.",
+  "resources.desc.indeed":
+    "The largest volume of any aggregator, but also the most noise — stale, duplicated, or already-closed postings show up often.",
+  "resources.desc.otta":
+    "Curated tech job matching with shortened applications and a startup focus — smaller volume but higher relevance than Indeed.",
+  "resources.desc.wttj":
+    "A European (originally French-centric, now broader) job board with a strong company-culture angle — especially strong in France, Benelux, and parts of the rest of Europe.",
+  "resources.desc.remotive":
+    "A remote-jobs board already wired into this app's ⚡ Jobs tab — worth visiting directly only for manual browsing beyond the filters.",
+  "resources.desc.remoteok":
+    "Another remote board auto-pulled into the ⚡ Jobs tab — the site sells paid \"featured\" slots, which can push less relevant postings to the top.",
+  "resources.desc.weworkremotely":
+    "One of the oldest remote boards with a large audience — listings are paid for by employers, which filters out some of the lowest-effort postings.",
+  "resources.desc.himalayas":
+    "A remote board with detailed company profiles (remote policy, time zones) — smaller volume but more transparent terms.",
+  "resources.desc.workingnomads":
+    "A niche remote board — roughly an order of magnitude smaller than the big aggregators, but also far less noise.",
+  "resources.desc.dou":
+    "The main board for the Ukrainian IT market, already wired in via RSS on the ⚡ Jobs tab — the site also hosts a forum and articles.",
+  "resources.desc.djinni":
+    "Anonymous profile — recruiters reach out to you instead of the other way around; a must for Ukrainian developers who want a more passive search.",
+  "resources.desc.nofluffjobs":
+    "Every listing requires a salary range — good for fast screening; focused on Poland and Central Europe.",
+  "resources.desc.workatastartup":
+    "Y Combinator's official job board — apply directly to founders of YC-backed startups, no recruiter middlemen; only companies that went through YC are listed.",
+  "resources.desc.wellfound":
+    "Formerly AngelList Talent — a large startup directory with public salary/equity ranges, though a fair number of listings are stale.",
+  "resources.desc.levelsfyi":
+    "Crowdsourced compensation data by level at large tech companies — useful leverage in offer negotiations, though smaller companies are barely covered.",
+  "resources.desc.glassdoor":
+    "Employee reviews and salary data at scale — huge volume, but reliability is uneven, with both inflated and stale reviews turning up.",
+  "resources.desc.dou-salary":
+    "DOU's recurring community salary survey by role and level in Ukrainian IT — a solid reference point for the local market specifically.",
 };
 
 export default en;

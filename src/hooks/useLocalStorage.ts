@@ -89,3 +89,15 @@ export function saveJSON<T>(key: string, value: T): void {
   }
   emit(key);
 }
+
+// Raw (non-JSON) same-tab pub/sub for keys written as plain strings outside
+// saveJSON (e.g. the candidate profile — see SettingsModal). Lets a reader
+// (OnboardingBanner, B3) react to a write made elsewhere in the same tab
+// without polling.
+export function subscribeKey(key: string, cb: () => void): () => void {
+  return subscribe(key, cb);
+}
+
+export function notifyKey(key: string): void {
+  emit(key);
+}

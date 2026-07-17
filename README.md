@@ -63,7 +63,9 @@ npm run build
 - `POST /api/ai-score` — AI job scoring via Claude (see below). Without
   `ANTHROPIC_API_KEY`: 503.
 - `GET/POST /api/settings` — settings status and per-user config (Telegram
-  bot, candidate profile) managed from the UI.
+  bot, candidate profile, personal digest filters) managed from the UI.
+- `POST /api/cover-letter` — AI cover-letter generation via Claude (see
+  below). Without `ANTHROPIC_API_KEY`: 503.
 
 BambooHR and Workday are fetched directly on the server — CORS is not a
 concern for server-side fetch.
@@ -103,6 +105,7 @@ there or trigger the endpoint externally (e.g. cron-job.org with the
 | `TELEGRAM_WEBHOOK_SECRET` | no | Secret for the `/api/telegram` webhook (`x-telegram-bot-api-secret-token`). Without it the route responds 404. |
 | `ANTHROPIC_API_KEY`   | no | Anthropic API key for `/api/ai-score`. Without it the route responds 503. |
 | `AI_SCORE_MODEL`      | no | Model for AI scoring. Default `claude-opus-4-8`. |
+| `AI_RATE_LIMIT`       | no | Daily limit for AI requests (`/api/ai-score`, `/api/cover-letter`) per identity (uid, or IP when uid is absent) per route bucket. Default `20`. With KV: a Redis counter (`INCR` + `EXPIRE` ~25h). Without KV: a weak in-memory fallback (per-lambda-instance, resets on cold start). Over the limit → `429`. |
 | `BASIC_AUTH`          | no | `user:pass` — basic auth for the whole app except `/api/cron` and `/api/telegram`. |
 
 Copy `.env.example` to `.env.local` for local development.
@@ -195,6 +198,57 @@ via `POST /api/settings { profile }`. Without a profile (neither in the
 request nor in KV) the route returns 400. Cost depends on the model
 (`AI_SCORE_MODEL`); the default `claude-opus-4-8` is the highest quality —
 set `claude-haiku-4-5` to reduce cost.
+
+## Personal digest filters
+
+Each user (owner or tester, per `x-user-id`) can override the cron digest's
+keywords/regions from ⚙️ Settings — either field may be set independently;
+an unset field falls back to the global default (env `CRON_KEYWORDS` /
+built-in default keywords, and the built-in regions string
+`Ukraine, Poland, Europe, EMEA, Remote`). Freshness (≤2 days) and
+remote-only stay fixed for everyone. Saved via
+`POST /api/settings { cronKeywords?, cronRegions? }` (trim, ≤500 chars,
+empty string clears the field back to the default); `GET /api/settings`
+reports the saved (non-default) values under `digest: { keywords, regions }`
+(`null` when unset). Requires KV — without it the route-level `/api/cron`
+response still uses the global env/default filters for everyone. The
+top-level `{ matched }` in the `/api/cron` response always reflects the
+global/env filters; per-user filtering only affects what's sent to each
+user's Telegram chat.
+
+### Per-user digest companies (`cronCompanies`)
+
+Each user can also set a personal company list for the digest — `⚙️
+Settings`, textarea of `platform:slug` entries (one per line or
+comma-separated, e.g. `ashby:linear, greenhouse:gitlab`), saved via
+`POST /api/settings { cronCompanies }` (trim, ≤1500 chars, max 30 valid
+entries — invalid platform/slug pairs are silently dropped from the count,
+but a request over the 30-entry limit is rejected with `400`; empty string
+clears it back to "see everything"). `GET /api/settings` reports the saved
+value under `digest.companies` (`null` when unset).
+
+`/api/cron` fetches once for everyone, same as before, but the fetch list is
+now a union: the global `CRON_COMPANIES`/default set plus every registered
+user's `cronCompanies`, deduplicated, capped at **100 companies total** for
+the fetch (overflow beyond the cap is logged and ignored — the fetch doesn't
+grow unbounded as more users add companies). Per user in the digest loop:
+if they have `cronCompanies` set, their digest is narrowed to jobs from a
+job board (boards are shared, everyone sees them) OR jobs whose company
+matches one of their slugs — matched best-effort by comparing the job's
+`company` (lowercased) against the slug (lowercased, also tried with `-`
+replaced by a space), or by the job's `url` containing the slug. Users
+without `cronCompanies` see everything, exactly as before.
+
+## AI cover letters
+
+`POST /api/cover-letter` (body `{ title, company, description?, url?, lang?
+("uk"|"en", default "en") }` + `x-user-id` header) generates a ~200–280 word
+cover letter with Claude, grounded only in the candidate profile and the job
+description (no invented achievements). Profile resolution:
+`body.profile` → the saved KV profile (`getProfile`) → 400 if neither is set.
+`description` is truncated to 3000 chars. Uses the same model as AI scoring
+(`AI_SCORE_MODEL`, default `claude-opus-4-8`) but as free text (no structured
+output). Without `ANTHROPIC_API_KEY`: 503. Returns `{ letter: string }`.
 
 ## Basic auth / deployment protection
 

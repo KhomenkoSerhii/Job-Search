@@ -31,6 +31,11 @@ export interface JobStatusEntry {
   ts: number;                 // час останньої зміни — вирішує merge при синхронізації
   note?: string;
   followupAt?: number | null; // нагадування (ms epoch); крон шле в Telegram і скидає
+  title?: string;             // знімок для CRM-дошки (картка має назву без кешу вакансій)
+  company?: string;
+  url?: string;               // дублюємо url у значенні — щоб дошка мала лінк за ключем
+  description?: string;       // опис вакансії (ручні записи + деталі картки), ≤5000
+  manual?: boolean;           // створено вручну на дошці (ключ manual:<uuid>)
 }
 
 export type StatusMap = Record<string, JobStatusEntry>; // key = job.url
@@ -46,8 +51,9 @@ export interface FilterState {
 
 export interface AiScore {
   url: string;
-  score: number;   // 0–10 відповідність профілю
-  verdict: string; // коротке пояснення
+  score: number;       // 0–10 відповідність профілю
+  verdict: string;     // коротке пояснення
+  companyNote?: string; // якісна нотатка про репутацію компанії (AI, приблизно)
 }
 
 export interface SyncState {
@@ -57,10 +63,14 @@ export interface SyncState {
 }
 
 export interface AppSettings {
-  // зберігається в KV (jss:config); env-змінні мають пріоритет
+  // зберігається в KV (jss:u:{uid}:config), пер-користувацьке
   telegramToken?: string;
   telegramChatId?: string;
-  profile?: string; // профіль кандидата для AI-скорингу
+  profile?: string;      // профіль кандидата для AI-скорингу
+  cronKeywords?: string; // персональні ключові слова дайджесту (кома-розділені)
+  cronRegions?: string;  // персональні регіони дайджесту (кома-розділені)
+  digestPaused?: boolean; // ⏸ дайджест призупинено (бот лишається налаштованим)
+  cronCompanies?: string; // персональні компанії дайджесту (кома-розділені platform:slug, кап 30)
 }
 
 export interface SettingsStatus {

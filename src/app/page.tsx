@@ -7,8 +7,10 @@ import { useTheme } from "@/hooks/useTheme";
 import { Tabs } from "@/components/Tabs";
 import { GoogleTab } from "@/components/GoogleTab";
 import { JobsTab } from "@/components/JobsTab";
-import { StatsTab } from "@/components/StatsTab";
+import { BoardTab } from "@/components/BoardTab";
+import { ResourcesTab } from "@/components/ResourcesTab";
 import { SettingsModal } from "@/components/SettingsModal";
+import { OnboardingBanner } from "@/components/OnboardingBanner";
 
 const KEY_ACTIVE_TAB = "jobSearchBuilder.activeTab.v1";
 
@@ -22,7 +24,7 @@ export default function Home() {
 
   return (
     <div className="min-h-full bg-(--bg) px-4 py-7 text-(--fg)">
-      <div className="mx-auto max-w-[1200px]">
+      <div className="mx-auto max-w-[1440px]">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-[22px] font-semibold tracking-[-0.3px]">
             🔎 {t("app.title")}
@@ -58,13 +60,19 @@ export default function Home() {
         </div>
         <div className="mb-5.5 text-[13px] text-(--muted)">{t("app.subtitle")}</div>
 
+        <OnboardingBanner
+          onOpenSettings={() => setSettingsOpen(true)}
+          onSwitchTab={setActiveTab}
+        />
+
         <Tabs
           active={activeTab}
           onChange={setActiveTab}
           tabs={[
             { id: "google", label: t("tabs.google"), content: <GoogleTab /> },
             { id: "jobs", label: t("tabs.jobs"), content: <JobsTab /> },
-            { id: "stats", label: t("tabs.stats"), content: <StatsTab /> },
+            { id: "board", label: t("tabs.board"), content: <BoardTab /> },
+            { id: "resources", label: t("tabs.resources"), content: <ResourcesTab /> },
           ]}
         />
       </div>

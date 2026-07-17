@@ -14,10 +14,11 @@ import type {
   StatusMap,
   FetchError,
 } from "@/lib/types";
-import { filterReason } from "@/lib/filter";
+import { filterReason, dedupeJobs } from "@/lib/filter";
 import { Filters, DEFAULT_FILTERS } from "@/components/Filters";
 import { CompanyProbe } from "@/components/CompanyProbe";
 import { JobsTable, sortJobs, type SortCol, type SortState } from "@/components/JobsTable";
+import { COMPANY_PACKS } from "@/lib/catalog";
 
 const KEY_API = "jobSearchBuilder.api.v1";
 const KEY_CACHE = "jobSearchBuilder.cache.v1";
@@ -70,6 +71,13 @@ const DEFAULT_STATE: ApiState = {
   view: "all",
 };
 
+// B4: first page of the (filtered+sorted) list; "show more" bumps it by the
+// same amount, reset back to the base whenever filters/sort/view change.
+const PAGE_SIZE_STEP = 100;
+// B5: companies are fetched in small sequential chunks so the status line can
+// report per-source progress instead of one opaque spinner.
+const COMPANY_CHUNK_SIZE = 5;
+
 const APPLIED_STATUSES: JobStatus[] = [
   "applied",
   "screening",
@@ -99,6 +107,7 @@ export function JobsTab() {
   const [aiLoading, setAiLoading] = useState(false);
   const [sort, setSort] = useState<SortState>({ col: "date", dir: -1 });
   const [syncLabel, setSyncLabel] = useState<"" | "cloud" | "local">("");
+  const [pageSize, setPageSize] = useState(PAGE_SIZE_STEP);
 
   const kvEnabledRef = useRef(false);
   const initializedRef = useRef(false);
@@ -175,31 +184,56 @@ export function JobsTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusMap, seen]);
 
-  const setStatus = (url: string, status: JobStatus | "") => {
-    setStatusMap((prev) => {
-      const next = { ...prev };
-      if (!status) delete next[url];
-      else next[url] = { ...(next[url] || {}), status, ts: Date.now() };
-      saveJSON(KEY_STATUS, next);
-      return next;
-    });
+  // ВАЖЛИВО: saveJSON не можна викликати всередині setState-апдейтера —
+  // React виконує апдейтери під час рендеру, а emit() усередині saveJSON
+  // синхронно оновлює стейт підписників (BoardTab) → помилка
+  // "Cannot update a component while rendering a different component".
+  // Тому рахуємо next з поточного стану і зберігаємо поза апдейтером.
+  const setStatus = (
+    url: string,
+    status: JobStatus | "",
+    snapshot?: { title?: string; company?: string; url?: string },
+  ) => {
+    const next = { ...statusMap };
+    if (!status) delete next[url];
+    else
+      next[url] = {
+        ...(next[url] || {}),
+        ...(snapshot || {}),
+        status,
+        ts: Date.now(),
+      };
+    setStatusMap(next);
+    saveJSON(KEY_STATUS, next);
   };
 
-  const setNote = (url: string, note: string, followupAt: number | null) => {
-    setStatusMap((prev) => {
-      const next = { ...prev };
-      const cur = next[url];
-      const entry: JobStatusEntry = {
-        status: cur?.status ?? "star",
-        ts: Date.now(),
-        note: note || undefined,
-        followupAt,
-      };
-      next[url] = entry;
-      saveJSON(KEY_STATUS, next);
-      return next;
-    });
+  const setNote = (
+    url: string,
+    note: string,
+    followupAt: number | null,
+    snapshot?: { title?: string; company?: string; url?: string },
+  ) => {
+    const next = { ...statusMap };
+    const cur = next[url];
+    const entry: JobStatusEntry = {
+      ...(cur || {}),
+      ...(snapshot || {}),
+      status: cur?.status ?? "star",
+      ts: Date.now(),
+      note: note || undefined,
+      followupAt,
+    };
+    next[url] = entry;
+    setStatusMap(next);
+    saveJSON(KEY_STATUS, next);
   };
+
+  // B4: reset pagination whenever filters, sort, or the active view change —
+  // never on a fresh load() result, so "show more" state doesn't jump back
+  // right when new jobs land.
+  useEffect(() => {
+    setPageSize(PAGE_SIZE_STEP);
+  }, [state.filters, sort, state.view]);
 
   const setFilters = (filters: FilterState) => setState((s) => ({ ...s, filters }));
 
@@ -211,35 +245,69 @@ export function JobsTab() {
     );
   };
 
+  // B5: split the single POST /api/jobs call into sequential batches — boards
+  // as one batch, companies chunked by COMPANY_CHUNK_SIZE — so the status
+  // line can report per-source progress. Jobs and errors accumulate across
+  // batches; dedupeJobs runs once at the end over the full accumulated list,
+  // then the rest of the flow (seen-diff, cache, breakdown) runs exactly as
+  // before, just on the deduped result instead of a single raw response.
   const load = async () => {
     const companies = parseCompanyLines(state.companies);
-    if (!companies.length && !state.boards.length) {
+    const totalSources = companies.length + state.boards.length;
+    if (!totalSources) {
       setStatusLine(t("jobs.emptyCompanies"));
       return;
     }
     setLoading(true);
-    setStatusLine(t("jobs.loading"));
-    try {
-      const r = await fetch("/api/jobs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companies, boards: state.boards }),
-      });
-      const data: { jobs: Job[]; errors: FetchError[] } = await r.json();
-      if (!r.ok) {
-        throw new Error("errors" in data ? t("jobs.httpError") : `HTTP ${r.status}`);
+
+    const batches: { companies: string[]; boards: BoardSource[] }[] = [];
+    if (state.boards.length) batches.push({ companies: [], boards: state.boards });
+    for (let i = 0; i < companies.length; i += COMPANY_CHUNK_SIZE) {
+      batches.push({ companies: companies.slice(i, i + COMPANY_CHUNK_SIZE), boards: [] });
+    }
+
+    let doneSources = 0;
+    setStatusLine(t("jobs.loadingProgress", { done: doneSources, total: totalSources }));
+
+    const accumulatedJobs: Job[] = [];
+    const accumulatedErrors: FetchError[] = [];
+
+    for (const batch of batches) {
+      try {
+        const r = await fetch("/api/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(batch),
+        });
+        const data: { jobs: Job[]; errors: FetchError[]; error?: string } = await r.json();
+        if (!r.ok) {
+          throw new Error(data.error || `HTTP ${r.status}`);
+        }
+        accumulatedJobs.push(...data.jobs);
+        if (data.errors && data.errors.length) accumulatedErrors.push(...data.errors);
+      } catch (e) {
+        accumulatedErrors.push({
+          source: batch.boards.length ? "boards" : batch.companies.join(","),
+          message: (e as Error).message,
+        });
       }
-      setJobs(data.jobs);
-      setErrors(data.errors || []);
+      doneSources += batch.companies.length + batch.boards.length;
+      setStatusLine(t("jobs.loadingProgress", { done: doneSources, total: totalSources }));
+    }
+
+    try {
+      const deduped = dedupeJobs(accumulatedJobs);
+      setJobs(deduped);
+      setErrors(accumulatedErrors);
 
       // seen-tracking: mark new before merging into seen set
       const nextNew = new Set<string>();
-      data.jobs.forEach((j) => {
+      deduped.forEach((j) => {
         if (!seen.has(j.url)) nextNew.add(j.url);
       });
       setNewUrls(nextNew);
       const mergedSeen = new Set(seen);
-      data.jobs.forEach((j) => mergedSeen.add(j.url));
+      deduped.forEach((j) => mergedSeen.add(j.url));
       const trimmed = [...mergedSeen].slice(-30000);
       setSeen(new Set(trimmed));
       saveJSON(KEY_SEEN, trimmed);
@@ -247,20 +315,20 @@ export function JobsTab() {
       // cache без описів
       saveJSON(KEY_CACHE, {
         ts: Date.now(),
-        jobs: data.jobs.map((j) => ({ ...j, description: "" })),
+        jobs: deduped.map((j) => ({ ...j, description: "" })),
       });
 
-      const breakdown = computeBreakdown(data.jobs, state.filters);
+      const breakdown = computeBreakdown(deduped, state.filters);
       const newCount = nextNew.size;
       setStatusLine(
         t("jobs.fetched", {
-          count: data.jobs.length,
-          sources: companies.length + state.boards.length,
+          count: deduped.length,
+          sources: totalSources,
           newCount,
         }) +
           (breakdown ? t("jobs.filteredOut", { breakdown }) : "") +
-          (data.errors && data.errors.length
-            ? `\n${t("jobs.fetchErrorsHeader")}\n${data.errors
+          (accumulatedErrors.length
+            ? `\n${t("jobs.fetchErrorsHeader")}\n${accumulatedErrors
                 .map((e) => `${e.source} — ${e.message}`)
                 .join("\n")}`
             : ""),
@@ -352,6 +420,16 @@ export function JobsTab() {
     });
   };
 
+  const addPack = (lines: string[]) => {
+    setState((s) => {
+      const existing = parseCompanyLines(s.companies);
+      const toAdd = lines.filter((l) => !existing.includes(l));
+      if (!toAdd.length) return s;
+      const companies = s.companies.trimEnd() + "\n" + toAdd.join("\n") + "\n";
+      return { ...s, companies };
+    });
+  };
+
   const toggleBoard = (id: BoardSource) => {
     setState((s) => ({
       ...s,
@@ -376,6 +454,18 @@ export function JobsTab() {
             onChange={(e) => setState((s) => ({ ...s, companies: e.target.value }))}
             className="min-h-[110px] w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5 text-sm text-(--fg)"
           />
+        </div>
+        <div className="mb-3.5 flex flex-wrap gap-2">
+          {COMPANY_PACKS.map((pack) => (
+            <button
+              key={pack.id}
+              type="button"
+              onClick={() => addPack(pack.lines)}
+              className="cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold text-(--fg)"
+            >
+              + {t(pack.labelKey)}
+            </button>
+          ))}
         </div>
         <div
           className="mb-3.5 text-xs text-(--muted)"
@@ -471,6 +561,8 @@ export function JobsTab() {
             aiScores={aiScores}
             sort={sort}
             onSortChange={setSortCol}
+            pageSize={pageSize}
+            onShowMore={() => setPageSize((p) => p + PAGE_SIZE_STEP)}
           />
         )}
       </div>

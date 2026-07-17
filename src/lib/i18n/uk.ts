@@ -12,7 +12,15 @@ const uk: Record<string, string> = {
   // ---- tabs ----
   "tabs.google": "🔎 Google-пошук",
   "tabs.jobs": "⚡ Вакансії",
-  "tabs.stats": "📊 Статистика",
+  "tabs.board": "🗂️ Дошка",
+  "tabs.resources": "🌐 Ресурси",
+
+  // ---- OnboardingBanner ----
+  "onboarding.title": "Перші кроки",
+  "onboarding.dismiss": "Приховати",
+  "onboarding.step.profile": "Заповни профіль кандидата",
+  "onboarding.step.telegram": "Підключи Telegram-бота",
+  "onboarding.step.jobs": "Завантаж вакансії",
 
   // ---- GoogleTab ----
   "google.paramsTitle": "Параметри пошуку",
@@ -101,6 +109,7 @@ const uk: Record<string, string> = {
   "jobs.cacheLessHour": "менш як годину",
   "jobs.cacheHoursAgo": "{hours} год.",
   "jobs.loading": "Завантажую…",
+  "jobs.loadingProgress": "Завантажую… {done}/{total} джерел",
   "jobs.loadError": "Помилка завантаження: {msg}",
   "jobs.fetched":
     "Отримано {count} вакансій з {sources} джерел. Нових з минулого разу: {newCount}.",
@@ -140,6 +149,12 @@ const uk: Record<string, string> = {
   "table.colTitle": "Вакансія",
   "table.colLocations": "Локації",
   "table.colSalary": "$",
+  "jobs.col.reviews": "Відгуки",
+  "jobs.reviews.gd": "Відгуки на Glassdoor",
+  "jobs.reviews.levels": "Зарплати на Levels.fyi",
+  "jobs.reviews.google": "Пошук відгуків у Google",
+  "jobs.reviews.gdShort": "GD",
+  "jobs.reviews.levelsShort": "L.fyi",
   "table.colStatus": "Статус",
   "table.colActions": "Дії",
   "table.open": "Відкрити",
@@ -154,25 +169,51 @@ const uk: Record<string, string> = {
   "table.followupPastTitle": "Час нагадування настав",
   "table.remoteTag": "remote",
   "table.newTag": "new",
+  "table.viewTitle": "Переглянути вакансію",
+  "table.showMore": "Показати ще 100 ({n} приховано)",
 
-  // ---- StatsTab ----
-  "stats.statusesTitle": "Статуси",
-  "stats.tile.star": "Обрані",
-  "stats.tile.applied": "Відгукнувся",
-  "stats.tile.screening": "Скринінг",
-  "stats.tile.interview": "Інтерв'ю",
-  "stats.tile.offer": "Офер",
-  "stats.tile.rejected": "Відмова",
-  "stats.weeklyTitle": "Відгуки за тижнями",
-  "stats.noData": "Ще немає даних.",
-  "stats.funnelTitle": "Конверсія воронки",
-  "stats.funnel.applied": "Відгукнувся",
-  "stats.funnel.screening": "Скринінг",
-  "stats.funnel.interview": "Інтерв'ю",
-  "stats.funnel.offer": "Офер",
-  "stats.pctOfPrev": "{pct}% від попереднього",
-  "stats.activeTitle": "Активна воронка",
-  "stats.empty": "Порожньо.",
+  // ---- JobViewModal ----
+  "jobView.aiVerdict": "Оцінка AI",
+  "jobView.descriptionStripped":
+    "Опис доступний лише для щойно завантажених вакансій — кешовані записи не зберігають повний текст. Натисни «Завантажити» на вкладці «⚡ Вакансії», щоб оновити.",
+  "jobView.coverLetter.title": "📝 Супровідний лист",
+  "jobView.coverLetter.button": "📝 Cover letter",
+  "jobView.coverLetter.loading": "Генерую…",
+  "jobView.coverLetter.copy": "Копіювати",
+  "jobView.coverLetter.copied": "Скопійовано ✅",
+  "jobView.coverLetter.error": "Не вдалося згенерувати лист",
+
+  // ---- BoardTab ----
+  "board.col.star": "⭐ Обране",
+  "board.col.applied": "📨 Відгук",
+  "board.col.screening": "📞 Скринінг",
+  "board.col.interview": "🎤 Інтерв'ю",
+  "board.col.offer": "🏆 Офер",
+  "board.col.rejected": "❌ Відмова",
+  "board.empty":
+    "Тут з'являться картки вакансій — познач вакансію ⭐ на вкладці «⚡ Вакансії», щоб додати її на дошку.",
+  "board.emptyColumn": "—",
+  "board.addJob": "+ Додати вакансію",
+  "board.stats.total": "Відстежується: {n}",
+  "board.stats.appliedWeek": "Відгуків цього тижня: {n}",
+  "board.stats.conversion":
+    "Конверсія: скринінг {screening} · інтерв'ю {interview} · офер {offer}",
+
+  // ---- JobModal ----
+  "job.company": "Компанія",
+  "job.title": "Назва вакансії",
+  "job.description": "Опис вакансії",
+  "job.column": "Колонка / статус",
+  "job.note": "Нотатка",
+  "job.followup": "Нагадати",
+  "job.save": "Зберегти",
+  "job.delete": "Видалити",
+  "job.deleteConfirm": "Підтвердити видалення?",
+  "job.open": "Відкрити вакансію",
+  "job.createTitle": "Нова вакансія",
+  "job.editTitle": "Редагувати вакансію",
+  "job.required": "Компанія та назва вакансії обов'язкові",
+  "job.discard": "Скасувати",
 
   // ---- SettingsModal ----
   "settings.title": "Налаштування",
@@ -227,6 +268,88 @@ const uk: Record<string, string> = {
   "settings.help.version": "Версія",
   "settings.help.repo": "GitHub-репозиторій",
   "settings.unknown": "—",
+  "settings.digest.keywordsLabel": "Ключові слова дайджесту",
+  "settings.digest.regionsLabel": "Регіони дайджесту",
+  "settings.digest.hint": "порожньо = глобальні дефолти",
+  "settings.digest.companiesLabel": "Мої компанії дайджесту",
+  "settings.digest.companiesPlaceholder":
+    "platform:slug, по одному на рядок або через кому, до 30. Порожньо = глобальний список компаній за замовчуванням.",
+  "settings.digest.companiesHint":
+    "порожньо = глобальний список компаній; формат той самий, що й у вкладці «⚡ Вакансії» (platform:slug)",
+  "settings.telegram.digestLabel": "Дайджест",
+  "settings.telegram.digestActive": "активний",
+  "settings.telegram.digestPausedLabel": "⏸ призупинено",
+  "settings.telegram.pause": "⏸ Призупинити дайджест",
+  "settings.telegram.resume": "▶️ Відновити дайджест",
+  "settings.telegram.pauseToggling": "Оновлюю…",
+  "settings.telegram.deleteBot": "🗑 Видалити бота",
+  "settings.telegram.deleteBotConfirm": "Підтвердити видалення бота?",
+  "settings.telegram.deleteBotSuccess": "Бот видалений, вебхук відкликано",
+  "settings.help.export": "⬇️ Експорт даних",
+  "settings.help.import": "⬆️ Імпорт",
+  "settings.help.importSuccess": "імпортовано {n} записів",
+  "settings.help.importError": "Помилка імпорту — перевір формат файлу",
+
+  // ---- Company catalog packs ----
+  "catalog.pack.euRemote": "Remote-friendly (EU)",
+  "catalog.pack.aiCompanies": "AI companies",
+  "catalog.pack.greatStartups": "Great startups",
+
+  // ---- ResourcesTab ----
+  "resources.filterAll": "Всі",
+  "resources.free": "безкоштовно",
+  "resources.cat.aggregators": "Агрегатори й пошуковики",
+  "resources.cat.remote": "Remote-борди",
+  "resources.cat.ukraine": "Український ринок",
+  "resources.cat.startups": "Стартапи",
+  "resources.cat.salary": "Дані про зарплати й компанії",
+  "resources.tag.aggregator": "агрегатор",
+  "resources.tag.europe": "Європа",
+  "resources.tag.in-app": "в апці",
+  "resources.tag.remote": "remote",
+  "resources.tag.salary-data": "зарплати",
+  "resources.tag.startups": "стартапи",
+  "resources.tag.ukraine": "Україна",
+  "resources.desc.hiring-cafe":
+    "Пошуковик, що індексує вакансії напряму з тисяч ATS-бордів (Ashby, Greenhouse, Lever та ін.) — найближчий аналог вкладки «⚡ Вакансії» цього застосунку, але з ширшим охопленням і гнучкими фільтрами.",
+  "resources.desc.jobanni":
+    "Агрегатор, що індексує вакансії напряму з систем найму компаній (без посередників і платних місць у видачі), оновлення щогодини — можна шукати за посадою, локацією й форматом роботи.",
+  "resources.desc.simplify":
+    "Агрегований пошук вакансій плюс розширення-автозаповнювач для відгуків і трекер статусів — зручно для масової подачі, хоч автозаповнення інколи плутає поля складних форм.",
+  "resources.desc.linkedin":
+    "Базовий інструмент — тут варто налаштувати сповіщення за ключовими словами; частина вакансій дублюється з інших джерел, а якість підбору залежить від профілю.",
+  "resources.desc.indeed":
+    "Найбільший обсяг вакансій серед агрегаторів, але й найбільше шуму — старі, дубльовані чи вже закриті оголошення трапляються часто.",
+  "resources.desc.otta":
+    "Курований підбір вакансій у tech зі скороченими анкетами й акцентом на стартапи — менший обсяг, зате вища релевантність, ніж в Indeed.",
+  "resources.desc.wttj":
+    "Європейський (спершу франкоцентричний, тепер ширше) job-борд з акцентом на культуру компанії — особливо сильний у Франції, Бенілюксі та частині решти Європи.",
+  "resources.desc.remotive":
+    "Remote-борд, уже вбудований у вкладку «⚡ Вакансії» цього застосунку — сюди варто заходити лише для ручного перегляду поза фільтрами.",
+  "resources.desc.remoteok":
+    "Ще один remote-борд з автопідвантаженням у вкладку «⚡ Вакансії» — на сайті продають платні «featured»-місця, що іноді підіймають менш релевантні вакансії нагору.",
+  "resources.desc.weworkremotely":
+    "Один з найстаріших remote-бордів з великою аудиторією — розміщення платне для роботодавця, що трохи відсіює найслабші оголошення.",
+  "resources.desc.himalayas":
+    "Remote-борд з детальними профілями компаній (політика щодо remote, часові пояси) — менший обсяг, зате прозоріші умови.",
+  "resources.desc.workingnomads":
+    "Нішевий remote-борд — вакансій приблизно на порядок менше, ніж на великих агрегаторах, зате й менше шуму.",
+  "resources.desc.dou":
+    "Головний борд для українського IT-ринку, вже підключений через RSS у вкладці «⚡ Вакансії» — на сайті також живе спільнота (форум, статті).",
+  "resources.desc.djinni":
+    "Анонімний профіль — рекрутери самі пишуть тобі, а не навпаки; must-have для українських розробників, які хочуть менш активного пошуку.",
+  "resources.desc.nofluffjobs":
+    "Кожна вакансія обов'язково з вилкою зарплати — зручно для швидкого скринінгу; орієнтований на Польщу та Центральну Європу.",
+  "resources.desc.workatastartup":
+    "Офіційний job-борд Y Combinator — подача напряму фаундерам YC-стартапів, без рекрутерів-посередників; лише компанії, що пройшли YC.",
+  "resources.desc.wellfound":
+    "Колишній AngelList Talent — великий каталог стартапів з публічними діапазонами зарплат і опціонів, але й чимало неактивних вакансій.",
+  "resources.desc.levelsfyi":
+    "Дані про зарплати за рівнями у великих tech-компаніях на основі само-звітів користувачів — корисно для переговорів про офер, хоч дрібні компанії покриті слабо.",
+  "resources.desc.glassdoor":
+    "Відгуки співробітників і зарплатні дані у великому обсязі, але з нерівною достовірністю — трапляються як накручені, так і застарілі відгуки.",
+  "resources.desc.dou-salary":
+    "Регулярне зарплатне опитування спільноти DOU за ролями й рівнями в українському IT — орієнтир саме для локального ринку.",
 };
 
 export default uk;
