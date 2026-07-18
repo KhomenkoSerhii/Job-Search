@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ComponentType } from "react";
 import {
   DndContext,
   PointerSensor,
@@ -11,6 +11,18 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import {
+  Star,
+  Send,
+  Phone,
+  Mic,
+  Trophy,
+  XCircle,
+  Plus,
+  StickyNote,
+  Pencil,
+  type LucideProps,
+} from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
 import { JobModal } from "@/components/JobModal";
@@ -20,6 +32,16 @@ import type { JobStatus, JobStatusEntry, StatusMap } from "@/lib/types";
 // string here to avoid a cross-component import; the shared useLocalStorage
 // pub/sub means this tab live-updates on JobsTab writes and vice-versa.
 const KEY_STATUS = "jobSearchBuilder.status.v1";
+
+const COLUMN_ICONS: Record<JobStatus, ComponentType<LucideProps>> = {
+  star: Star,
+  hidden: Star,
+  applied: Send,
+  screening: Phone,
+  interview: Mic,
+  offer: Trophy,
+  rejected: XCircle,
+};
 
 const COLUMNS: { status: JobStatus; labelKey: string }[] = [
   { status: "star", labelKey: "board.col.star" },
@@ -160,10 +182,16 @@ function BoardCard({
         (isDragging ? "cursor-grabbing opacity-60 shadow-lg" : "")
       }
     >
-      <div className="font-semibold text-(--fg) wrap-break-word">
+      <div className="inline-flex flex-wrap items-center gap-1 font-semibold text-(--fg) wrap-break-word">
         {label}
-        {entry.note ? <span className="ml-1 text-[11px]">📝</span> : null}
-        {entry.manual ? <span className="ml-1 text-[11px]" title="manual">✎</span> : null}
+        {entry.note ? (
+          <StickyNote size={12} className="inline shrink-0" />
+        ) : null}
+        {entry.manual ? (
+          <span title="manual" className="inline-flex items-center">
+            <Pencil size={12} className="inline shrink-0" />
+          </span>
+        ) : null}
       </div>
       {entry.company ? (
         <div className="text-xs text-(--muted)">{entry.company}</div>
@@ -192,6 +220,7 @@ function BoardColumn({
 }) {
   const { t } = useI18n();
   const { setNodeRef, isOver } = useDroppable({ id: status });
+  const ColumnIcon = COLUMN_ICONS[status];
 
   return (
     <div
@@ -204,7 +233,9 @@ function BoardColumn({
       }
     >
       <h3 className="mb-2.5 flex items-center justify-between px-1 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
-        <span>{t(labelKey)}</span>
+        <span className="inline-flex items-center gap-1.5">
+          <ColumnIcon size={13} className="inline shrink-0" /> {t(labelKey)}
+        </span>
         <span className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[11px] font-bold text-(--fg) normal-case">
           {cards.length}
         </span>
@@ -227,9 +258,9 @@ function BoardColumn({
         <button
           type="button"
           onClick={() => onAdd(status)}
-          className="mt-1 cursor-pointer rounded-[9px] border border-dashed border-(--border) bg-transparent px-2.5 py-1.5 text-xs font-semibold text-(--muted) hover:text-(--fg)"
+          className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-[9px] border border-dashed border-(--border) bg-transparent px-2.5 py-1.5 text-xs font-semibold text-(--muted) hover:text-(--fg)"
         >
-          {t("board.addJob")}
+          <Plus size={13} className="inline shrink-0" /> {t("board.addJob")}
         </button>
       </div>
     </div>
@@ -319,9 +350,9 @@ export function BoardTab() {
         <button
           type="button"
           onClick={() => handleAdd("star")}
-          className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg)"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg)"
         >
-          {t("board.addJob")}
+          <Plus size={14} className="inline shrink-0" /> {t("board.addJob")}
         </button>
       </div>
       {totalVisible === 0 ? (

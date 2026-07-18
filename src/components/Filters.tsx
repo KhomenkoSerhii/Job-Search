@@ -1,5 +1,6 @@
 "use client";
 
+import { Target, Waves } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import type { FilterState } from "@/lib/types";
 
@@ -61,16 +62,16 @@ export function Filters({
         <button
           type="button"
           onClick={() => onChange(PRESETS.strict)}
-          className="cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold"
         >
-          {t("filters.presetStrict")}
+          <Target size={13} className="inline shrink-0" /> {t("filters.presetStrict")}
         </button>
         <button
           type="button"
           onClick={() => onChange(PRESETS.wide)}
-          className="cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold"
         >
-          {t("filters.presetWide")}
+          <Waves size={13} className="inline shrink-0" /> {t("filters.presetWide")}
         </button>
       </div>
       <div className="mb-3.5">

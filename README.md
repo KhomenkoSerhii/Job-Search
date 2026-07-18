@@ -10,6 +10,25 @@ and a Telegram digest with inline triage buttons, delivered via Vercel Cron.
 UI is bilingual (English / Ukrainian, auto-detected from the browser) with a
 light/dark/auto theme and configurable accent color.
 
+**🔗 Live demo:** https://job-search-ruddy-ten.vercel.app/
+
+| Google search | Jobs | Board |
+|---|---|---|
+| ![Google search tab](docs/screenshots/google.png) | ![Jobs tab](docs/screenshots/jobs.png) | ![Board tab](docs/screenshots/board.png) |
+
+- 🔌 **13 sources** — 7 ATS platforms (Ashby, Lever, Greenhouse, Workable,
+  SmartRecruiters, BambooHR, Workday) + 6 job boards (Remotive, RemoteOK,
+  Arbeitnow, Jobicy, HN "Who is hiring", DOU)
+- 🤖 **AI scoring & cover letters** — Claude-powered job fit scoring and
+  cover-letter drafts grounded in your candidate profile
+- 📬 **Telegram digest** — scheduled summaries with inline ⭐/🙈/📨 triage
+  buttons, per-user filters, and follow-up reminders
+- 🗂️ **Kanban board** — a lightweight application-tracking mini-CRM with
+  drag-and-drop statuses
+- 🌍 **i18n** — bilingual UI (English / Ukrainian), auto-detected from the
+  browser
+- 📱 **PWA** — installable, works from a phone home screen
+
 ## Stack
 
 Next.js (App Router, `src/`), TypeScript strict, Tailwind CSS, vitest.
@@ -24,7 +43,8 @@ npm run dev
 ```
 
 Open http://localhost:3000. Tabs: «🔎 Google search» (query builder),
-«⚡ Jobs» (direct API fetch), «📊 Stats».
+«⚡ Jobs» (direct API fetch), «🗂️ Board» (application mini-CRM),
+«🌐 Resources» (curated links).
 
 Unit tests for the pure logic (`src/lib`):
 
@@ -107,6 +127,8 @@ there or trigger the endpoint externally (e.g. cron-job.org with the
 | `AI_SCORE_MODEL`      | no | Model for AI scoring. Default `claude-opus-4-8`. |
 | `AI_RATE_LIMIT`       | no | Daily limit for AI requests (`/api/ai-score`, `/api/cover-letter`) per identity (uid, or IP when uid is absent) per route bucket. Default `20`. With KV: a Redis counter (`INCR` + `EXPIRE` ~25h). Without KV: a weak in-memory fallback (per-lambda-instance, resets on cold start). Over the limit → `429`. |
 | `BASIC_AUTH`          | no | `user:pass` — basic auth for the whole app except `/api/cron` and `/api/telegram`. |
+| `NEXT_PUBLIC_FEEDBACK_URL` | no | URL for the «💬» navbar button and the "Report an issue" link in ⚙️ → Help. Default: the repo's GitHub Issues page. |
+| `NEXT_PUBLIC_TIP_URL` | no | URL for the "☕ Buy me a coffee" link in ⚙️ → Help. Shown only when set. |
 
 Copy `.env.example` to `.env.local` for local development.
 
@@ -252,10 +274,10 @@ output). Without `ANTHROPIC_API_KEY`: 503. Returns `{ letter: string }`.
 
 ## Basic auth / deployment protection
 
-`src/middleware.ts` checks `Authorization: Basic ...` against the
+`src/proxy.ts` checks `Authorization: Basic ...` against the
 `BASIC_AUTH` env (`user:pass`) for the whole app except `/api/cron` and
 `/api/telegram` (they have their own secrets). Without `BASIC_AUTH` the
-middleware is a no-op. On Vercel, **Deployment Protection** (Project
+proxy is a no-op. On Vercel, **Deployment Protection** (Project
 Settings → Deployment Protection) is an alternative or addition. Note: do not
 enable basic auth if you are sharing the deployment with testers.
 
@@ -280,3 +302,7 @@ without DOM, via regex) truncated to 5000 chars, `id = "${source}:${url}"`.
 
 Phase-by-phase specifications (types, API contracts, KV schema) live in
 [`docs/`](docs/).
+
+## License
+
+MIT — see [LICENSE](LICENSE).

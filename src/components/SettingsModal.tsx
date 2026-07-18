@@ -1,6 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Check,
+  Coffee,
+  Copy,
+  Download,
+  Minus,
+  Pause,
+  Play,
+  Trash2,
+  Upload,
+  MessageSquare,
+  X,
+} from "lucide-react";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme, ACCENT_PRESETS, type ThemeMode } from "@/hooks/useTheme";
 import { getUserId } from "@/hooks/useUserId";
@@ -26,6 +39,14 @@ type SettingsStatusWithDigest = SettingsStatus & {
 const DEFAULT_CRON_KEYWORDS_PLACEHOLDER =
   "frontend, front-end, react, typescript, fullstack, full stack";
 const DEFAULT_CRON_REGIONS_PLACEHOLDER = "Ukraine, Poland, Europe, EMEA, Remote";
+
+// Inlined at build time; empty/undefined hides the tip jar link entirely.
+const TIP_URL = process.env.NEXT_PUBLIC_TIP_URL;
+// «На чай» криптою: USDT TRC-20 адреса (показується з кнопкою копіювання).
+// Задається пізніше одним env-рядком на Vercel, без зміни коду.
+const TIP_USDT_TRC20 = process.env.NEXT_PUBLIC_TIP_USDT_TRC20;
+const FEEDBACK_URL =
+  process.env.NEXT_PUBLIC_FEEDBACK_URL || "https://github.com/KhomenkoSerhii/Job-Search/issues";
 
 interface BackupFile {
   statuses: StatusMap;
@@ -57,11 +78,27 @@ function saveProfile(value: string): void {
   notifyKey(KEY_PROFILE);
 }
 
+// Small helper — prefixes a confirmation message with a Check icon, used at
+// every "saved / sent / imported" success setter call site below.
+function SuccessMsg({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Check size={13} className="inline shrink-0" /> {children}
+    </span>
+  );
+}
+
 function StatusRow({ label, ok }: { label: string; ok: boolean }) {
   return (
     <div className="flex items-center justify-between border-b border-(--border) py-1.5 text-[13px] last:border-b-0">
       <span className="text-(--muted)">{label}</span>
-      <span className={ok ? "text-(--ok)" : "text-(--muted)"}>{ok ? "✅" : "—"}</span>
+      <span className={"inline-flex items-center " + (ok ? "text-(--ok)" : "text-(--muted)")}>
+        {ok ? (
+          <Check size={14} className="inline shrink-0" />
+        ) : (
+          <Minus size={14} className="inline shrink-0" />
+        )}
+      </span>
     </div>
   );
 }
@@ -75,24 +112,25 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [chatId, setChatId] = useState("");
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [saveMsg, setSaveMsg] = useState("");
+  const [saveMsg, setSaveMsg] = useState<ReactNode>("");
   const [howToOpen, setHowToOpen] = useState(false);
   const [origin, setOrigin] = useState("");
   const [profile, setProfile] = useState("");
   const [profileSavedLocally, setProfileSavedLocally] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
-  const [profileSaveMsg, setProfileSaveMsg] = useState("");
+  const [profileSaveMsg, setProfileSaveMsg] = useState<ReactNode>("");
   const [digestKeywords, setDigestKeywords] = useState("");
   const [digestRegions, setDigestRegions] = useState("");
   const [digestCompanies, setDigestCompanies] = useState("");
   const [digestSaving, setDigestSaving] = useState(false);
-  const [digestSaveMsg, setDigestSaveMsg] = useState("");
+  const [digestSaveMsg, setDigestSaveMsg] = useState<ReactNode>("");
   const [digestPaused, setDigestPaused] = useState(false);
   const [pauseToggling, setPauseToggling] = useState(false);
-  const [botMsg, setBotMsg] = useState("");
+  const [botMsg, setBotMsg] = useState<ReactNode>("");
   const [deleteBotConfirming, setDeleteBotConfirming] = useState(false);
   const [deletingBot, setDeletingBot] = useState(false);
-  const [importMsg, setImportMsg] = useState("");
+  const [importMsg, setImportMsg] = useState<ReactNode>("");
+  const [tipCopied, setTipCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -150,7 +188,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         }
         setStatus(data as SettingsStatus);
       }
-      setProfileSaveMsg(t("settings.telegram.saveSuccess"));
+      setProfileSaveMsg(<SuccessMsg>{t("settings.telegram.saveSuccess")}</SuccessMsg>);
     } catch (e) {
       setProfileSaveMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
     } finally {
@@ -177,7 +215,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         return;
       }
       setStatus(data as SettingsStatusWithDigest);
-      setDigestSaveMsg(t("settings.telegram.saveSuccess"));
+      setDigestSaveMsg(<SuccessMsg>{t("settings.telegram.saveSuccess")}</SuccessMsg>);
     } catch (e) {
       setDigestSaveMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
     } finally {
@@ -241,7 +279,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           saveJSON(KEY_AI, merged);
         }
 
-        setImportMsg(t("settings.help.importSuccess", { n: count }));
+        setImportMsg(<SuccessMsg>{t("settings.help.importSuccess", { n: count })}</SuccessMsg>);
       } catch {
         setImportMsg(t("settings.help.importError"));
       }
@@ -270,11 +308,13 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       setToken("");
       const webhook = (data as { webhook?: string }).webhook;
       setSaveMsg(
-        webhook === "registered"
-          ? t("settings.telegram.saveSuccessWebhook")
-          : webhook === "failed"
-            ? t("settings.telegram.saveSuccessWebhookFailed")
-            : t("settings.telegram.saveSuccess"),
+        <SuccessMsg>
+          {webhook === "registered"
+            ? t("settings.telegram.saveSuccessWebhook")
+            : webhook === "failed"
+              ? t("settings.telegram.saveSuccessWebhookFailed")
+              : t("settings.telegram.saveSuccess")}
+        </SuccessMsg>,
       );
     } catch (e) {
       setSaveMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
@@ -292,9 +332,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       });
       const data = (await r.json().catch(() => ({}))) as { error?: string };
       setSaveMsg(
-        r.ok
-          ? t("settings.telegram.testSent")
-          : data.error || t("settings.telegram.saveErrorGeneric"),
+        r.ok ? (
+          <SuccessMsg>{t("settings.telegram.testSent")}</SuccessMsg>
+        ) : (
+          data.error || t("settings.telegram.saveErrorGeneric")
+        ),
       );
     } catch (e) {
       setSaveMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
@@ -347,7 +389,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       }
       setStatus(data as SettingsStatusWithDigest);
       setDigestPaused(Boolean((data as SettingsStatusWithDigest).digestPaused));
-      setBotMsg(t("settings.telegram.deleteBotSuccess"));
+      setBotMsg(<SuccessMsg>{t("settings.telegram.deleteBotSuccess")}</SuccessMsg>);
     } catch (e) {
       setBotMsg((e as Error).message || t("settings.telegram.saveErrorGeneric"));
     } finally {
@@ -375,9 +417,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={onClose}
             aria-label={t("settings.close")}
-            className="cursor-pointer rounded-[7px] border border-(--border) bg-(--bg) px-2.5 py-1 text-sm text-(--fg)"
+            className="inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--bg) px-2.5 py-1 text-sm text-(--fg)"
           >
-            ✕
+            <X size={14} className="inline shrink-0" />
           </button>
         </div>
 
@@ -552,7 +594,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             <div className="mb-3">
               <div className="mb-2 flex items-center justify-between border-b border-(--border) py-1.5 text-[13px] last:border-b-0">
                 <span className="text-(--muted)">{t("settings.telegram.digestLabel")}</span>
-                <span>
+                <span className="inline-flex items-center gap-1">
+                  {digestPaused ? (
+                    <Pause size={13} className="inline shrink-0" />
+                  ) : null}
                   {digestPaused
                     ? t("settings.telegram.digestPausedLabel")
                     : t("settings.telegram.digestActive")}
@@ -563,8 +608,15 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   type="button"
                   disabled={!kvOk || pauseToggling}
                   onClick={togglePause}
-                  className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
                 >
+                  {!pauseToggling ? (
+                    digestPaused ? (
+                      <Play size={14} className="inline shrink-0" />
+                    ) : (
+                      <Pause size={14} className="inline shrink-0" />
+                    )
+                  ) : null}
                   {pauseToggling
                     ? t("settings.telegram.pauseToggling")
                     : digestPaused
@@ -576,8 +628,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     type="button"
                     disabled={!kvOk || deletingBot}
                     onClick={handleDeleteBot}
-                    className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
                   >
+                    <Trash2 size={14} className="inline shrink-0" />
                     {deleteBotConfirming
                       ? t("settings.telegram.deleteBotConfirm")
                       : t("settings.telegram.deleteBot")}
@@ -714,25 +767,78 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </h3>
           <div className="mb-3 text-[13px] text-(--muted)">
             {t("settings.help.version")}: v2 ·{" "}
-            <a href="#" className="text-(--accent) hover:underline">
+            <a
+              href="https://github.com/KhomenkoSerhii/Job-Search"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-(--accent) hover:underline"
+            >
               {t("settings.help.repo")}
             </a>
           </div>
+
+          <div className="mb-3 flex flex-wrap items-center gap-3 text-[13px]">
+            <a
+              href={FEEDBACK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-(--accent) hover:underline"
+            >
+              <MessageSquare size={14} className="inline shrink-0" /> {t("settings.help.feedback")}
+            </a>
+            {TIP_URL ? (
+              <a
+                href={TIP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-(--accent) hover:underline"
+              >
+                <Coffee size={14} className="inline shrink-0" /> {t("settings.help.tipJar")}
+              </a>
+            ) : null}
+          </div>
+
+          {TIP_USDT_TRC20 ? (
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px]">
+              <span className="inline-flex items-center gap-1.5 text-(--muted)">
+                <Coffee size={13} className="inline shrink-0" /> {t("settings.help.tipUsdt")}
+              </span>
+              <code className="rounded-[7px] border border-(--border) bg-(--bg) px-2 py-0.5 text-[12px] break-all">
+                {TIP_USDT_TRC20}
+              </code>
+              <button
+                type="button"
+                title={t("settings.help.tipCopy")}
+                onClick={() => {
+                  navigator.clipboard.writeText(TIP_USDT_TRC20);
+                  setTipCopied(true);
+                  setTimeout(() => setTipCopied(false), 1200);
+                }}
+                className="inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--card) px-2 py-0.5 text-[12px]"
+              >
+                {tipCopied ? (
+                  <Check size={13} className="inline shrink-0" />
+                ) : (
+                  <Copy size={13} className="inline shrink-0" />
+                )}
+              </button>
+            </div>
+          ) : null}
 
           <div className="mb-3 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={handleExport}
-              className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
             >
-              {t("settings.help.export")}
+              <Download size={14} className="inline shrink-0" /> {t("settings.help.export")}
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
             >
-              {t("settings.help.import")}
+              <Upload size={14} className="inline shrink-0" /> {t("settings.help.import")}
             </button>
             <input
               ref={fileInputRef}

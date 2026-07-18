@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import type { JobStatus, JobStatusEntry, StatusMap } from "@/lib/types";
 
@@ -129,9 +130,9 @@ export function JobModal({
             type="button"
             onClick={onClose}
             aria-label={t("settings.close")}
-            className="cursor-pointer rounded-[7px] border border-(--border) bg-(--bg) px-2.5 py-1 text-sm text-(--fg)"
+            className="inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--bg) px-2.5 py-1 text-sm text-(--fg)"
           >
-            ✕
+            <X size={14} className="inline shrink-0" />
           </button>
         </div>
 

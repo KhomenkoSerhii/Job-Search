@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Building2, Check, Copy, FileText, X } from "lucide-react";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { getUserId } from "@/hooks/useUserId";
 import type { AiScore, Job, JobStatus } from "@/lib/types";
@@ -123,9 +124,9 @@ export function JobViewModal({
             type="button"
             onClick={onClose}
             aria-label={t("settings.close")}
-            className="cursor-pointer rounded-[7px] border border-(--border) bg-(--bg) px-2.5 py-1 text-sm text-(--fg)"
+            className="inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--bg) px-2.5 py-1 text-sm text-(--fg)"
           >
-            ✕
+            <X size={14} className="inline shrink-0" />
           </button>
         </div>
 
@@ -155,8 +156,8 @@ export function JobViewModal({
             </div>
             <div className="text-[13px] text-(--fg)">{aiScore.verdict}</div>
             {aiScore.companyNote ? (
-              <div className="mt-1.5 text-[12px] text-(--muted)">
-                🏢 {aiScore.companyNote}
+              <div className="mt-1.5 inline-flex items-center gap-1 text-[12px] text-(--muted)">
+                <Building2 size={12} className="inline shrink-0" /> {aiScore.companyNote}
               </div>
             ) : null}
           </div>
@@ -205,8 +206,8 @@ export function JobViewModal({
 
         <div className="rounded-[9px] border border-(--border) bg-(--bg) px-3 py-3">
           <div className="mb-2 flex flex-wrap items-center gap-2.5">
-            <span className="text-[13px] font-semibold">
-              {t("jobView.coverLetter.title")}
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold">
+              <FileText size={14} className="inline shrink-0" /> {t("jobView.coverLetter.title")}
             </span>
             <div className="inline-flex overflow-hidden rounded-[9px] border border-(--border)">
               {(["uk", "en"] as Lang[]).map((l) => (
@@ -229,8 +230,9 @@ export function JobViewModal({
               type="button"
               disabled={clLoading}
               onClick={generateCoverLetter}
-              className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-1.5 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-1.5 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
             >
+              {!clLoading ? <FileText size={14} className="inline shrink-0" /> : null}{" "}
               {clLoading
                 ? t("jobView.coverLetter.loading")
                 : t("jobView.coverLetter.button")}
@@ -250,8 +252,13 @@ export function JobViewModal({
               <button
                 type="button"
                 onClick={copyLetter}
-                className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-1.5 text-[13px] font-semibold text-(--fg)"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-1.5 text-[13px] font-semibold text-(--fg)"
               >
+                {copied ? (
+                  <Check size={14} className="inline shrink-0" />
+                ) : (
+                  <Copy size={14} className="inline shrink-0" />
+                )}{" "}
                 {copied ? t("jobView.coverLetter.copied") : t("jobView.coverLetter.copy")}
               </button>
             </div>

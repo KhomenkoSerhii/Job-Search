@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Cloud, Sparkles, TriangleAlert, Zap } from "lucide-react";
 import { useLocalStorage, loadJSON, saveJSON } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
 import { getUserId } from "@/hooks/useUserId";
@@ -99,7 +100,7 @@ export function JobsTab() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [errors, setErrors] = useState<FetchError[]>([]);
   const [loading, setLoading] = useState(false);
-  const [statusLine, setStatusLine] = useState("");
+  const [statusLine, setStatusLine] = useState<ReactNode>("");
   const [statusMap, setStatusMap] = useState<StatusMap>({});
   const [seen, setSeen] = useState<Set<string>>(new Set());
   const [newUrls, setNewUrls] = useState<Set<string>>(new Set());
@@ -321,17 +322,27 @@ export function JobsTab() {
       const breakdown = computeBreakdown(deduped, state.filters);
       const newCount = nextNew.size;
       setStatusLine(
-        t("jobs.fetched", {
-          count: deduped.length,
-          sources: totalSources,
-          newCount,
-        }) +
-          (breakdown ? t("jobs.filteredOut", { breakdown }) : "") +
-          (accumulatedErrors.length
-            ? `\n${t("jobs.fetchErrorsHeader")}\n${accumulatedErrors
-                .map((e) => `${e.source} — ${e.message}`)
-                .join("\n")}`
-            : ""),
+        <>
+          {t("jobs.fetched", {
+            count: deduped.length,
+            sources: totalSources,
+            newCount,
+          })}
+          {breakdown ? t("jobs.filteredOut", { breakdown }) : ""}
+          {accumulatedErrors.length ? (
+            <>
+              {"\n"}
+              <span className="inline-flex items-center gap-1.5">
+                <TriangleAlert size={13} className="inline shrink-0" />{" "}
+                {t("jobs.fetchErrorsHeader")}
+              </span>
+              {"\n"}
+              {accumulatedErrors.map((e) => `${e.source} — ${e.message}`).join("\n")}
+            </>
+          ) : (
+            ""
+          )}
+        </>,
       );
     } catch (e) {
       setStatusLine(t("jobs.loadError", { msg: (e as Error).message }));
@@ -404,7 +415,12 @@ export function JobsTab() {
         saveJSON(KEY_AI, next);
         return next;
       });
-      setStatusLine(t("jobs.scored", { count: scores.length }));
+      setStatusLine(
+        <span className="inline-flex items-center gap-1.5">
+          <Sparkles size={13} className="inline shrink-0" />{" "}
+          {t("jobs.scored", { count: scores.length })}
+        </span>,
+      );
     } catch (e) {
       setStatusLine(t("jobs.aiError", { msg: (e as Error).message }));
     } finally {
@@ -509,16 +525,17 @@ export function JobsTab() {
             type="button"
             disabled={loading}
             onClick={load}
-            className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
           >
-            {t("jobs.load")}
+            <Zap size={14} className="inline shrink-0" /> {t("jobs.load")}
           </button>
           <button
             type="button"
             disabled={aiLoading}
             onClick={runAiScore}
-            className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
           >
+            <Sparkles size={14} className="inline shrink-0" />{" "}
             {aiLoading ? t("jobs.scoring") : t("jobs.aiScoreButton")}
           </button>
           <select
@@ -538,8 +555,14 @@ export function JobsTab() {
               : ""}
           </span>
           {syncLabel ? (
-            <span className="text-xs text-(--muted)">
-              {syncLabel === "cloud" ? t("jobs.syncCloud") : t("jobs.syncLocal")}
+            <span className="inline-flex items-center gap-1 text-xs text-(--muted)">
+              {syncLabel === "cloud" ? (
+                <>
+                  <Cloud size={12} className="inline shrink-0" /> {t("jobs.syncCloud")}
+                </>
+              ) : (
+                t("jobs.syncLocal")
+              )}
             </span>
           ) : null}
         </div>

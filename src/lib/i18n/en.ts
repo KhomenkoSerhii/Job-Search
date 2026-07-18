@@ -5,14 +5,15 @@ const en: Record<string, string> = {
   "app.subtitle":
     "Pick platforms and parameters — the tool generates Google searches and opens them, or pulls jobs directly via API. Your choices are saved in the browser.",
   "nav.settings": "Settings",
+  "nav.feedback": "Report an issue",
   "lang.ua": "UA",
   "lang.en": "EN",
 
   // ---- tabs ----
-  "tabs.google": "🔎 Google search",
-  "tabs.jobs": "⚡ Jobs",
-  "tabs.board": "🗂️ Board",
-  "tabs.resources": "🌐 Resources",
+  "tabs.google": "Google search",
+  "tabs.jobs": "Jobs",
+  "tabs.board": "Board",
+  "tabs.resources": "Resources",
 
   // ---- OnboardingBanner ----
   "onboarding.title": "First steps",
@@ -24,7 +25,7 @@ const en: Record<string, string> = {
   // ---- GoogleTab ----
   "google.paramsTitle": "Search parameters",
   "google.keywordsLabel": "Keywords (roles, joined by OR)",
-  "google.syncFromFilters": "⇄ from the Jobs tab filters",
+  "google.syncFromFilters": "from the Jobs tab filters",
   "google.syncFromFiltersTitle": "Pull keywords from the API tab's filters",
   "google.excludeLabel": "Exclude (minus words)",
   "google.locationLabel": "Location / extra words",
@@ -42,12 +43,12 @@ const en: Record<string, string> = {
     "operator right in the query — you can see and edit it. Google still relies on its own page-indexing date; the exact publish date is on the",
   "google.platformsTitle": "Platforms / ATS",
   "google.actionTitle": "Action",
-  "google.openAll": "🚀 Open search (new tab)",
+  "google.openAll": "Open search (new tab)",
   "google.orClickBelow": "or click a link below ↓",
   "google.wordsWarning":
-    "⚠️ The query has {n} words — Google only considers ~32, the rest will be ignored. Remove some platforms/keywords.",
+    "The query has {n} words — Google only considers ~32, the rest will be ignored. Remove some platforms/keywords.",
   "google.weakIndexWarning":
-    "⚠️ {name} is weakly indexed — with the «{date}» filter you may get zero results. Fallback («{fallback}») below:",
+    "{name} is weakly indexed — with the «{date}» filter you may get zero results. Fallback («{fallback}») below:",
   "google.fallbackTag": "fallback",
   "google.diagnosticTag": "diagnostic",
   "google.apiTitle": "Want it more precise? (API version)",
@@ -66,8 +67,8 @@ const en: Record<string, string> = {
   // ---- Filters ----
   "filters.title": "Filters",
   "filters.presetsLabel": "Presets:",
-  "filters.presetStrict": "🎯 Strict (7 days, title, Europe)",
-  "filters.presetWide": "🌊 Wide (any time, with description)",
+  "filters.presetStrict": "Strict (7 days, title, Europe)",
+  "filters.presetWide": "Wide (any time, with description)",
   "filters.keywordsLabel": "Keywords in title (comma-separated, empty = all)",
   "filters.regionsLabel": "Locations (comma-separated, empty = all)",
   "filters.daysLabel": "Published within the last",
@@ -89,16 +90,16 @@ const en: Record<string, string> = {
     'Formats: <b>ashby:</b>slug from jobs.ashbyhq.com/<b>slug</b> · <b>lever:</b>slug from jobs.lever.co/<b>slug</b> · <b>greenhouse:</b>slug from boards.greenhouse.io/<b>slug</b> · <b>smartrecruiters:</b>slug from jobs.smartrecruiters.com/<b>Slug</b> · <b>workable:</b>slug from apply.workable.com/<b>slug</b> · <b>bamboohr:</b>slug from <b>slug</b>.bamboohr.com · <b>workday:</b>tenant.wd5/SiteName from <b>tenant</b>.<b>wd5</b>.myworkdayjobs.com/<b>SiteName</b>. Lines starting with # are ignored.',
   "jobs.boardsLabel": "Job boards",
   "jobs.resultsTitle": "Results",
-  "jobs.load": "⚡ Load",
-  "jobs.aiScoreButton": "🤖 AI score",
-  "jobs.scoring": "🤖 Scoring…",
+  "jobs.load": "Load",
+  "jobs.aiScoreButton": "AI score",
+  "jobs.scoring": "Scoring…",
   "jobs.view.all": "All (excluding hidden)",
-  "jobs.view.new": "🆕 New",
-  "jobs.view.star": "⭐ Starred",
-  "jobs.view.applied": "📨 Applied",
-  "jobs.view.hidden": "🙈 Hidden",
+  "jobs.view.new": "New",
+  "jobs.view.star": "Starred",
+  "jobs.view.applied": "Applied",
+  "jobs.view.hidden": "Hidden",
   "jobs.shown": "showing {n} of {m}",
-  "jobs.syncCloud": "☁️ synced",
+  "jobs.syncCloud": "synced",
   "jobs.syncLocal": "local (no KV)",
   "jobs.noneMatched":
     "Nothing passed the filters — try widening locations, removing \"remote only\", or extending the period.",
@@ -113,10 +114,10 @@ const en: Record<string, string> = {
   "jobs.fetched":
     "Fetched {count} jobs from {sources} sources. New since last time: {newCount}.",
   "jobs.filteredOut": " Filtered out — {breakdown}.",
-  "jobs.fetchErrorsHeader": "⚠️ Errors:",
+  "jobs.fetchErrorsHeader": "Errors:",
   "jobs.noJobsToScore":
     "No jobs to score — load and filter the list first.",
-  "jobs.scored": "🤖 Scored {count} jobs.",
+  "jobs.scored": "Scored {count} jobs.",
   "jobs.aiError": "AI scoring error: {msg}",
   "jobs.httpError": "HTTP error",
   "jobs.aiUnavailable": "AI scoring unavailable (no key).",
@@ -127,19 +128,19 @@ const en: Record<string, string> = {
     "«{slug}» not found on Ashby/Lever/Greenhouse/Workable/SmartRecruiters. Try a different spelling (no spaces, hyphens) or check the URL on the company's careers page.",
   "probe.error": "Check error: {msg}",
   "probe.placeholder": "Company name — I'll check all platforms (Enter)",
-  "probe.findButton": "🔍 Find ATS",
+  "probe.findButton": "Find ATS",
   "probe.foundCount": "{count} jobs",
-  "probe.addButton": "➕ add",
+  "probe.addButton": "add",
 
   // ---- JobsTable ----
   "table.statusNone": "—",
-  "table.status.star": "⭐ starred",
-  "table.status.hidden": "🙈 hidden",
-  "table.status.applied": "📨 applied",
-  "table.status.screening": "📞 screening",
-  "table.status.interview": "🎤 interview",
-  "table.status.offer": "🏆 offer",
-  "table.status.rejected": "❌ rejected",
+  "table.status.star": "starred",
+  "table.status.hidden": "hidden",
+  "table.status.applied": "applied",
+  "table.status.screening": "screening",
+  "table.status.interview": "interview",
+  "table.status.offer": "offer",
+  "table.status.rejected": "rejected",
   "table.sortLabel": "Sort:",
   "table.sortDate": "date",
   "table.sortRelevance": "by relevance",
@@ -174,25 +175,25 @@ const en: Record<string, string> = {
   // ---- JobViewModal ----
   "jobView.aiVerdict": "AI verdict",
   "jobView.descriptionStripped":
-    "The description is only available for freshly loaded jobs — cached entries don't keep the full text. Click \"Load\" on the «⚡ Jobs» tab to refresh.",
-  "jobView.coverLetter.title": "📝 Cover letter",
-  "jobView.coverLetter.button": "📝 Cover letter",
+    "The description is only available for freshly loaded jobs — cached entries don't keep the full text. Click \"Load\" on the «Jobs» tab to refresh.",
+  "jobView.coverLetter.title": "Cover letter",
+  "jobView.coverLetter.button": "Cover letter",
   "jobView.coverLetter.loading": "Generating…",
   "jobView.coverLetter.copy": "Copy",
-  "jobView.coverLetter.copied": "Copied ✅",
+  "jobView.coverLetter.copied": "Copied",
   "jobView.coverLetter.error": "Failed to generate the letter",
 
   // ---- BoardTab ----
-  "board.col.star": "⭐ Wishlist",
-  "board.col.applied": "📨 Applied",
-  "board.col.screening": "📞 Screening",
-  "board.col.interview": "🎤 Interview",
-  "board.col.offer": "🏆 Offer",
-  "board.col.rejected": "❌ Rejected",
+  "board.col.star": "Wishlist",
+  "board.col.applied": "Applied",
+  "board.col.screening": "Screening",
+  "board.col.interview": "Interview",
+  "board.col.offer": "Offer",
+  "board.col.rejected": "Rejected",
   "board.empty":
-    "Job cards will show up here — star a job on the «⚡ Jobs» tab to add it to the board.",
+    "Job cards will show up here — star a job on the «Jobs» tab to add it to the board.",
   "board.emptyColumn": "—",
-  "board.addJob": "+ Add job",
+  "board.addJob": "Add job",
   "board.stats.total": "Tracked: {n}",
   "board.stats.appliedWeek": "Applied this week: {n}",
   "board.stats.conversion":
@@ -242,13 +243,13 @@ const en: Record<string, string> = {
   "settings.telegram.needKv": "KV required (Vercel → Storage → Upstash Redis)",
   "settings.telegram.noKvDeploy":
     "KV isn't connected on this deployment — bot settings are unavailable.",
-  "settings.telegram.saveSuccess": "Saved ✅",
-  "settings.telegram.test": "📨 Test",
+  "settings.telegram.saveSuccess": "Saved",
+  "settings.telegram.test": "Test",
   "settings.telegram.testing": "Sending…",
   "settings.telegram.testTitle": "Send a test message to the configured bot",
-  "settings.telegram.testSent": "Test message sent ✅ — check Telegram",
-  "settings.telegram.saveSuccessWebhook": "Saved ✅ Webhook registered automatically — Telegram buttons will work.",
-  "settings.telegram.saveSuccessWebhookFailed": "Saved ✅, but webhook registration failed — Telegram buttons may not work.",
+  "settings.telegram.testSent": "Test message sent — check Telegram",
+  "settings.telegram.saveSuccessWebhook": "Saved. Webhook registered automatically — Telegram buttons will work.",
+  "settings.telegram.saveSuccessWebhookFailed": "Saved, but webhook registration failed — Telegram buttons may not work.",
   "settings.telegram.saveErrorGeneric": "Save error",
   "settings.telegram.howToTitle": "How to create a bot",
   "settings.telegram.howTo.step1":
@@ -263,9 +264,13 @@ const en: Record<string, string> = {
   "settings.profile.placeholder":
     "E.g.: Senior Frontend Engineer, 7+ years, React/TypeScript/Next.js/Node.js. Remote only, based in Ukraine (open to Ukraine, Poland, Europe, EMEA), senior level. Not interested in: junior/internship roles, on-site outside Ukraine, pure backend, QA, management roles without hands-on coding.",
   "settings.profile.hint":
-    "Used for AI job scoring (🤖 AI score).",
+    "Used for AI job scoring (AI score).",
   "settings.help.version": "Version",
   "settings.help.repo": "GitHub repository",
+  "settings.help.feedback": "Report an issue",
+  "settings.help.tipUsdt": "Tip jar (USDT TRC-20):",
+  "settings.help.tipCopy": "Copy address",
+  "settings.help.tipJar": "Buy me a coffee",
   "settings.unknown": "—",
   "settings.digest.keywordsLabel": "Digest keywords",
   "settings.digest.regionsLabel": "Digest regions",
@@ -274,18 +279,18 @@ const en: Record<string, string> = {
   "settings.digest.companiesPlaceholder":
     "platform:slug, one per line or comma-separated, up to 30. Empty = the global default company list.",
   "settings.digest.companiesHint":
-    "empty = the global company list; same format as the ⚡ Jobs tab (platform:slug)",
+    "empty = the global company list; same format as the Jobs tab (platform:slug)",
   "settings.telegram.digestLabel": "Digest",
   "settings.telegram.digestActive": "active",
-  "settings.telegram.digestPausedLabel": "⏸ paused",
-  "settings.telegram.pause": "⏸ Pause digest",
-  "settings.telegram.resume": "▶️ Resume digest",
+  "settings.telegram.digestPausedLabel": "paused",
+  "settings.telegram.pause": "Pause digest",
+  "settings.telegram.resume": "Resume digest",
   "settings.telegram.pauseToggling": "Updating…",
-  "settings.telegram.deleteBot": "🗑 Delete bot",
+  "settings.telegram.deleteBot": "Delete bot",
   "settings.telegram.deleteBotConfirm": "Confirm bot deletion?",
   "settings.telegram.deleteBotSuccess": "Bot deleted, webhook revoked",
-  "settings.help.export": "⬇️ Export data",
-  "settings.help.import": "⬆️ Import",
+  "settings.help.export": "Export data",
+  "settings.help.import": "Import",
   "settings.help.importSuccess": "imported {n} records",
   "settings.help.importError": "Import error — check the file format",
 
@@ -310,7 +315,7 @@ const en: Record<string, string> = {
   "resources.tag.startups": "startups",
   "resources.tag.ukraine": "Ukraine",
   "resources.desc.hiring-cafe":
-    "Indexes jobs straight from thousands of ATS boards (Ashby, Greenhouse, Lever, etc.) — the closest analog to this app's ⚡ Jobs tab, with broader coverage and richer filters.",
+    "Indexes jobs straight from thousands of ATS boards (Ashby, Greenhouse, Lever, etc.) — the closest analog to this app's Jobs tab, with broader coverage and richer filters.",
   "resources.desc.jobanni":
     "An aggregator that indexes jobs directly from companies' hiring systems (no middlemen, no paid placements), refreshed hourly — search by title, location, and remote/hybrid.",
   "resources.desc.simplify":
@@ -324,9 +329,9 @@ const en: Record<string, string> = {
   "resources.desc.wttj":
     "A European (originally French-centric, now broader) job board with a strong company-culture angle — especially strong in France, Benelux, and parts of the rest of Europe.",
   "resources.desc.remotive":
-    "A remote-jobs board already wired into this app's ⚡ Jobs tab — worth visiting directly only for manual browsing beyond the filters.",
+    "A remote-jobs board already wired into this app's Jobs tab — worth visiting directly only for manual browsing beyond the filters.",
   "resources.desc.remoteok":
-    "Another remote board auto-pulled into the ⚡ Jobs tab — the site sells paid \"featured\" slots, which can push less relevant postings to the top.",
+    "Another remote board auto-pulled into the Jobs tab — the site sells paid \"featured\" slots, which can push less relevant postings to the top.",
   "resources.desc.weworkremotely":
     "One of the oldest remote boards with a large audience — listings are paid for by employers, which filters out some of the lowest-effort postings.",
   "resources.desc.himalayas":
@@ -334,7 +339,7 @@ const en: Record<string, string> = {
   "resources.desc.workingnomads":
     "A niche remote board — roughly an order of magnitude smaller than the big aggregators, but also far less noise.",
   "resources.desc.dou":
-    "The main board for the Ukrainian IT market, already wired in via RSS on the ⚡ Jobs tab — the site also hosts a forum and articles.",
+    "The main board for the Ukrainian IT market, already wired in via RSS on the Jobs tab — the site also hosts a forum and articles.",
   "resources.desc.djinni":
     "Anonymous profile — recruiters reach out to you instead of the other way around; a must for Ukrainian developers who want a more passive search.",
   "resources.desc.nofluffjobs":

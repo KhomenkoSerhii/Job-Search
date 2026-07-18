@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Check, Square, X } from "lucide-react";
 import { useLocalStorage, subscribeKey } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
 import { getUserId } from "@/hooks/useUserId";
@@ -114,9 +115,9 @@ export function OnboardingBanner({
           onClick={() => setState({ dismissed: true })}
           aria-label={t("onboarding.dismiss")}
           title={t("onboarding.dismiss")}
-          className="cursor-pointer rounded-[7px] px-1.5 py-1 text-sm text-(--muted) hover:text-(--fg)"
+          className="inline-flex cursor-pointer items-center rounded-[7px] px-1.5 py-1 text-sm text-(--muted) hover:text-(--fg)"
         >
-          ✕
+          <X size={14} className="inline shrink-0" />
         </button>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -132,7 +133,11 @@ export function OnboardingBanner({
                 : "border-(--border) bg-(--bg) text-(--fg)")
             }
           >
-            <span>{s.done ? "✅" : "⬜"}</span>
+            {s.done ? (
+              <Check size={14} className="inline shrink-0" />
+            ) : (
+              <Square size={14} className="inline shrink-0" />
+            )}
             {s.label}
           </button>
         ))}

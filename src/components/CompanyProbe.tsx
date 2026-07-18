@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Plus, Search } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 
 interface ProbeFound {
@@ -57,9 +58,9 @@ export function CompanyProbe({ onAdd }: { onAdd: (line: string) => void }) {
           type="button"
           disabled={busy}
           onClick={probe}
-          className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
         >
-          {t("probe.findButton")}
+          <Search size={14} className="inline shrink-0" /> {t("probe.findButton")}
         </button>
       </div>
       <div className="mt-2 text-[12.5px] leading-loose">
@@ -67,14 +68,15 @@ export function CompanyProbe({ onAdd }: { onAdd: (line: string) => void }) {
         {found.map((f) => {
           const line = `${f.platform}:${f.slug}`;
           return (
-            <div key={line}>
-              ✅ <b>{line}</b> — {t("probe.foundCount", { count: f.count })}{" "}
+            <div key={line} className="inline-flex flex-wrap items-center gap-1.5">
+              <Check size={13} className="inline shrink-0" /> <b>{line}</b> —{" "}
+              {t("probe.foundCount", { count: f.count })}{" "}
               <button
                 type="button"
                 onClick={() => onAdd(line)}
-                className="cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold"
               >
-                {t("probe.addButton")}
+                <Plus size={12} className="inline shrink-0" /> {t("probe.addButton")}
               </button>
             </div>
           );

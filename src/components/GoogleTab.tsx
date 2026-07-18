@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { ArrowLeftRight, Check, Copy, ExternalLink, Globe, TriangleAlert, Zap } from "lucide-react";
 import { useLocalStorage, loadJSON } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
 import {
@@ -54,7 +55,7 @@ function openedLabel(
         time: d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
       })
     : d.toLocaleDateString(locale);
-  return `✓ ${when}`;
+  return when;
 }
 
 function LinkRow({
@@ -66,7 +67,7 @@ function LinkRow({
   onOpen,
   openedAt,
 }: {
-  tag: string;
+  tag: ReactNode;
   query: string;
   openKey: string;
   engines?: boolean;
@@ -83,7 +84,7 @@ function LinkRow({
     <div className="flex items-center gap-2.5 rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5">
       <span
         className={
-          "min-w-[82px] text-[11px] font-bold " +
+          "inline-flex min-w-[82px] items-center gap-1 text-[11px] font-bold " +
           (muted ? "text-(--muted)" : "text-(--accent)")
         }
       >
@@ -99,8 +100,8 @@ function LinkRow({
         {query}
       </a>
       {openedAt ? (
-        <span className="whitespace-nowrap text-[11px] text-(--ok)">
-          {openedLabel(openedAt, t, locale)}
+        <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] text-(--ok)">
+          <Check size={12} className="inline shrink-0" /> {openedLabel(openedAt, t, locale)}
         </span>
       ) : null}
       {engines ? (
@@ -133,9 +134,13 @@ function LinkRow({
           setCopied(true);
           setTimeout(() => setCopied(false), 1200);
         }}
-        className="shrink-0 cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold text-(--fg)"
+        className="inline-flex shrink-0 cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold text-(--fg)"
       >
-        {copied ? "✓" : "📋"}
+        {copied ? (
+          <Check size={13} className="inline shrink-0" />
+        ) : (
+          <Copy size={13} className="inline shrink-0" />
+        )}
       </button>
     </div>
   );
@@ -243,9 +248,9 @@ export function GoogleTab() {
               type="button"
               onClick={syncKeywordsFromApi}
               title={t("google.syncFromFiltersTitle")}
-              className="ml-2 cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold"
+              className="ml-2 inline-flex cursor-pointer items-center gap-1 rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold"
             >
-              {t("google.syncFromFilters")}
+              <ArrowLeftRight size={12} className="inline shrink-0" /> {t("google.syncFromFilters")}
             </button>
           </label>
           <textarea
@@ -321,9 +326,9 @@ export function GoogleTab() {
             {t("google.combinedLabel")}
           </label>
         </div>
-        <div className="mt-2.5 text-xs text-(--muted)">
+        <div className="mt-2.5 inline-flex flex-wrap items-center gap-1 text-xs text-(--muted)">
           {t("google.dateNotePrefix")} <b>after:</b> {t("google.dateNoteSuffix")}{" "}
-          ⚡ {t("tabs.jobs")}.
+          <Zap size={12} className="inline shrink-0" /> {t("tabs.jobs")}.
         </div>
       </div>
 
@@ -373,9 +378,9 @@ export function GoogleTab() {
           <button
             type="button"
             onClick={openAll}
-            className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg)"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg)"
           >
-            {t("google.openAll")}
+            <ExternalLink size={14} className="inline shrink-0" /> {t("google.openAll")}
           </button>
           <span className="text-xs text-(--muted)">{t("google.orClickBelow")}</span>
         </div>
@@ -386,14 +391,19 @@ export function GoogleTab() {
               {combined ? (
                 <>
                   <LinkRow
-                    tag={`🌐 ${t("google.combinedLabel")}`}
+                    tag={
+                      <>
+                        <Globe size={12} className="inline shrink-0" /> {t("google.combinedLabel")}
+                      </>
+                    }
                     query={combinedQuery}
                     openKey="combined"
                     onOpen={markOpened}
                     openedAt={openedLog["combined"]}
                   />
                   {countWords(combinedQuery) > 32 ? (
-                    <div className="text-xs text-(--muted)">
+                    <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
+                      <TriangleAlert size={13} className="inline shrink-0" />{" "}
                       {t("google.wordsWarning", { n: countWords(combinedQuery) })}
                     </div>
                   ) : null}
@@ -414,7 +424,8 @@ export function GoogleTab() {
                     />
                     {ed.relaxed && !combined ? (
                       <>
-                        <div className="text-xs text-(--muted)">
+                        <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
+                          <TriangleAlert size={13} className="inline shrink-0" />{" "}
                           {t("google.weakIndexWarning", {
                             name: p.name,
                             date: DATE_LABEL[ed.chosen],

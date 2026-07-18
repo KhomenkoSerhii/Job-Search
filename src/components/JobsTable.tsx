@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
+import { AlarmClock, Building2, Eye, Pencil, Search, StickyNote } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import type { AiScore, FilterState, Job, JobStatus, StatusMap } from "@/lib/types";
 import { scoreJob } from "@/lib/filter";
@@ -110,9 +111,9 @@ export function CompanyReviewLinks({
         target="_blank"
         rel="noopener"
         title={t("jobs.reviews.google")}
-        className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent)"
+        className="inline-flex items-center rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent)"
       >
-        🔍
+        <Search size={10} className="inline shrink-0" />
       </a>
     </div>
   );
@@ -331,18 +332,21 @@ export function JobsTable({
                       </span>
                     ) : null}{" "}
                     {ai?.companyNote ? (
-                      <span title={ai.companyNote} className="text-[11px]">
-                        🏢
+                      <span title={ai.companyNote} className="inline-flex items-center text-[11px]">
+                        <Building2 size={12} className="inline shrink-0" />
                       </span>
                     ) : null}{" "}
                     {hasNote ? (
-                      <span title={entry?.note} className="text-[11px]">
-                        📝
+                      <span title={entry?.note} className="inline-flex items-center text-[11px]">
+                        <StickyNote size={12} className="inline shrink-0" />
                       </span>
                     ) : null}{" "}
                     {followupPast ? (
-                      <span title={t("table.followupPastTitle")} className="text-[11px]">
-                        ⏰
+                      <span
+                        title={t("table.followupPastTitle")}
+                        className="inline-flex items-center text-[11px]"
+                      >
+                        <AlarmClock size={12} className="inline shrink-0" />
                       </span>
                     ) : null}{" "}
                     {isNew ? (
@@ -406,11 +410,11 @@ export function JobsTable({
                         title={t("table.noteTitle")}
                         onClick={() => openNotes(j.url)}
                         className={
-                          "cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-1.5 py-1 text-xs " +
+                          "inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--card) px-1.5 py-1 text-xs " +
                           (isExpanded ? "text-(--accent)" : "text-(--fg)")
                         }
                       >
-                        ✎
+                        <Pencil size={13} className="inline shrink-0" />
                       </button>
                     </div>
                   </td>
@@ -428,9 +432,9 @@ export function JobsTable({
                         type="button"
                         title={t("table.viewTitle")}
                         onClick={() => setViewingUrl(j.url)}
-                        className="cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-1.5 py-1 text-xs text-(--fg)"
+                        className="inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--card) px-1.5 py-1 text-xs text-(--fg)"
                       >
-                        👁
+                        <Eye size={13} className="inline shrink-0" />
                       </button>
                     </div>
                   </td>
@@ -486,7 +490,7 @@ export function JobsTable({
       </div>
 
       {/* Mobile card list — same handlers/snapshot contract as the table rows
-          above (B2): one status select, ✎ notes, 👁 viewer per card. */}
+          above (B2): one status select, notes (pencil), viewer (eye) per card. */}
       <div className="flex flex-col gap-2.5 md:hidden">
         {visible.map((j) => {
           const entry = statusMap[j.url];
@@ -531,18 +535,21 @@ export function JobsTable({
                   </span>
                 ) : null}
                 {ai?.companyNote ? (
-                  <span title={ai.companyNote} className="text-[11px]">
-                    🏢
+                  <span title={ai.companyNote} className="inline-flex items-center text-[11px]">
+                    <Building2 size={12} className="inline shrink-0" />
                   </span>
                 ) : null}
                 {hasNote ? (
-                  <span title={entry?.note} className="text-[11px]">
-                    📝
+                  <span title={entry?.note} className="inline-flex items-center text-[11px]">
+                    <StickyNote size={12} className="inline shrink-0" />
                   </span>
                 ) : null}
                 {followupPast ? (
-                  <span title={t("table.followupPastTitle")} className="text-[11px]">
-                    ⏰
+                  <span
+                    title={t("table.followupPastTitle")}
+                    className="inline-flex items-center text-[11px]"
+                  >
+                    <AlarmClock size={12} className="inline shrink-0" />
                   </span>
                 ) : null}
                 {isNew ? (
@@ -599,19 +606,19 @@ export function JobsTable({
                   title={t("table.noteTitle")}
                   onClick={() => openNotes(j.url)}
                   className={
-                    "min-h-10 min-w-10 cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-2 text-sm " +
+                    "inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-2 text-sm " +
                     (isExpanded ? "text-(--accent)" : "text-(--fg)")
                   }
                 >
-                  ✎
+                  <Pencil size={15} className="inline shrink-0" />
                 </button>
                 <button
                   type="button"
                   title={t("table.viewTitle")}
                   onClick={() => setViewingUrl(j.url)}
-                  className="min-h-10 min-w-10 cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-2 text-sm text-(--fg)"
+                  className="inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-2 text-sm text-(--fg)"
                 >
-                  👁
+                  <Eye size={15} className="inline shrink-0" />
                 </button>
                 <a
                   href={j.url}

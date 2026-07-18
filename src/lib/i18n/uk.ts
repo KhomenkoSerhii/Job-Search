@@ -6,14 +6,15 @@ const uk: Record<string, string> = {
   "app.subtitle":
     "Вибери платформи й параметри — інструмент згенерує Google-запити й відкриє їх, або витягни вакансії напряму через API. Вибір зберігається в браузері.",
   "nav.settings": "Налаштування",
+  "nav.feedback": "Повідомити про проблему",
   "lang.ua": "UA",
   "lang.en": "EN",
 
   // ---- tabs ----
-  "tabs.google": "🔎 Google-пошук",
-  "tabs.jobs": "⚡ Вакансії",
-  "tabs.board": "🗂️ Дошка",
-  "tabs.resources": "🌐 Ресурси",
+  "tabs.google": "Google-пошук",
+  "tabs.jobs": "Вакансії",
+  "tabs.board": "Дошка",
+  "tabs.resources": "Ресурси",
 
   // ---- OnboardingBanner ----
   "onboarding.title": "Перші кроки",
@@ -25,7 +26,7 @@ const uk: Record<string, string> = {
   // ---- GoogleTab ----
   "google.paramsTitle": "Параметри пошуку",
   "google.keywordsLabel": "Ключові слова (ролі, через OR)",
-  "google.syncFromFilters": "⇄ з фільтрів вкладки Вакансії",
+  "google.syncFromFilters": "з фільтрів вкладки Вакансії",
   "google.syncFromFiltersTitle": "Взяти ключові слова з фільтрів API-вкладки",
   "google.excludeLabel": "Виключити (мінус-слова)",
   "google.locationLabel": "Локація / додаткові слова",
@@ -43,12 +44,12 @@ const uk: Record<string, string> = {
     "прямо в запит — його видно й можна редагувати. Google все одно спирається на власну дату індексації сторінки; точна дата публікації — у вкладці",
   "google.platformsTitle": "Платформи / ATS",
   "google.actionTitle": "Дія",
-  "google.openAll": "🚀 Відкрити пошук (нова вкладка)",
+  "google.openAll": "Відкрити пошук (нова вкладка)",
   "google.orClickBelow": "або клікни лінк нижче ↓",
   "google.wordsWarning":
-    "⚠️ У запиті {n} слів — Google враховує лише ~32, хвіст буде проігноровано. Прибери частину платформ/ключових слів.",
+    "У запиті {n} слів — Google враховує лише ~32, хвіст буде проігноровано. Прибери частину платформ/ключових слів.",
   "google.weakIndexWarning":
-    "⚠️ {name} слабко індексується — з фільтром «{date}» можливий нуль результатів. Запасний варіант («{fallback}») нижче:",
+    "{name} слабко індексується — з фільтром «{date}» можливий нуль результатів. Запасний варіант («{fallback}») нижче:",
   "google.fallbackTag": "запасний",
   "google.diagnosticTag": "діагностика",
   "google.apiTitle": "Хочеш точніше? (API-версія)",
@@ -67,8 +68,8 @@ const uk: Record<string, string> = {
   // ---- Filters ----
   "filters.title": "Фільтри",
   "filters.presetsLabel": "Пресети:",
-  "filters.presetStrict": "🎯 Строгий (7 дн, назва, Європа)",
-  "filters.presetWide": "🌊 Широкий (будь-коли, з описом)",
+  "filters.presetStrict": "Строгий (7 дн, назва, Європа)",
+  "filters.presetWide": "Широкий (будь-коли, з описом)",
   "filters.keywordsLabel": "Ключові слова в назві (через кому, порожньо = всі)",
   "filters.regionsLabel": "Локації (через кому, порожньо = всі)",
   "filters.daysLabel": "Опубліковано за останні",
@@ -90,16 +91,16 @@ const uk: Record<string, string> = {
     'Формати: <b>ashby:</b>slug з jobs.ashbyhq.com/<b>slug</b> · <b>lever:</b>slug з jobs.lever.co/<b>slug</b> · <b>greenhouse:</b>slug з boards.greenhouse.io/<b>slug</b> · <b>smartrecruiters:</b>slug з jobs.smartrecruiters.com/<b>Slug</b> · <b>workable:</b>slug з apply.workable.com/<b>slug</b> · <b>bamboohr:</b>slug з <b>slug</b>.bamboohr.com · <b>workday:</b>tenant.wd5/SiteName з <b>tenant</b>.<b>wd5</b>.myworkdayjobs.com/<b>SiteName</b>. Рядки, що починаються з #, ігноруються.',
   "jobs.boardsLabel": "Джоб-борди",
   "jobs.resultsTitle": "Результати",
-  "jobs.load": "⚡ Завантажити",
-  "jobs.aiScoreButton": "🤖 AI-оцінка",
-  "jobs.scoring": "🤖 Оцінюю…",
+  "jobs.load": "Завантажити",
+  "jobs.aiScoreButton": "AI-оцінка",
+  "jobs.scoring": "Оцінюю…",
   "jobs.view.all": "Всі (без прихованих)",
-  "jobs.view.new": "🆕 Нові",
-  "jobs.view.star": "⭐ Обрані",
-  "jobs.view.applied": "📨 Відгуки",
-  "jobs.view.hidden": "🙈 Приховані",
+  "jobs.view.new": "Нові",
+  "jobs.view.star": "Обрані",
+  "jobs.view.applied": "Відгуки",
+  "jobs.view.hidden": "Приховані",
   "jobs.shown": "показано {n} з {m}",
-  "jobs.syncCloud": "☁️ синхронізовано",
+  "jobs.syncCloud": "синхронізовано",
   "jobs.syncLocal": "локально (без KV)",
   "jobs.noneMatched":
     "Нічого не пройшло фільтри — спробуй розширити локації, прибрати «лише remote» або збільшити період.",
@@ -114,10 +115,10 @@ const uk: Record<string, string> = {
   "jobs.fetched":
     "Отримано {count} вакансій з {sources} джерел. Нових з минулого разу: {newCount}.",
   "jobs.filteredOut": " Відсіяли — {breakdown}.",
-  "jobs.fetchErrorsHeader": "⚠️ Помилки:",
+  "jobs.fetchErrorsHeader": "Помилки:",
   "jobs.noJobsToScore":
     "Немає вакансій для оцінки — спочатку завантаж і відфільтруй список.",
-  "jobs.scored": "🤖 Оцінено {count} вакансій.",
+  "jobs.scored": "Оцінено {count} вакансій.",
   "jobs.aiError": "Помилка AI-оцінки: {msg}",
   "jobs.httpError": "HTTP помилка",
   "jobs.aiUnavailable": "AI-скоринг недоступний (немає ключа).",
@@ -128,19 +129,19 @@ const uk: Record<string, string> = {
     "«{slug}» не знайдено на Ashby/Lever/Greenhouse/Workable/SmartRecruiters. Спробуй інший варіант написання (без пробілів, дефіси) або подивись URL на сторінці careers компанії.",
   "probe.error": "Помилка перевірки: {msg}",
   "probe.placeholder": "Назва компанії — перевірю на всіх платформах (Enter)",
-  "probe.findButton": "🔍 Знайти ATS",
+  "probe.findButton": "Знайти ATS",
   "probe.foundCount": "{count} вакансій",
-  "probe.addButton": "➕ додати",
+  "probe.addButton": "додати",
 
   // ---- JobsTable ----
   "table.statusNone": "—",
-  "table.status.star": "⭐ обране",
-  "table.status.hidden": "🙈 приховане",
-  "table.status.applied": "📨 відгукнувся",
-  "table.status.screening": "📞 скринінг",
-  "table.status.interview": "🎤 інтерв'ю",
-  "table.status.offer": "🏆 офер",
-  "table.status.rejected": "❌ відмова",
+  "table.status.star": "обране",
+  "table.status.hidden": "приховане",
+  "table.status.applied": "відгукнувся",
+  "table.status.screening": "скринінг",
+  "table.status.interview": "інтерв'ю",
+  "table.status.offer": "офер",
+  "table.status.rejected": "відмова",
   "table.sortLabel": "Сортування:",
   "table.sortDate": "дата",
   "table.sortRelevance": "за релевантністю",
@@ -175,25 +176,25 @@ const uk: Record<string, string> = {
   // ---- JobViewModal ----
   "jobView.aiVerdict": "Оцінка AI",
   "jobView.descriptionStripped":
-    "Опис доступний лише для щойно завантажених вакансій — кешовані записи не зберігають повний текст. Натисни «Завантажити» на вкладці «⚡ Вакансії», щоб оновити.",
-  "jobView.coverLetter.title": "📝 Супровідний лист",
-  "jobView.coverLetter.button": "📝 Cover letter",
+    "Опис доступний лише для щойно завантажених вакансій — кешовані записи не зберігають повний текст. Натисни «Завантажити» на вкладці «Вакансії», щоб оновити.",
+  "jobView.coverLetter.title": "Супровідний лист",
+  "jobView.coverLetter.button": "Cover letter",
   "jobView.coverLetter.loading": "Генерую…",
   "jobView.coverLetter.copy": "Копіювати",
-  "jobView.coverLetter.copied": "Скопійовано ✅",
+  "jobView.coverLetter.copied": "Скопійовано",
   "jobView.coverLetter.error": "Не вдалося згенерувати лист",
 
   // ---- BoardTab ----
-  "board.col.star": "⭐ Обране",
-  "board.col.applied": "📨 Відгук",
-  "board.col.screening": "📞 Скринінг",
-  "board.col.interview": "🎤 Інтерв'ю",
-  "board.col.offer": "🏆 Офер",
-  "board.col.rejected": "❌ Відмова",
+  "board.col.star": "Обране",
+  "board.col.applied": "Відгук",
+  "board.col.screening": "Скринінг",
+  "board.col.interview": "Інтерв'ю",
+  "board.col.offer": "Офер",
+  "board.col.rejected": "Відмова",
   "board.empty":
-    "Тут з'являться картки вакансій — познач вакансію ⭐ на вкладці «⚡ Вакансії», щоб додати її на дошку.",
+    "Тут з'являться картки вакансій — познач вакансію зіркою на вкладці «Вакансії», щоб додати її на дошку.",
   "board.emptyColumn": "—",
-  "board.addJob": "+ Додати вакансію",
+  "board.addJob": "Додати вакансію",
   "board.stats.total": "Відстежується: {n}",
   "board.stats.appliedWeek": "Відгуків цього тижня: {n}",
   "board.stats.conversion":
@@ -243,13 +244,13 @@ const uk: Record<string, string> = {
   "settings.telegram.needKv": "Потрібен KV (Vercel → Storage → Upstash Redis)",
   "settings.telegram.noKvDeploy":
     "На цьому деплої KV не підключений — налаштування бота недоступні.",
-  "settings.telegram.saveSuccess": "Збережено ✅",
-  "settings.telegram.test": "📨 Тест",
+  "settings.telegram.saveSuccess": "Збережено",
+  "settings.telegram.test": "Тест",
   "settings.telegram.testing": "Надсилаю…",
   "settings.telegram.testTitle": "Надіслати тестове повідомлення в налаштований бот",
-  "settings.telegram.testSent": "Тестове повідомлення надіслано ✅ — перевір Telegram",
-  "settings.telegram.saveSuccessWebhook": "Збережено ✅ Вебхук зареєстровано автоматично — кнопки в Telegram працюватимуть.",
-  "settings.telegram.saveSuccessWebhookFailed": "Збережено ✅, але вебхук зареєструвати не вдалося — кнопки в Telegram можуть не працювати.",
+  "settings.telegram.testSent": "Тестове повідомлення надіслано — перевір Telegram",
+  "settings.telegram.saveSuccessWebhook": "Збережено. Вебхук зареєстровано автоматично — кнопки в Telegram працюватимуть.",
+  "settings.telegram.saveSuccessWebhookFailed": "Збережено, але вебхук зареєструвати не вдалося — кнопки в Telegram можуть не працювати.",
   "settings.telegram.saveErrorGeneric": "Помилка збереження",
   "settings.telegram.howToTitle": "Як створити бота",
   "settings.telegram.howTo.step1":
@@ -264,9 +265,13 @@ const uk: Record<string, string> = {
   "settings.profile.placeholder":
     "Напр.: Senior Frontend Engineer, 7+ років, React/TypeScript/Next.js/Node.js. Лише remote з України (Ukraine, Poland, Europe, EMEA), рівень senior. Не цікавить: junior/інтернатури, on-site поза Україною, чистий бекенд, QA, менеджерські ролі без хендз-он коду.",
   "settings.profile.hint":
-    "Використовується для AI-оцінки вакансій (🤖 AI-оцінка).",
+    "Використовується для AI-оцінки вакансій (AI-оцінка).",
   "settings.help.version": "Версія",
   "settings.help.repo": "GitHub-репозиторій",
+  "settings.help.feedback": "Повідомити про проблему",
+  "settings.help.tipUsdt": "На чай (USDT TRC-20):",
+  "settings.help.tipCopy": "Скопіювати адресу",
+  "settings.help.tipJar": "Пригостити кавою",
   "settings.unknown": "—",
   "settings.digest.keywordsLabel": "Ключові слова дайджесту",
   "settings.digest.regionsLabel": "Регіони дайджесту",
@@ -275,18 +280,18 @@ const uk: Record<string, string> = {
   "settings.digest.companiesPlaceholder":
     "platform:slug, по одному на рядок або через кому, до 30. Порожньо = глобальний список компаній за замовчуванням.",
   "settings.digest.companiesHint":
-    "порожньо = глобальний список компаній; формат той самий, що й у вкладці «⚡ Вакансії» (platform:slug)",
+    "порожньо = глобальний список компаній; формат той самий, що й у вкладці «Вакансії» (platform:slug)",
   "settings.telegram.digestLabel": "Дайджест",
   "settings.telegram.digestActive": "активний",
-  "settings.telegram.digestPausedLabel": "⏸ призупинено",
-  "settings.telegram.pause": "⏸ Призупинити дайджест",
-  "settings.telegram.resume": "▶️ Відновити дайджест",
+  "settings.telegram.digestPausedLabel": "призупинено",
+  "settings.telegram.pause": "Призупинити дайджест",
+  "settings.telegram.resume": "Відновити дайджест",
   "settings.telegram.pauseToggling": "Оновлюю…",
-  "settings.telegram.deleteBot": "🗑 Видалити бота",
+  "settings.telegram.deleteBot": "Видалити бота",
   "settings.telegram.deleteBotConfirm": "Підтвердити видалення бота?",
   "settings.telegram.deleteBotSuccess": "Бот видалений, вебхук відкликано",
-  "settings.help.export": "⬇️ Експорт даних",
-  "settings.help.import": "⬆️ Імпорт",
+  "settings.help.export": "Експорт даних",
+  "settings.help.import": "Імпорт",
   "settings.help.importSuccess": "імпортовано {n} записів",
   "settings.help.importError": "Помилка імпорту — перевір формат файлу",
 
@@ -311,7 +316,7 @@ const uk: Record<string, string> = {
   "resources.tag.startups": "стартапи",
   "resources.tag.ukraine": "Україна",
   "resources.desc.hiring-cafe":
-    "Пошуковик, що індексує вакансії напряму з тисяч ATS-бордів (Ashby, Greenhouse, Lever та ін.) — найближчий аналог вкладки «⚡ Вакансії» цього застосунку, але з ширшим охопленням і гнучкими фільтрами.",
+    "Пошуковик, що індексує вакансії напряму з тисяч ATS-бордів (Ashby, Greenhouse, Lever та ін.) — найближчий аналог вкладки «Вакансії» цього застосунку, але з ширшим охопленням і гнучкими фільтрами.",
   "resources.desc.jobanni":
     "Агрегатор, що індексує вакансії напряму з систем найму компаній (без посередників і платних місць у видачі), оновлення щогодини — можна шукати за посадою, локацією й форматом роботи.",
   "resources.desc.simplify":
@@ -325,9 +330,9 @@ const uk: Record<string, string> = {
   "resources.desc.wttj":
     "Європейський (спершу франкоцентричний, тепер ширше) job-борд з акцентом на культуру компанії — особливо сильний у Франції, Бенілюксі та частині решти Європи.",
   "resources.desc.remotive":
-    "Remote-борд, уже вбудований у вкладку «⚡ Вакансії» цього застосунку — сюди варто заходити лише для ручного перегляду поза фільтрами.",
+    "Remote-борд, уже вбудований у вкладку «Вакансії» цього застосунку — сюди варто заходити лише для ручного перегляду поза фільтрами.",
   "resources.desc.remoteok":
-    "Ще один remote-борд з автопідвантаженням у вкладку «⚡ Вакансії» — на сайті продають платні «featured»-місця, що іноді підіймають менш релевантні вакансії нагору.",
+    "Ще один remote-борд з автопідвантаженням у вкладку «Вакансії» — на сайті продають платні «featured»-місця, що іноді підіймають менш релевантні вакансії нагору.",
   "resources.desc.weworkremotely":
     "Один з найстаріших remote-бордів з великою аудиторією — розміщення платне для роботодавця, що трохи відсіює найслабші оголошення.",
   "resources.desc.himalayas":
@@ -335,7 +340,7 @@ const uk: Record<string, string> = {
   "resources.desc.workingnomads":
     "Нішевий remote-борд — вакансій приблизно на порядок менше, ніж на великих агрегаторах, зате й менше шуму.",
   "resources.desc.dou":
-    "Головний борд для українського IT-ринку, вже підключений через RSS у вкладці «⚡ Вакансії» — на сайті також живе спільнота (форум, статті).",
+    "Головний борд для українського IT-ринку, вже підключений через RSS у вкладці «Вакансії» — на сайті також живе спільнота (форум, статті).",
   "resources.desc.djinni":
     "Анонімний профіль — рекрутери самі пишуть тобі, а не навпаки; must-have для українських розробників, які хочуть менш активного пошуку.",
   "resources.desc.nofluffjobs":

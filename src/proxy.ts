@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server";
 // "user:pass"; якщо не задано — пропускаємо все. /api/cron і /api/telegram
 // мають власні секрети (CRON_SECRET / TELEGRAM_WEBHOOK_SECRET) — завжди
 // пропускаємо їх тут, щоб не заважати Vercel Cron і Telegram-вебхуку.
-export function middleware(request: NextRequest): Response {
+export function proxy(request: NextRequest): Response {
   const basicAuth = process.env.BASIC_AUTH;
   if (!basicAuth) return NextResponse.next();
 
