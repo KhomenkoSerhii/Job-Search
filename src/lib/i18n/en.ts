@@ -338,6 +338,8 @@ const en: Record<string, string> = {
     "A remote board with detailed company profiles (remote policy, time zones) — smaller volume but more transparent terms.",
   "resources.desc.workingnomads":
     "A niche remote board — roughly an order of magnitude smaller than the big aggregators, but also far less noise.",
+  "resources.desc.remoterocketship":
+    "A remote-jobs aggregator with strong filters (role, stack, timezone, visa/location). Some filters and daily alerts are behind a paid plan; the base is free.",
   "resources.desc.dou":
     "The main board for the Ukrainian IT market, already wired in via RSS on the Jobs tab — the site also hosts a forum and articles.",
   "resources.desc.djinni":

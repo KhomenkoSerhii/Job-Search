@@ -124,6 +124,14 @@ export const RESOURCE_CATEGORIES: ResourceCategory[] = [
         tags: ["remote"],
         free: true,
       },
+      {
+        id: "remoterocketship",
+        name: "Remote Rocketship",
+        url: "https://www.remoterocketship.com",
+        descKey: "resources.desc.remoterocketship",
+        tags: ["remote", "aggregator"],
+        free: true,
+      },
     ],
   },
   {
