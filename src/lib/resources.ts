@@ -78,6 +78,14 @@ export const RESOURCE_CATEGORIES: ResourceCategory[] = [
         tags: ["aggregator", "europe"],
         free: true,
       },
+      {
+        id: "workable-search",
+        name: "Workable Job Board",
+        url: "https://jobs.workable.com/search?day_range=1&workplace=remote",
+        descKey: "resources.desc.workable-search",
+        tags: ["aggregator", "remote"],
+        free: true,
+      },
     ],
   },
   {
