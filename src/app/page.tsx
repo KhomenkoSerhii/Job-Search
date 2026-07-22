@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
@@ -15,9 +15,57 @@ import { OnboardingBanner } from "@/components/OnboardingBanner";
 
 const KEY_ACTIVE_TAB = "jobSearchBuilder.activeTab.v1";
 
+// Stable, language-independent slugs — tab *labels* are localized via t(),
+// but the URL/localStorage value must stay the same regardless of `lang`.
+const TAB_IDS = ["google", "jobs", "board", "resources"] as const;
+
+function isTabId(value: string | null): value is (typeof TAB_IDS)[number] {
+  return !!value && (TAB_IDS as readonly string[]).includes(value);
+}
+
+function readTabFromUrl(): string | null {
+  if (typeof window === "undefined") return null;
+  return new URL(window.location.href).searchParams.get("tab");
+}
+
+function writeTabToUrl(id: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.set("tab", id);
+  window.history.replaceState(null, "", url);
+}
+
 export default function Home() {
-  const [activeTab, setActiveTab] = useLocalStorage<string>(KEY_ACTIVE_TAB, "google");
+  const [activeTab, setActiveTabStorage] = useLocalStorage<string>(KEY_ACTIVE_TAB, "google");
   const { t, lang, setLang } = useI18n();
+
+  // URL wins over localStorage on first load (e.g. a shared /?tab=board link),
+  // then keeps ?tab= in sync with the active tab without adding history entries.
+  useEffect(() => {
+    const fromUrl = readTabFromUrl();
+    if (isTabId(fromUrl)) {
+      if (fromUrl !== activeTab) setActiveTabStorage(fromUrl);
+    } else {
+      writeTabToUrl(activeTab);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    function onPopState() {
+      const fromUrl = readTabFromUrl();
+      if (isTabId(fromUrl)) setActiveTabStorage(fromUrl);
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [setActiveTabStorage]);
+
+  const setActiveTab = useCallback(
+    (id: string) => {
+      setActiveTabStorage(id);
+      writeTabToUrl(id);
+    },
+    [setActiveTabStorage],
+  );
   // Mounting useTheme here applies the persisted accent/mode as soon as the
   // page loads, even before the settings modal is ever opened.
   useTheme();
