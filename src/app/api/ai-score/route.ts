@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { aiClient, aiModel, aiText, aiErrorMessage, AI_KEY_MISSING } from "@/lib/ai";
+import { MAX_AI_JOBS, MAX_AI_DESC_LEN } from "@/lib/ai-limits";
 import type { AiScore } from "@/lib/types";
 import { getProfile } from "@/lib/config";
 import { getUid } from "@/lib/user";
@@ -7,8 +8,8 @@ import { checkRateLimit, rateLimitMessage } from "@/lib/ratelimit";
 
 export const maxDuration = 60;
 
-const MAX_JOBS = 25;
-const MAX_DESC_LEN = 1200;
+const MAX_JOBS = MAX_AI_JOBS;
+const MAX_DESC_LEN = MAX_AI_DESC_LEN;
 const MAX_PROFILE_LEN = 2000;
 
 interface AiScoreJobInput {
@@ -42,12 +43,9 @@ const SCHEMA = {
 };
 
 export async function POST(request: Request): Promise<Response> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    return NextResponse.json(
-      { error: "ANTHROPIC_API_KEY не задано" },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: AI_KEY_MISSING }, { status: 503 });
   }
 
   const body = (await request.json().catch(() => ({}))) as {
@@ -83,45 +81,36 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: rateLimitMessage() }, { status: 429 });
   }
 
-  const client = new Anthropic({ apiKey });
-  const model = process.env.AI_SCORE_MODEL || "claude-opus-4-8";
+  const client = aiClient(apiKey);
 
   try {
-    const message = await client.messages.create({
-      model,
-      max_tokens: 4000,
-      system: `Ти оцінюєш відповідність вакансій профілю кандидата. score 0–10, verdict — 1 коротке речення українською (чому так/red flags). Також повертай companyNote — ОДНЕ коротке речення українською про репутацію компанії (WLB, red flags, загальновідомі факти) на основі загальних знань, приблизно; якщо компанія невідома — порожній рядок "". Профіль: ${profile}`,
+    const completion = await client.chat.completions.create({
+      model: aiModel(),
+      // ~200 токенів на вакансію (url + verdict + companyNote українською)
+      // плюс запас на reasoning-токени gpt-oss.
+      max_completion_tokens: 300 + jobs.length * 200,
+      reasoning_effort: "low",
       messages: [
+        {
+          role: "system",
+          content: `Ти оцінюєш відповідність вакансій профілю кандидата. score 0–10, verdict — 1 коротке речення українською (чому так/red flags). Також повертай companyNote — ОДНЕ коротке речення українською про репутацію компанії (WLB, red flags, загальновідомі факти) на основі загальних знань, приблизно; якщо компанія невідома — порожній рядок "". Оціни КОЖНУ вакансію зі вхідного масиву, url копіюй без змін. Профіль: ${profile}`,
+        },
         {
           role: "user",
           content: JSON.stringify(jobs),
         },
       ],
-      output_config: {
-        format: { type: "json_schema", schema: SCHEMA },
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "ai_scores", strict: true, schema: SCHEMA },
       },
     });
 
-    if (message.stop_reason !== "end_turn") {
-      return NextResponse.json(
-        { error: `Модель не завершила відповідь коректно (stop_reason: ${message.stop_reason})` },
-        { status: 502 },
-      );
-    }
-
-    const textBlock = message.content.find((b) => b.type === "text");
-    if (!textBlock || textBlock.type !== "text") {
-      return NextResponse.json(
-        { error: "Модель не повернула текстовий блок" },
-        { status: 502 },
-      );
-    }
-
-    const parsed = JSON.parse(textBlock.text) as { scores: AiScore[] };
+    const parsed = JSON.parse(aiText(completion)) as { scores: AiScore[] };
     return NextResponse.json({ scores: parsed.scores });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "AI-скоринг не вдався" },
+      { error: aiErrorMessage(err, "AI-скоринг не вдався") },
       { status: 502 },
     );
   }

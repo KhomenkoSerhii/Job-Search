@@ -154,6 +154,9 @@ export function JobsTable({
   onSortChange,
   pageSize,
   onShowMore,
+  selectedUrls,
+  onToggleSelect,
+  onToggleSelectMany,
 }: {
   jobs: Job[];
   filters: FilterState;
@@ -177,6 +180,12 @@ export function JobsTable({
   // 100 whenever filters/sort/view change, while this component just slices.
   pageSize: number;
   onShowMore: () => void;
+  // Вибір вакансій для AI-скорингу — стан живе в JobsTab (він же і шле запит),
+  // тут лише чекбокси. Вибір не обмежений видимою сторінкою: "вибрати всі"
+  // діє на поточну сторінку, але зняття фільтра не скидає вже вибране.
+  selectedUrls: Set<string>;
+  onToggleSelect: (url: string) => void;
+  onToggleSelectMany: (urls: string[], checked: boolean) => void;
 }) {
   const { t } = useI18n();
   const [expandedUrl, setExpandedUrl] = useState<string | null>(null);
@@ -192,6 +201,10 @@ export function JobsTable({
   );
   const visible = useMemo(() => sorted.slice(0, pageSize), [sorted, pageSize]);
   const hiddenCount = sorted.length - visible.length;
+
+  const visibleUrls = useMemo(() => visible.map((j) => j.url), [visible]);
+  const allVisibleSelected =
+    visibleUrls.length > 0 && visibleUrls.every((u) => selectedUrls.has(u));
 
   const arrow = (c: SortCol) =>
     sort.col === c ? (sort.dir === 1 ? " ↑" : " ↓") : "";
@@ -246,6 +259,16 @@ export function JobsTable({
       <table className="w-full min-w-[900px] border-collapse bg-(--bg) text-[13px]">
         <thead>
           <tr>
+            <th className="sticky top-0 w-9 bg-(--card) px-3 py-2.5 text-left">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                onChange={(e) => onToggleSelectMany(visibleUrls, e.target.checked)}
+                title={t("table.selectAll")}
+                aria-label={t("table.selectAll")}
+                className="cursor-pointer align-middle"
+              />
+            </th>
             <th
               onClick={() => onSortChange("date")}
               className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent)"
@@ -302,6 +325,15 @@ export function JobsTable({
                     (st === "star" ? "bg-[rgba(124,131,255,0.08)]" : "")
                   }
                 >
+                  <td className="px-3 py-2.5 align-top">
+                    <input
+                      type="checkbox"
+                      checked={selectedUrls.has(j.url)}
+                      onChange={() => onToggleSelect(j.url)}
+                      aria-label={t("table.selectRow", { title: j.title })}
+                      className="cursor-pointer align-middle"
+                    />
+                  </td>
                   <td
                     title={j.published ? j.published.slice(0, 10) : ""}
                     className="px-3 py-2.5 align-top text-xs whitespace-nowrap text-(--muted)"
@@ -441,7 +473,7 @@ export function JobsTable({
                 </tr>
                 {isExpanded ? (
                   <tr key={j.id + ":notes"} className="border-b border-(--border) last:border-b-0">
-                    <td colSpan={8} className="bg-(--card) px-3 py-3">
+                    <td colSpan={9} className="bg-(--card) px-3 py-3">
                       <div className="flex flex-wrap items-end gap-2.5">
                         <div className="min-w-[240px] flex-1">
                           <label className="mb-1 block text-[11px] font-semibold text-(--muted)">
@@ -510,14 +542,23 @@ export function JobsTable({
               }
             >
               <div className="mb-1 flex items-start justify-between gap-2">
-                <a
-                  href={j.url}
-                  target="_blank"
-                  rel="noopener"
-                  className="font-semibold text-(--fg) hover:underline"
-                >
-                  {j.title}
-                </a>
+                <div className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={selectedUrls.has(j.url)}
+                    onChange={() => onToggleSelect(j.url)}
+                    aria-label={t("table.selectRow", { title: j.title })}
+                    className="mt-1 shrink-0 cursor-pointer"
+                  />
+                  <a
+                    href={j.url}
+                    target="_blank"
+                    rel="noopener"
+                    className="font-semibold text-(--fg) hover:underline"
+                  >
+                    {j.title}
+                  </a>
+                </div>
                 <span className="shrink-0 text-xs whitespace-nowrap text-(--muted)">
                   {fmtAge(j.published, t)}
                 </span>

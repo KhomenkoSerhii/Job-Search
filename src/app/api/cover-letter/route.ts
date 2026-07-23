@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { aiClient, aiModel, aiText, aiErrorMessage, AI_KEY_MISSING } from "@/lib/ai";
 import { getProfile } from "@/lib/config";
 import { getUid } from "@/lib/user";
 import { checkRateLimit, rateLimitMessage } from "@/lib/ratelimit";
@@ -19,12 +19,9 @@ interface CoverLetterBody {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    return NextResponse.json(
-      { error: "ANTHROPIC_API_KEY не задано" },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: AI_KEY_MISSING }, { status: 503 });
   }
 
   const body = (await request.json().catch(() => ({}))) as CoverLetterBody;
@@ -52,22 +49,26 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: rateLimitMessage() }, { status: 429 });
   }
 
-  const client = new Anthropic({ apiKey });
-  const model = process.env.AI_SCORE_MODEL || "claude-opus-4-8";
+  const client = aiClient(apiKey);
 
   const langName = lang === "uk" ? "українською" : "англійською";
 
   try {
-    const message = await client.messages.create({
-      model,
-      max_tokens: 2000,
-      system:
-        `Напиши стислий, конкретний супровідний лист (~200–280 слів) ${langName}, ` +
-        `від першої особи, спираючись ВИКЛЮЧНО на профіль кандидата та опис вакансії ` +
-        `нижче — не вигадуй досягнень, яких немає в профілі. Пропусти адреси й дати. ` +
-        `Заверши коротким закликом до дії. Поверни лише текст листа, без заголовків ` +
-        `і пояснень.\n\nПрофіль кандидата: ${profile}`,
+    const completion = await client.chat.completions.create({
+      model: aiModel(),
+      // Запас на reasoning-токени gpt-oss (див. коментар у lib/ai.ts).
+      max_completion_tokens: 4000,
+      reasoning_effort: "low",
       messages: [
+        {
+          role: "system",
+          content:
+            `Напиши стислий, конкретний супровідний лист (~200–280 слів) ${langName}, ` +
+            `від першої особи, спираючись ВИКЛЮЧНО на профіль кандидата та опис вакансії ` +
+            `нижче — не вигадуй досягнень, яких немає в профілі. Пропусти адреси й дати. ` +
+            `Заверши коротким закликом до дії. Поверни лише текст листа, без заголовків ` +
+            `і пояснень.\n\nПрофіль кандидата: ${profile}`,
+        },
         {
           role: "user",
           content: JSON.stringify({ title, company, description, url }),
@@ -75,25 +76,10 @@ export async function POST(request: Request): Promise<Response> {
       ],
     });
 
-    if (message.stop_reason !== "end_turn") {
-      return NextResponse.json(
-        { error: `Модель не завершила відповідь коректно (stop_reason: ${message.stop_reason})` },
-        { status: 502 },
-      );
-    }
-
-    const textBlock = message.content.find((b) => b.type === "text");
-    if (!textBlock || textBlock.type !== "text") {
-      return NextResponse.json(
-        { error: "Модель не повернула текстовий блок" },
-        { status: 502 },
-      );
-    }
-
-    return NextResponse.json({ letter: textBlock.text.trim() });
+    return NextResponse.json({ letter: aiText(completion) });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Генерація супровідного листа не вдалась" },
+      { error: aiErrorMessage(err, "Генерація супровідного листа не вдалась") },
       { status: 502 },
     );
   }

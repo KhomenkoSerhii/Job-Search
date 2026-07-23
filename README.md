@@ -33,7 +33,7 @@ light/dark/auto theme and configurable accent color.
 
 Next.js (App Router, `src/`), TypeScript strict, Tailwind CSS, vitest.
 Minimal dependencies — native `fetch` everywhere; the only runtime dependency
-beyond Next/React is `@anthropic-ai/sdk` (AI scoring).
+beyond Next/React is `groq-sdk` (AI scoring, cover letters).
 
 ## Local development
 
@@ -80,12 +80,12 @@ npm run build
   `{ enabled: false }`.
 - `POST /api/telegram` — Telegram webhook for the status buttons (see below).
   Without `TELEGRAM_WEBHOOK_SECRET`: 404.
-- `POST /api/ai-score` — AI job scoring via Claude (see below). Without
-  `ANTHROPIC_API_KEY`: 503.
+- `POST /api/ai-score` — AI job scoring via Groq (see below). Without
+  `GROQ_API_KEY`: 503.
 - `GET/POST /api/settings` — settings status and per-user config (Telegram
   bot, candidate profile, personal digest filters) managed from the UI.
-- `POST /api/cover-letter` — AI cover-letter generation via Claude (see
-  below). Without `ANTHROPIC_API_KEY`: 503.
+- `POST /api/cover-letter` — AI cover-letter generation via Groq (see
+  below). Without `GROQ_API_KEY`: 503.
 
 BambooHR and Workday are fetched directly on the server — CORS is not a
 concern for server-side fetch.
@@ -123,8 +123,8 @@ there or trigger the endpoint externally (e.g. cron-job.org with the
 | `KV_REST_API_URL`     | no | Vercel KV / Upstash Redis REST URL. Enables sync (`/api/state`), cron new-job detection, Telegram buttons, and per-user settings. |
 | `KV_REST_API_TOKEN`   | no | KV REST API token. |
 | `TELEGRAM_WEBHOOK_SECRET` | no | Secret for the `/api/telegram` webhook (`x-telegram-bot-api-secret-token`). Without it the route responds 404. |
-| `ANTHROPIC_API_KEY`   | no | Anthropic API key for `/api/ai-score`. Without it the route responds 503. |
-| `AI_SCORE_MODEL`      | no | Model for AI scoring. Default `claude-opus-4-8`. |
+| `GROQ_API_KEY`        | no | Groq API key for `/api/ai-score` and `/api/cover-letter`. Without it both routes respond 503. |
+| `AI_SCORE_MODEL`      | no | Groq model for AI scoring and cover letters. Default `openai/gpt-oss-120b`. |
 | `AI_RATE_LIMIT`       | no | Daily limit for AI requests (`/api/ai-score`, `/api/cover-letter`) per identity (uid, or IP when uid is absent) per route bucket. Default `20`. With KV: a Redis counter (`INCR` + `EXPIRE` ~25h). Without KV: a weak in-memory fallback (per-lambda-instance, resets on cold start). Over the limit → `429`. |
 | `BASIC_AUTH`          | no | `user:pass` — basic auth for the whole app except `/api/cron` and `/api/telegram`. |
 | `NEXT_PUBLIC_FEEDBACK_URL` | no | URL for the «💬» navbar button and the "Report an issue" link in ⚙️ → Help. Default: the repo's GitHub Issues page. |
@@ -210,16 +210,22 @@ webhook is considered disabled).
 
 ## AI job scoring
 
-`POST /api/ai-score` (body `{ jobs: [...] }`, max 25, descriptions truncated
-to 1200 chars) sends jobs to Claude (`@anthropic-ai/sdk`, `ANTHROPIC_API_KEY`)
+`POST /api/ai-score` (body `{ jobs: [...] }`, max 12, descriptions truncated
+to 500 chars) sends jobs to Groq (`groq-sdk`, `GROQ_API_KEY`)
 with structured output (`json_schema`) and returns
 `{ scores: { url, score, verdict }[] }`. The candidate profile is set in the
 UI — ⚙️ Settings → "Candidate profile" (not in code): it is stored in
 `localStorage` (`jobSearchBuilder.profile`) and, when KV is connected, synced
 via `POST /api/settings { profile }`. Without a profile (neither in the
 request nor in KV) the route returns 400. Cost depends on the model
-(`AI_SCORE_MODEL`); the default `claude-opus-4-8` is the highest quality —
-set `claude-haiku-4-5` to reduce cost.
+(`AI_SCORE_MODEL`); the default `openai/gpt-oss-120b` supports the structured
+outputs scoring needs — `openai/gpt-oss-20b` is the lighter alternative.
+Note that `gpt-oss` spends part of its budget on reasoning tokens returned in a
+separate `reasoning` field. Groq counts input + `max_completion_tokens` against
+its per-minute token limit (8000 TPM on the free tier), which is why the job
+count and description length are capped as tightly as they are — raising them
+needs a paid Groq tier. `llama-3.3-70b-versatile` has a higher limit but does
+not support `json_schema`, so it cannot be used for scoring.
 
 ## Personal digest filters
 
@@ -265,12 +271,12 @@ without `cronCompanies` see everything, exactly as before.
 
 `POST /api/cover-letter` (body `{ title, company, description?, url?, lang?
 ("uk"|"en", default "en") }` + `x-user-id` header) generates a ~200–280 word
-cover letter with Claude, grounded only in the candidate profile and the job
+cover letter with Groq, grounded only in the candidate profile and the job
 description (no invented achievements). Profile resolution:
 `body.profile` → the saved KV profile (`getProfile`) → 400 if neither is set.
 `description` is truncated to 3000 chars. Uses the same model as AI scoring
-(`AI_SCORE_MODEL`, default `claude-opus-4-8`) but as free text (no structured
-output). Without `ANTHROPIC_API_KEY`: 503. Returns `{ letter: string }`.
+(`AI_SCORE_MODEL`, default `openai/gpt-oss-120b`) but as free text (no
+structured output). Without `GROQ_API_KEY`: 503. Returns `{ letter: string }`.
 
 ## Basic auth / deployment protection
 

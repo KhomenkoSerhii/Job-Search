@@ -18,8 +18,9 @@ import type {
 import { filterReason, dedupeJobs } from "@/lib/filter";
 import { Filters, DEFAULT_FILTERS } from "@/components/Filters";
 import { CompanyProbe } from "@/components/CompanyProbe";
-import { JobsTable, sortJobs, type SortCol, type SortState } from "@/components/JobsTable";
+import { JobsTable, type SortCol, type SortState } from "@/components/JobsTable";
 import { COMPANY_PACKS } from "@/lib/catalog";
+import { MAX_AI_JOBS } from "@/lib/ai-limits";
 
 const KEY_API = "jobSearchBuilder.api.v1";
 const KEY_CACHE = "jobSearchBuilder.cache.v1";
@@ -106,6 +107,9 @@ export function JobsTab() {
   const [newUrls, setNewUrls] = useState<Set<string>>(new Set());
   const [aiScores, setAiScores] = useState<Record<string, AiScore>>({});
   const [aiLoading, setAiLoading] = useState(false);
+  // Вибрані для AI-скорингу вакансії. Навмисно не зберігаються в
+  // localStorage — це разова дія, а не стан вакансії (той живе в statusMap).
+  const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<SortState>({ col: "date", dir: -1 });
   const [syncLabel, setSyncLabel] = useState<"" | "cloud" | "local">("");
   const [pageSize, setPageSize] = useState(PAGE_SIZE_STEP);
@@ -376,16 +380,46 @@ export function JobsTab() {
     });
   }, [jobs, statusMap, state.view, state.filters, newUrls]);
 
+  // Рахуємо перетин з filteredJobs, а не розмір selectedUrls: лічильник на
+  // кнопці має збігатися з тим, що реально піде в запит.
+  const selectedCount = useMemo(
+    () => filteredJobs.reduce((n, j) => n + (selectedUrls.has(j.url) ? 1 : 0), 0),
+    [filteredJobs, selectedUrls],
+  );
+
+  const toggleSelect = (url: string) => {
+    setSelectedUrls((prev) => {
+      const next = new Set(prev);
+      if (next.has(url)) next.delete(url);
+      else next.add(url);
+      return next;
+    });
+  };
+
+  const toggleSelectMany = (urls: string[], checked: boolean) => {
+    setSelectedUrls((prev) => {
+      const next = new Set(prev);
+      urls.forEach((u) => (checked ? next.add(u) : next.delete(u)));
+      return next;
+    });
+  };
+
   const runAiScore = async () => {
-    const top = sortJobs(filteredJobs, sort, state.filters, aiScores).slice(0, 20);
-    if (!top.length) {
-      setStatusLine(t("jobs.noJobsToScore"));
+    // Оцінюємо лише те, що користувач позначив чекбоксами. Беремо з
+    // filteredJobs, щоб вибране й потім сховане фільтром не поїхало в запит.
+    const picked = filteredJobs.filter((j) => selectedUrls.has(j.url));
+    if (!picked.length) {
+      setStatusLine(t("jobs.noSelection"));
+      return;
+    }
+    if (picked.length > MAX_AI_JOBS) {
+      setStatusLine(t("jobs.tooManySelected", { max: MAX_AI_JOBS, n: picked.length }));
       return;
     }
     setAiLoading(true);
     setStatusLine(t("jobs.scoring"));
     try {
-      const payload = top.map((j) => ({
+      const payload = picked.map((j) => ({
         url: j.url,
         title: j.title,
         company: j.company,
@@ -405,7 +439,7 @@ export function JobsTab() {
         setStatusLine(data.error || t("jobs.aiUnavailable"));
         return;
       }
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
       const scores: AiScore[] = data.scores || [];
       setAiScores((prev) => {
         const next = { ...prev };
@@ -415,6 +449,10 @@ export function JobsTab() {
         saveJSON(KEY_AI, next);
         return next;
       });
+      // Успішно оцінені знімаємо з вибору, щоб повторний клік не платив
+      // за них удруге; невдалі лишаються позначеними для ретраю.
+      const scoredUrls = new Set(scores.map((s) => s.url));
+      setSelectedUrls((prev) => new Set([...prev].filter((u) => !scoredUrls.has(u))));
       setStatusLine(
         <span className="inline-flex items-center gap-1.5">
           <Sparkles size={13} className="inline shrink-0" />{" "}
@@ -531,13 +569,26 @@ export function JobsTab() {
           </button>
           <button
             type="button"
-            disabled={aiLoading}
+            disabled={aiLoading || selectedCount === 0}
             onClick={runAiScore}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
           >
             <Sparkles size={14} className="inline shrink-0" />{" "}
-            {aiLoading ? t("jobs.scoring") : t("jobs.aiScoreButton")}
+            {aiLoading
+              ? t("jobs.scoring")
+              : selectedCount
+                ? t("jobs.aiScoreSelected", { n: selectedCount })
+                : t("jobs.aiScoreButton")}
           </button>
+          {selectedCount ? (
+            <button
+              type="button"
+              onClick={() => setSelectedUrls(new Set())}
+              className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--muted)"
+            >
+              {t("jobs.clearSelection")}
+            </button>
+          ) : null}
           <select
             value={state.view}
             onChange={(e) => setState((s) => ({ ...s, view: e.target.value as ViewMode }))}
@@ -586,6 +637,9 @@ export function JobsTab() {
             onSortChange={setSortCol}
             pageSize={pageSize}
             onShowMore={() => setPageSize((p) => p + PAGE_SIZE_STEP)}
+            selectedUrls={selectedUrls}
+            onToggleSelect={toggleSelect}
+            onToggleSelectMany={toggleSelectMany}
           />
         )}
       </div>

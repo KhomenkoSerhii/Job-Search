@@ -5,6 +5,7 @@
 
 import type { AppSettings, SettingsStatus } from "@/lib/types";
 import { kvEnabled, kvGetJSON, kvSetJSON } from "@/lib/kv";
+import { aiEnabled } from "@/lib/ai";
 import { userKey } from "@/lib/user";
 
 export interface TelegramConfig {
@@ -50,7 +51,7 @@ function maskChatId(chatId: string | null | undefined): string | null {
 // лише для owner (null) — env-конфіг Telegram належить власнику деплою.
 export async function getSettingsStatus(uid: string | null): Promise<SettingsStatus> {
   const kv = kvEnabled();
-  const ai = Boolean(process.env.ANTHROPIC_API_KEY);
+  const ai = aiEnabled();
 
   const envToken = process.env.TELEGRAM_BOT_TOKEN;
   const envChatId = process.env.TELEGRAM_CHAT_ID;
