@@ -92,6 +92,8 @@ const uk: Record<string, string> = {
   "jobs.boardsLabel": "Джоб-борди",
   "jobs.resultsTitle": "Результати",
   "jobs.load": "Завантажити",
+  "jobs.ws.ua": "🇺🇦 Українські",
+  "jobs.ws.global": "🌍 Світові",
   "jobs.aiScoreButton": "AI-оцінка",
   "jobs.aiScoreSelected": "AI-оцінка ({n})",
   "jobs.clearSelection": "Зняти вибір",
@@ -301,6 +303,9 @@ const uk: Record<string, string> = {
   "settings.help.importError": "Помилка імпорту — перевір формат файлу",
 
   // ---- Company catalog packs ----
+  "catalog.pack.uaProduct": "🇺🇦 Українські продукти",
+  "catalog.pack.uaFriendly": "UA-friendly (remote)",
+  "catalog.pack.uaServices": "🇺🇦 UA IT-послуги",
   "catalog.pack.euRemote": "Remote-friendly (EU)",
   "catalog.pack.aiCompanies": "AI companies",
   "catalog.pack.greatStartups": "Great startups",

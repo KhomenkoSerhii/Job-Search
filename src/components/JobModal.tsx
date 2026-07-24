@@ -1,9 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import type { JobStatus, JobStatusEntry, StatusMap } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const MAX_DESCRIPTION_LEN = 5000;
 
@@ -57,14 +68,6 @@ export function JobModal({
   const [error, setError] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const handleSave = () => {
     if (!company.trim() || !title.trim()) {
       setError(t("job.required"));
@@ -114,27 +117,13 @@ export function JobModal({
   const href = isEdit && entry && !entry.manual ? (entry.url ?? urlKey ?? undefined) : undefined;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-2 sm:px-4"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-[640px] overflow-y-auto rounded-[14px] border border-(--border) bg-(--card) p-5 sm:max-h-[90vh]"
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[16px] font-semibold">
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent>
+        <DialogHeader className="mb-4">
+          <DialogTitle>
             {isEdit ? t("job.editTitle") : t("job.createTitle")}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("settings.close")}
-            className="inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--bg) px-2.5 py-1 text-sm text-(--fg)"
-          >
-            <X size={14} className="inline shrink-0" />
-          </button>
-        </div>
+          </DialogTitle>
+        </DialogHeader>
 
         {href ? (
           <div className="mb-3">
@@ -151,55 +140,38 @@ export function JobModal({
 
         <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-[13px] font-semibold">
-              {t("job.company")} *
-            </label>
-            <input
-              type="text"
-              value={company}
-              onChange={(e) => setCompany(e.target.value)}
-              className="w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg)"
-            />
+            <Label className="mb-1.5">{t("job.company")} *</Label>
+            <Input type="text" value={company} onChange={(e) => setCompany(e.target.value)} />
           </div>
           <div>
-            <label className="mb-1.5 block text-[13px] font-semibold">
-              {t("job.title")} *
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg)"
-            />
+            <Label className="mb-1.5">{t("job.title")} *</Label>
+            <Input type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
         </div>
 
         <div className="mb-3">
-          <label className="mb-1.5 block text-[13px] font-semibold">
-            {t("job.column")}
-          </label>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as JobStatus)}
-            className="w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg)"
-          >
-            {STATUSES.map((c) => (
-              <option key={c.status} value={c.status}>
-                {t(c.labelKey)}
-              </option>
-            ))}
-          </select>
+          <Label className="mb-1.5">{t("job.column")}</Label>
+          <Select value={status} onValueChange={(v) => setStatus(v as JobStatus)}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUSES.map((c) => (
+                <SelectItem key={c.status} value={c.status}>
+                  {t(c.labelKey)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="mb-3">
-          <label className="mb-1.5 block text-[13px] font-semibold">
-            {t("job.description")}
-          </label>
-          <textarea
+          <Label className="mb-1.5">{t("job.description")}</Label>
+          <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value.slice(0, MAX_DESCRIPTION_LEN))}
             rows={6}
-            className="w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5 text-sm text-(--fg)"
+            className="resize-y"
           />
           <div className="mt-1 text-right text-xs text-(--muted)">
             {description.length}/{MAX_DESCRIPTION_LEN}
@@ -209,26 +181,17 @@ export function JobModal({
         {isEdit ? (
           <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-[13px] font-semibold">
-                {t("job.note")}
-              </label>
-              <textarea
+              <Label className="mb-1.5">{t("job.note")}</Label>
+              <Textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 rows={2}
-                className="w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg)"
+                className="resize-y"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-[13px] font-semibold">
-                {t("job.followup")}
-              </label>
-              <input
-                type="date"
-                value={followup}
-                onChange={(e) => setFollowup(e.target.value)}
-                className="w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg)"
-              />
+              <Label className="mb-1.5">{t("job.followup")}</Label>
+              <Input type="date" value={followup} onChange={(e) => setFollowup(e.target.value)} />
             </div>
           </div>
         ) : null}
@@ -238,33 +201,22 @@ export function JobModal({
         <div className="mt-4 flex items-center justify-between">
           <div>
             {isEdit ? (
-              <button
-                type="button"
+              <Button
+                variant={confirmingDelete ? "destructive" : "outline"}
                 onClick={handleDelete}
-                className="cursor-pointer rounded-[9px] border border-(--border) bg-(--bg) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
               >
                 {confirmingDelete ? t("job.deleteConfirm") : t("job.delete")}
-              </button>
+              </Button>
             ) : null}
           </div>
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
-            >
+            <Button variant="outline" onClick={onClose}>
               {t("job.discard")}
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg)"
-            >
-              {t("job.save")}
-            </button>
+            </Button>
+            <Button onClick={handleSave}>{t("job.save")}</Button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

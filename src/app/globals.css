@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 :root {
   --background: #f6f7fb;
@@ -10,6 +11,12 @@
   --border: #e3e6ef;
   --accent: #4338ca;
   --accent-fg: #fff;
+  /* Базовий радіус для shadcn-компонентів (≈ наші rounded-[9px]). */
+  --radius: 0.5rem;
+  /* Другий акцент — колір навігації-табок (UA/Світові), окремий від
+     індиго кнопок-дій, щоб перемикач не зливався з кнопкою Load. */
+  --accent-2: #0d9488;
+  --accent-2-fg: #fff;
   --chip: #eef0f9;
   --ok: #16a34a;
 }
@@ -19,6 +26,46 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Мапінг семантичних токенів shadcn на наявну тему — щоб утиліти
+     bg-primary/border-border/bg-muted тощо читали наші --accent/--bg/… і
+     автоматично реагували на світлу/темну тему та кастомний акцент.
+     Увага: shadcn-й «accent» — це колір hover-фону, а не наш бренд-акцент
+     (той лишається під bg-primary та прямим bg-(--accent)). */
+  --color-card: var(--card);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-fg);
+  --color-secondary: var(--chip);
+  --color-secondary-foreground: var(--fg);
+  --color-muted: var(--chip);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--chip);
+  --color-accent-foreground: var(--fg);
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #fff;
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--accent);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+}
+
+@keyframes accordion-down {
+  from { height: 0; }
+  to { height: var(--radix-accordion-content-height); }
+}
+@keyframes accordion-up {
+  from { height: var(--radix-accordion-content-height); }
+  to { height: 0; }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -32,6 +79,8 @@
     --border: #262a36;
     --accent: #7c83ff;
     --accent-fg: #0f1117;
+    --accent-2: #2dd4bf;
+    --accent-2-fg: #0f1117;
     --chip: #1e222d;
   }
 }
@@ -49,6 +98,8 @@
   --border: #262a36;
   --accent: #7c83ff;
   --accent-fg: #0f1117;
+  --accent-2: #2dd4bf;
+  --accent-2-fg: #0f1117;
   --chip: #1e222d;
 }
 
@@ -62,6 +113,8 @@
   --border: #e3e6ef;
   --accent: #4338ca;
   --accent-fg: #fff;
+  --accent-2: #0d9488;
+  --accent-2-fg: #fff;
   --chip: #eef0f9;
   --ok: #16a34a;
 }

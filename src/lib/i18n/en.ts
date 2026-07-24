@@ -91,6 +91,8 @@ const en: Record<string, string> = {
   "jobs.boardsLabel": "Job boards",
   "jobs.resultsTitle": "Results",
   "jobs.load": "Load",
+  "jobs.ws.ua": "🇺🇦 Ukrainian",
+  "jobs.ws.global": "🌍 Global",
   "jobs.aiScoreButton": "AI score",
   "jobs.aiScoreSelected": "AI score ({n})",
   "jobs.clearSelection": "Clear selection",
@@ -300,6 +302,9 @@ const en: Record<string, string> = {
   "settings.help.importError": "Import error — check the file format",
 
   // ---- Company catalog packs ----
+  "catalog.pack.uaProduct": "🇺🇦 Ukrainian product",
+  "catalog.pack.uaFriendly": "UA-friendly (remote)",
+  "catalog.pack.uaServices": "🇺🇦 UA IT services",
   "catalog.pack.euRemote": "Remote-friendly (EU)",
   "catalog.pack.aiCompanies": "AI companies",
   "catalog.pack.greatStartups": "Great startups",

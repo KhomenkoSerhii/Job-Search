@@ -6,6 +6,7 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { Tabs } from "@/components/Tabs";
+import { Button } from "@/components/ui/button";
 import { GoogleTab } from "@/components/GoogleTab";
 import { JobsTab } from "@/components/JobsTab";
 import { BoardTab } from "@/components/BoardTab";
@@ -81,43 +82,44 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <div className="inline-flex overflow-hidden rounded-full border border-(--border)">
               {(["uk", "en"] as Lang[]).map((l) => (
-                <button
+                <Button
                   key={l}
-                  type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setLang(l)}
                   className={
-                    "cursor-pointer px-3 py-1 text-[12px] font-semibold " +
-                    (lang === l
-                      ? "bg-(--accent) text-(--accent-fg)"
-                      : "bg-(--card) text-(--fg)")
+                    "h-7 rounded-none px-3 text-[12px] " +
+                    (lang === l ? "bg-(--accent) text-(--accent-fg) hover:bg-(--accent)/90 hover:text-(--accent-fg)" : "")
                   }
                 >
                   {l === "uk" ? t("lang.ua") : t("lang.en")}
-                </button>
+                </Button>
               ))}
             </div>
-            <a
-              href={
-                process.env.NEXT_PUBLIC_FEEDBACK_URL ||
-                "https://github.com/KhomenkoSerhii/Job-Search/issues"
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              title={t("nav.feedback")}
-              aria-label={t("nav.feedback")}
-              className="inline-flex cursor-pointer items-center rounded-full border border-(--border) bg-(--card) px-2.5 py-1 text-[15px]"
-            >
-              <MessageSquare size={15} className="inline shrink-0" />
-            </a>
-            <button
-              type="button"
+            <Button variant="outline" size="icon" asChild className="rounded-full">
+              <a
+                href={
+                  process.env.NEXT_PUBLIC_FEEDBACK_URL ||
+                  "https://github.com/KhomenkoSerhii/Job-Search/issues"
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t("nav.feedback")}
+                aria-label={t("nav.feedback")}
+              >
+                <MessageSquare size={15} className="inline shrink-0" />
+              </a>
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
               title={t("nav.settings")}
               aria-label={t("nav.settings")}
               onClick={() => setSettingsOpen(true)}
-              className="inline-flex cursor-pointer items-center rounded-full border border-(--border) bg-(--card) px-2.5 py-1 text-[15px]"
+              className="rounded-full"
             >
               <Settings size={15} className="inline shrink-0" />
-            </button>
+            </Button>
           </div>
         </div>
         <div className="mb-5.5 text-[13px] text-(--muted)">{t("app.subtitle")}</div>

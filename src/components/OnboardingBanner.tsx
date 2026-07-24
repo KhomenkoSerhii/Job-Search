@@ -5,6 +5,7 @@ import { Check, Square, X } from "lucide-react";
 import { useLocalStorage, subscribeKey } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
 import { getUserId } from "@/hooks/useUserId";
+import { Button } from "@/components/ui/button";
 
 const KEY_ONBOARDING = "jobSearchBuilder.onboarding.v1";
 const KEY_PROFILE = "jobSearchBuilder.profile";
@@ -110,27 +111,27 @@ export function OnboardingBanner({
     <div className="mb-4.5 rounded-[14px] border border-(--accent) bg-(--card) px-4 py-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-[13px] font-semibold">{t("onboarding.title")}</span>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={() => setState({ dismissed: true })}
           aria-label={t("onboarding.dismiss")}
           title={t("onboarding.dismiss")}
-          className="inline-flex cursor-pointer items-center rounded-[7px] px-1.5 py-1 text-sm text-(--muted) hover:text-(--fg)"
+          className="size-7 text-(--muted)"
         >
           <X size={14} className="inline shrink-0" />
-        </button>
+        </Button>
       </div>
       <div className="flex flex-wrap gap-2">
         {steps.map((s) => (
-          <button
+          <Button
             key={s.key}
-            type="button"
+            variant="outline"
+            size="sm"
             onClick={s.onClick}
             className={
-              "flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-semibold " +
-              (s.done
-                ? "border-(--ok) text-(--ok)"
-                : "border-(--border) bg-(--bg) text-(--fg)")
+              "h-8 rounded-full text-[12.5px] " +
+              (s.done ? "border-(--ok) text-(--ok)" : "bg-(--bg)")
             }
           >
             {s.done ? (
@@ -139,7 +140,7 @@ export function OnboardingBanner({
               <Square size={14} className="inline shrink-0" />
             )}
             {s.label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

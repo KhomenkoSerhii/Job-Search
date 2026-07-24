@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { RESOURCE_CATEGORIES, type JobResource } from "@/lib/resources";
+import { Button } from "@/components/ui/button";
 
 // Full set of tags actually present across RESOURCE_CATEGORIES, in a stable
 // display order — computed once at module load since the data is static.
@@ -73,32 +74,24 @@ export function ResourcesTab() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap gap-1.5">
-        <button
-          type="button"
+        <Button
+          variant={activeTags.length === 0 ? "default" : "outline"}
+          size="sm"
           onClick={() => setActiveTags([])}
-          className={
-            "cursor-pointer rounded-full border px-2.5 py-1 text-[12px] font-semibold " +
-            (activeTags.length === 0
-              ? "border-(--accent) bg-(--accent) text-(--accent-fg)"
-              : "border-(--border) bg-(--card) text-(--fg)")
-          }
+          className="h-7 rounded-full text-[12px]"
         >
           {t("resources.filterAll")}
-        </button>
+        </Button>
         {ALL_TAGS.map((tag) => (
-          <button
+          <Button
             key={tag}
-            type="button"
+            variant={activeTags.includes(tag) ? "default" : "outline"}
+            size="sm"
             onClick={() => toggleTag(tag)}
-            className={
-              "cursor-pointer rounded-full border px-2.5 py-1 text-[12px] font-semibold " +
-              (activeTags.includes(tag)
-                ? "border-(--accent) bg-(--accent) text-(--accent-fg)"
-                : "border-(--border) bg-(--card) text-(--fg)")
-            }
+            className="h-7 rounded-full text-[12px]"
           >
             {t(`resources.tag.${tag}`)}
-          </button>
+          </Button>
         ))}
       </div>
 

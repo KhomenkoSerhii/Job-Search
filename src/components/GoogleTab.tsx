@@ -13,6 +13,18 @@ import {
   countWords,
   effectiveDate,
 } from "@/lib/google-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const KEY = "jobSearchBuilder.v1";
 const KEY_OPENED = "jobSearchBuilder.opened.v1";
@@ -126,22 +138,23 @@ function LinkRow({
           </a>
         </>
       ) : null}
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="icon"
         title={t("google.copyLinkTitle")}
         onClick={() => {
           navigator.clipboard.writeText(url);
           setCopied(true);
           setTimeout(() => setCopied(false), 1200);
         }}
-        className="inline-flex shrink-0 cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold text-(--fg)"
+        className="size-8 shrink-0"
       >
         {copied ? (
           <Check size={13} className="inline shrink-0" />
         ) : (
           <Copy size={13} className="inline shrink-0" />
         )}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -242,89 +255,83 @@ export function GoogleTab() {
           {t("google.paramsTitle")}
         </h2>
         <div className="mb-3.5">
-          <label className="mb-1.5 block text-[13px] font-semibold">
-            {t("google.keywordsLabel")}{" "}
-            <button
-              type="button"
+          <Label className="mb-1.5">
+            {t("google.keywordsLabel")}
+            <Button
+              variant="outline"
+              size="sm"
               onClick={syncKeywordsFromApi}
               title={t("google.syncFromFiltersTitle")}
-              className="ml-2 inline-flex cursor-pointer items-center gap-1 rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold"
+              className="ml-2 h-7 text-xs"
             >
               <ArrowLeftRight size={12} className="inline shrink-0" /> {t("google.syncFromFilters")}
-            </button>
-          </label>
-          <textarea
+            </Button>
+          </Label>
+          <Textarea
             value={state.keywords}
             onChange={(e) => setState((s) => ({ ...s, keywords: e.target.value }))}
-            className="min-h-[54px] w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5 text-sm text-(--fg)"
+            className="min-h-[54px] resize-y"
           />
         </div>
         <div className="mb-3.5 flex flex-wrap gap-3.5">
           <div className="min-w-[200px] flex-1">
-            <label className="mb-1.5 block text-[13px] font-semibold">
-              {t("google.excludeLabel")}
-            </label>
-            <input
+            <Label className="mb-1.5">{t("google.excludeLabel")}</Label>
+            <Input
               type="text"
               value={state.exclude}
               onChange={(e) => setState((s) => ({ ...s, exclude: e.target.value }))}
               placeholder='-intern -staff -"qa engineer"'
-              className="w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5 text-sm text-(--fg)"
             />
           </div>
           <div className="min-w-[200px] flex-1">
-            <label className="mb-1.5 block text-[13px] font-semibold">
-              {t("google.locationLabel")}
-            </label>
-            <input
+            <Label className="mb-1.5">{t("google.locationLabel")}</Label>
+            <Input
               type="text"
               value={state.location}
               onChange={(e) => setState((s) => ({ ...s, location: e.target.value }))}
-              className="w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5 text-sm text-(--fg)"
             />
           </div>
           <div className="min-w-[200px] flex-1">
-            <label className="mb-1.5 block text-[13px] font-semibold">
-              {t("google.dateLabel")}
-            </label>
-            <select
-              value={state.date}
-              onChange={(e) => setState((s) => ({ ...s, date: e.target.value }))}
-              className="w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5 text-sm text-(--fg)"
+            <Label className="mb-1.5">{t("google.dateLabel")}</Label>
+            <Select
+              value={state.date || "any"}
+              onValueChange={(v) => setState((s) => ({ ...s, date: v === "any" ? "" : v }))}
             >
-              {DATE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-full">
+                <SelectValue>{DATE_OPTIONS.find((o) => o.value === state.date)?.label}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {DATE_OPTIONS.map((o) => (
+                  <SelectItem key={o.value || "any"} value={o.value || "any"}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
         <div className="flex flex-wrap gap-4">
-          <label className="inline-flex items-center gap-2 text-[13px] font-semibold">
-            <input
-              type="checkbox"
+          <Label className="cursor-pointer font-semibold">
+            <Checkbox
               checked={state.intitle}
-              onChange={(e) => setState((s) => ({ ...s, intitle: e.target.checked }))}
+              onCheckedChange={(c) => setState((s) => ({ ...s, intitle: c === true }))}
             />
             {t("google.intitleLabel")}
-          </label>
-          <label className="inline-flex items-center gap-2 text-[13px] font-semibold">
-            <input
-              type="checkbox"
+          </Label>
+          <Label className="cursor-pointer font-semibold">
+            <Checkbox
               checked={state.expandLoc}
-              onChange={(e) => setState((s) => ({ ...s, expandLoc: e.target.checked }))}
+              onCheckedChange={(c) => setState((s) => ({ ...s, expandLoc: c === true }))}
             />
             {t("google.expandLocLabel")}
-          </label>
-          <label className="inline-flex items-center gap-2 text-[13px] font-semibold">
-            <input
-              type="checkbox"
+          </Label>
+          <Label className="cursor-pointer font-semibold">
+            <Checkbox
               checked={state.combined}
-              onChange={(e) => setState((s) => ({ ...s, combined: e.target.checked }))}
+              onCheckedChange={(c) => setState((s) => ({ ...s, combined: c === true }))}
             />
             {t("google.combinedLabel")}
-          </label>
+          </Label>
         </div>
         <div className="mt-2.5 inline-flex flex-wrap items-center gap-1 text-xs text-(--muted)">
           {t("google.dateNotePrefix")} <b>after:</b> {t("google.dateNoteSuffix")}{" "}
@@ -344,11 +351,10 @@ export function GoogleTab() {
                 key={p.id}
                 className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-(--border) bg-(--bg) px-3 py-2.5 hover:border-(--accent)"
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={on}
-                  onChange={() => togglePlatform(p.id)}
-                  className="mt-0.5 h-4 w-4 accent-(--accent)"
+                  onCheckedChange={() => togglePlatform(p.id)}
+                  className="mt-0.5"
                 />
                 <span>
                   <span className="block text-[13.5px] font-semibold">{p.name}</span>
@@ -375,13 +381,9 @@ export function GoogleTab() {
           {t("google.actionTitle")}
         </h2>
         <div className="mt-1 flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={openAll}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg)"
-          >
+          <Button onClick={openAll}>
             <ExternalLink size={14} className="inline shrink-0" /> {t("google.openAll")}
-          </button>
+          </Button>
           <span className="text-xs text-(--muted)">{t("google.orClickBelow")}</span>
         </div>
 

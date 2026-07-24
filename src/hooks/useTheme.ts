@@ -36,6 +36,65 @@ function contrastFg(hex: string): string {
   return luminance > 0.6 ? "#0f1117" : "#fff";
 }
 
+function hexToRgb(hex: string): [number, number, number] | null {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  if (!m) return null;
+  return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+}
+
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (!d) return [0, 0, l];
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h: number;
+  if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  h /= 360;
+  const hue2rgb = (p: number, q: number, t: number) => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  let r: number, g: number, b: number;
+  if (s === 0) {
+    r = g = b = l;
+  } else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1 / 3);
+    g = hue2rgb(p, q, h);
+    b = hue2rgb(p, q, h - 1 / 3);
+  }
+  const to = (n: number) => Math.round(n * 255).toString(16).padStart(2, "0");
+  return `#${to(r)}${to(g)}${to(b)}`;
+}
+
+// Колір навігації-табок (--accent-2) — похідний від обраного акценту: зсув
+// відтінку на −70°, щоб лишався окремим, але спорідненим кольором і йшов за
+// темою. Дефолтний індиго так дає teal (той, що бачив у макеті).
+export function deriveAccent2(accent: string): string {
+  const rgb = hexToRgb(accent);
+  if (!rgb) return "#0d9488";
+  const [h, s, l] = rgbToHsl(...rgb);
+  const h2 = (h - 70 + 360) % 360;
+  // Тримаємо насиченість помітною, щоб табки читались навіть із блідим акцентом.
+  return hslToHex(h2, Math.min(1, Math.max(s, 0.5)), l);
+}
+
 function resolveMode(mode: ThemeMode): "light" | "dark" {
   if (mode === "auto") {
     if (typeof window === "undefined" || !window.matchMedia) return "light";
@@ -56,6 +115,9 @@ function apply(theme: ThemeSettings) {
   }
   root.style.setProperty("--accent", theme.accent);
   root.style.setProperty("--accent-fg", contrastFg(theme.accent));
+  const accent2 = deriveAccent2(theme.accent);
+  root.style.setProperty("--accent-2", accent2);
+  root.style.setProperty("--accent-2-fg", contrastFg(accent2));
 }
 
 export function useTheme(): [ThemeSettings, (next: ThemeSettings | ((prev: ThemeSettings) => ThemeSettings)) => void] {

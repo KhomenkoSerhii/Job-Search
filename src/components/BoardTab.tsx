@@ -26,6 +26,7 @@ import {
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
 import { JobModal } from "@/components/JobModal";
+import { Button } from "@/components/ui/button";
 import type { JobStatus, JobStatusEntry, StatusMap } from "@/lib/types";
 
 // Same localStorage key JobsTab.tsx uses for statuses — kept as a literal
@@ -255,13 +256,14 @@ function BoardColumn({
             />
           ))
         )}
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => onAdd(status)}
-          className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-[9px] border border-dashed border-(--border) bg-transparent px-2.5 py-1.5 text-xs font-semibold text-(--muted) hover:text-(--fg)"
+          className="mt-1 border-dashed bg-transparent text-xs text-(--muted)"
         >
           <Plus size={13} className="inline shrink-0" /> {t("board.addJob")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -347,13 +349,9 @@ export function BoardTab() {
     <div>
       <AnalyticsStrip statusMap={statusMap} />
       <div className="mb-3 flex justify-end">
-        <button
-          type="button"
-          onClick={() => handleAdd("star")}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg)"
-        >
+        <Button onClick={() => handleAdd("star")}>
           <Plus size={14} className="inline shrink-0" /> {t("board.addJob")}
-        </button>
+        </Button>
       </div>
       {totalVisible === 0 ? (
         <div className="rounded-[14px] border border-(--border) bg-(--card) p-4.5 pb-5 text-center text-sm text-(--muted)">

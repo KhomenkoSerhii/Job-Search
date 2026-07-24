@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 
 export interface TabDef {
   id: string;
@@ -21,18 +22,20 @@ export function Tabs({
     <div>
       <div className="mb-4.5 flex flex-nowrap gap-2 overflow-x-auto whitespace-nowrap">
         {tabs.map((t) => (
-          <button
+          <Button
             key={t.id}
+            variant={active === t.id ? "default" : "outline"}
             onClick={() => onChange(t.id)}
+            // Активна табка — навігаційний teal (--accent-2), окремий від
+            // бренд-акценту кнопок-дій. className перекриває bg-primary через twMerge.
             className={
-              "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] border px-4 py-2 text-[13px] font-semibold " +
-              (active === t.id
-                ? "border-(--accent) bg-(--accent) text-(--accent-fg)"
-                : "border-(--border) bg-(--card) text-(--fg)")
+              active === t.id
+                ? "border-(--accent-2) bg-(--accent-2) text-(--accent-2-fg) hover:bg-(--accent-2)/90"
+                : undefined
             }
           >
             {t.label}
-          </button>
+          </Button>
         ))}
       </div>
       {tabs.map((t) => (

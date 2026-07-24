@@ -1,5 +1,5 @@
 import type { Job } from "@/lib/types";
-import { stripHtml, truncateDesc, toIso, USER_AGENT, FETCH_TIMEOUT_MS } from "./shared";
+import { stripHtml, truncateDesc, toIso, fetchText } from "./shared";
 
 const FEED_URL = "https://jobs.dou.ua/vacancies/feeds/?category=Front%20End";
 
@@ -12,12 +12,7 @@ function tag(block: string, name: string): string {
 
 // RSS DOU: title формату "Посада в Company[, Місто]"
 export async function fetchDou(): Promise<Job[]> {
-  const r = await fetch(FEED_URL, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: { "User-Agent": USER_AGENT, Accept: "application/rss+xml, text/xml" },
-  });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const xml = await r.text();
+  const xml = await fetchText(FEED_URL);
 
   const items = xml.match(/<item>[\s\S]*?<\/item>/g) || [];
   return items.map((item) => {

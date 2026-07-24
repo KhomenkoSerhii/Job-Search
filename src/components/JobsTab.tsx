@@ -21,6 +21,24 @@ import { CompanyProbe } from "@/components/CompanyProbe";
 import { JobsTable, type SortCol, type SortState } from "@/components/JobsTable";
 import { COMPANY_PACKS } from "@/lib/catalog";
 import { MAX_AI_JOBS } from "@/lib/ai-limits";
+import { belongsToWorkspace, type Workspace } from "@/lib/workspace";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 const KEY_API = "jobSearchBuilder.api.v1";
 const KEY_CACHE = "jobSearchBuilder.cache.v1";
@@ -28,6 +46,9 @@ const KEY_SEEN = "jobSearchBuilder.seen.v1";
 const KEY_STATUS = "jobSearchBuilder.status.v1";
 const KEY_AI = "jobSearchBuilder.ai.v1";
 const KEY_PROFILE = "jobSearchBuilder.profile";
+// Активний робочий простір (спільний ключ). Стан кожного простору (companies/
+// boards/filters/view, кеш вакансій, AI-оцінки) живе під суфіксованими ключами.
+const KEY_WORKSPACE = "jobSearchBuilder.jobsWorkspace.v1";
 
 const DEFAULT_COMPANIES = [
   "# Ashby",
@@ -54,7 +75,14 @@ const BOARD_OPTIONS: { id: BoardSource; label: string }[] = [
   { id: "jobicy", label: "Jobicy" },
   { id: "hnhiring", label: "HN Hiring" },
   { id: "dou", label: "DOU" },
+  { id: "djinni", label: "Djinni" },
 ];
+// Борди за просторами: DOU — український, решта — глобальні агрегатори. Кожен
+// простір бачить лише свої (нерелевантні борди прибрані з UI).
+const BOARDS_BY_WORKSPACE: Record<Workspace, BoardSource[]> = {
+  ua: ["dou", "djinni"],
+  global: ["remotive", "remoteok", "arbeitnow", "jobicy", "hnhiring"],
+};
 const DEFAULT_BOARDS: BoardSource[] = ["remotive", "arbeitnow"];
 
 type ViewMode = "all" | "new" | "star" | "applied" | "hidden";
@@ -69,6 +97,18 @@ interface ApiState {
 const DEFAULT_STATE: ApiState = {
   companies: DEFAULT_COMPANIES,
   boards: DEFAULT_BOARDS,
+  filters: DEFAULT_FILTERS,
+  view: "all",
+};
+
+// Дефолт UA-простору: компанії з UA-паків (продукти + IT-послуги) і борд DOU.
+const UA_PACK_IDS = new Set(["uaProduct", "uaServices"]);
+const DEFAULT_COMPANIES_UA = COMPANY_PACKS.filter((p) => UA_PACK_IDS.has(p.id))
+  .flatMap((p) => p.lines)
+  .join("\n");
+const DEFAULT_STATE_UA: ApiState = {
+  companies: DEFAULT_COMPANIES_UA,
+  boards: ["dou", "djinni"],
   filters: DEFAULT_FILTERS,
   view: "all",
 };
@@ -95,9 +135,20 @@ function parseCompanyLines(text: string): string[] {
     .filter((l) => l && !l.startsWith("#"));
 }
 
-export function JobsTab() {
+function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   const { t } = useI18n();
-  const [state, setState] = useLocalStorage<ApiState>(KEY_API, DEFAULT_STATE);
+  // Стан кожного простору — під суфіксованими ключами. Статуси/seen/профіль
+  // навмисно спільні (статус вакансії за URL один на всі простори).
+  const kApi = `${KEY_API}:${workspace}`;
+  const kCache = `${KEY_CACHE}:${workspace}`;
+  const kAi = `${KEY_AI}:${workspace}`;
+  const defaultState = workspace === "ua" ? DEFAULT_STATE_UA : DEFAULT_STATE;
+  const packsForWorkspace = COMPANY_PACKS.filter((p) =>
+    workspace === "ua" ? UA_PACK_IDS.has(p.id) : !UA_PACK_IDS.has(p.id),
+  );
+  const allowedBoards = BOARDS_BY_WORKSPACE[workspace];
+  const boardOptions = BOARD_OPTIONS.filter((b) => allowedBoards.includes(b.id));
+  const [state, setState] = useLocalStorage<ApiState>(kApi, defaultState);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [errors, setErrors] = useState<FetchError[]>([]);
   const [loading, setLoading] = useState(false);
@@ -124,9 +175,9 @@ export function JobsTab() {
     const localSeenArr = loadJSON<string[]>(KEY_SEEN, []);
     setStatusMap(localStatuses);
     setSeen(new Set(localSeenArr));
-    setAiScores(loadJSON<Record<string, AiScore>>(KEY_AI, {}));
+    setAiScores(loadJSON<Record<string, AiScore>>(kAi, {}));
 
-    const cache = loadJSON<{ ts: number; jobs: Job[] } | null>(KEY_CACHE, null);
+    const cache = loadJSON<{ ts: number; jobs: Job[] } | null>(kCache, null);
     if (cache && cache.jobs) {
       setJobs(cache.jobs);
       const hours = Math.round((Date.now() - cache.ts) / 3600000);
@@ -258,7 +309,10 @@ export function JobsTab() {
   // before, just on the deduped result instead of a single raw response.
   const load = async () => {
     const companies = parseCompanyLines(state.companies);
-    const totalSources = companies.length + state.boards.length;
+    // Лишаємо тільки борди, дозволені для цього простору (стан із localStorage
+    // може містити борди іншого простору після зміни правил поділу).
+    const boards = state.boards.filter((b) => allowedBoards.includes(b));
+    const totalSources = companies.length + boards.length;
     if (!totalSources) {
       setStatusLine(t("jobs.emptyCompanies"));
       return;
@@ -266,7 +320,7 @@ export function JobsTab() {
     setLoading(true);
 
     const batches: { companies: string[]; boards: BoardSource[] }[] = [];
-    if (state.boards.length) batches.push({ companies: [], boards: state.boards });
+    if (boards.length) batches.push({ companies: [], boards });
     for (let i = 0; i < companies.length; i += COMPANY_CHUNK_SIZE) {
       batches.push({ companies: companies.slice(i, i + COMPANY_CHUNK_SIZE), boards: [] });
     }
@@ -318,7 +372,7 @@ export function JobsTab() {
       saveJSON(KEY_SEEN, trimmed);
 
       // cache без описів
-      saveJSON(KEY_CACHE, {
+      saveJSON(kCache, {
         ts: Date.now(),
         jobs: deduped.map((j) => ({ ...j, description: "" })),
       });
@@ -367,8 +421,15 @@ export function JobsTab() {
       .join(", ");
   }
 
+  // Вакансії, що належать активному простору (UA vs світові) — далі йдуть у
+  // звичайний конвеєр view/фільтрів.
+  const workspaceJobs = useMemo(
+    () => jobs.filter((j) => belongsToWorkspace(j, workspace)),
+    [jobs, workspace],
+  );
+
   const filteredJobs = useMemo(() => {
-    return jobs.filter((j) => {
+    return workspaceJobs.filter((j) => {
       const st = statusMap[j.url]?.status;
       if (state.view === "hidden") return st === "hidden";
       if (st === "hidden") return false;
@@ -378,7 +439,7 @@ export function JobsTab() {
         return newUrls.has(j.url) && filterReason(j, state.filters) === null;
       return filterReason(j, state.filters) === null;
     });
-  }, [jobs, statusMap, state.view, state.filters, newUrls]);
+  }, [workspaceJobs, statusMap, state.view, state.filters, newUrls]);
 
   // Рахуємо перетин з filteredJobs, а не розмір selectedUrls: лічильник на
   // кнопці має збігатися з тим, що реально піде в запит.
@@ -446,7 +507,7 @@ export function JobsTab() {
         scores.forEach((s) => {
           next[s.url] = s;
         });
-        saveJSON(KEY_AI, next);
+        saveJSON(kAi, next);
         return next;
       });
       // Успішно оцінені знімаємо з вибору, щоб повторний клік не платив
@@ -495,30 +556,37 @@ export function JobsTab() {
 
   return (
     <div>
-      <div className="mb-4.5 rounded-[14px] border border-(--border) bg-(--card) p-4.5 pb-5">
-        <h2 className="mb-3.5 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
+      <Accordion
+        type="single"
+        collapsible
+        defaultValue="companies"
+        className="mb-4.5 rounded-[14px] border border-(--border) bg-(--card) px-4.5"
+      >
+        <AccordionItem value="companies" className="border-b-0">
+        <AccordionTrigger className="py-4 text-[13px] font-semibold tracking-wide text-(--muted) uppercase hover:no-underline">
           {t("jobs.companiesTitle")}
-        </h2>
+        </AccordionTrigger>
+        <AccordionContent className="pb-5">
         <div className="mb-3.5">
-          <label className="mb-1.5 block text-[13px] font-semibold">
-            {t("jobs.companiesLabel")}
-          </label>
-          <textarea
+          <Label className="mb-1.5">{t("jobs.companiesLabel")}</Label>
+          <Textarea
             value={state.companies}
             onChange={(e) => setState((s) => ({ ...s, companies: e.target.value }))}
-            className="min-h-[110px] w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5 text-sm text-(--fg)"
+            className="min-h-[110px] resize-y"
           />
         </div>
         <div className="mb-3.5 flex flex-wrap gap-2">
-          {COMPANY_PACKS.map((pack) => (
-            <button
+          {packsForWorkspace.map((pack) => (
+            <Button
               key={pack.id}
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => addPack(pack.lines)}
-              className="cursor-pointer rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-1 text-xs font-semibold text-(--fg)"
+              className="text-xs"
             >
               + {t(pack.labelKey)}
-            </button>
+            </Button>
           ))}
         </div>
         <div
@@ -527,28 +595,24 @@ export function JobsTab() {
         />
 
         <div className="mb-2">
-          <label className="mb-1.5 block text-[13px] font-semibold">
-            {t("jobs.boardsLabel")}
-          </label>
+          <Label className="mb-1.5">{t("jobs.boardsLabel")}</Label>
           <div className="flex flex-wrap gap-4">
-            {BOARD_OPTIONS.map((b) => (
-              <label
-                key={b.id}
-                className="inline-flex items-center gap-2 text-[13px] font-semibold"
-              >
-                <input
-                  type="checkbox"
+            {boardOptions.map((b) => (
+              <Label key={b.id} className="cursor-pointer font-semibold">
+                <Checkbox
                   checked={state.boards.includes(b.id)}
-                  onChange={() => toggleBoard(b.id)}
+                  onCheckedChange={() => toggleBoard(b.id)}
                 />
                 {b.label}
-              </label>
+              </Label>
             ))}
           </div>
         </div>
 
         <CompanyProbe onAdd={addCompany} />
-      </div>
+        </AccordionContent>
+        </AccordionItem>
+      </Accordion>
 
       <div className="mb-4.5">
         <Filters value={state.filters} onChange={setFilters} />
@@ -559,50 +623,48 @@ export function JobsTab() {
           {t("jobs.resultsTitle")}
         </h2>
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={load}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
-          >
-            <Zap size={14} className="inline shrink-0" /> {t("jobs.load")}
-          </button>
-          <button
-            type="button"
+          <Button disabled={loading} onClick={load}>
+            <Zap /> {t("jobs.load")}
+          </Button>
+          <Button
+            variant="outline"
             disabled={aiLoading || selectedCount === 0}
             onClick={runAiScore}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
           >
-            <Sparkles size={14} className="inline shrink-0" />{" "}
+            <Sparkles />{" "}
             {aiLoading
               ? t("jobs.scoring")
               : selectedCount
                 ? t("jobs.aiScoreSelected", { n: selectedCount })
                 : t("jobs.aiScoreButton")}
-          </button>
+          </Button>
           {selectedCount ? (
-            <button
-              type="button"
+            <Button
+              variant="outline"
               onClick={() => setSelectedUrls(new Set())}
-              className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--muted)"
+              className="text-(--muted)"
             >
               {t("jobs.clearSelection")}
-            </button>
+            </Button>
           ) : null}
-          <select
+          <Select
             value={state.view}
-            onChange={(e) => setState((s) => ({ ...s, view: e.target.value as ViewMode }))}
-            className="rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-[13px] text-(--fg)"
+            onValueChange={(v) => setState((s) => ({ ...s, view: v as ViewMode }))}
           >
-            <option value="all">{t("jobs.view.all")}</option>
-            <option value="new">{t("jobs.view.new")}</option>
-            <option value="star">{t("jobs.view.star")}</option>
-            <option value="applied">{t("jobs.view.applied")}</option>
-            <option value="hidden">{t("jobs.view.hidden")}</option>
-          </select>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("jobs.view.all")}</SelectItem>
+              <SelectItem value="new">{t("jobs.view.new")}</SelectItem>
+              <SelectItem value="star">{t("jobs.view.star")}</SelectItem>
+              <SelectItem value="applied">{t("jobs.view.applied")}</SelectItem>
+              <SelectItem value="hidden">{t("jobs.view.hidden")}</SelectItem>
+            </SelectContent>
+          </Select>
           <span className="text-xs text-(--muted)">
-            {jobs.length
-              ? t("jobs.shown", { n: filteredJobs.length, m: jobs.length })
+            {workspaceJobs.length
+              ? t("jobs.shown", { n: filteredJobs.length, m: workspaceJobs.length })
               : ""}
           </span>
           {syncLabel ? (
@@ -622,7 +684,7 @@ export function JobsTab() {
             {statusLine}
           </div>
         ) : null}
-        {jobs.length > 0 && !filteredJobs.length ? (
+        {workspaceJobs.length > 0 && !filteredJobs.length ? (
           <div className="mt-3 text-xs text-(--muted)">{t("jobs.noneMatched")}</div>
         ) : filteredJobs.length === 0 ? null : (
           <JobsTable
@@ -643,6 +705,40 @@ export function JobsTab() {
           />
         )}
       </div>
+    </div>
+  );
+}
+
+// Обгортка з перемикачем 🇺🇦 Українські / 🌍 Світові. Кожен простір —
+// окремий інстанс JobsWorkspace; key={ws} форсує ремаунт, щоб увесь стан
+// перечитався з суфіксованих ключів простору.
+const WORKSPACES: Workspace[] = ["ua", "global"];
+
+export function JobsTab() {
+  const { t } = useI18n();
+  const [ws, setWs] = useLocalStorage<Workspace>(KEY_WORKSPACE, "ua");
+  const active = WORKSPACES.includes(ws) ? ws : "ua";
+
+  return (
+    <div>
+      <div className="mb-4.5 inline-flex gap-1 rounded-[10px] border border-(--border) bg-(--card) p-1">
+        {WORKSPACES.map((id) => (
+          <Button
+            key={id}
+            variant="ghost"
+            size="sm"
+            onClick={() => setWs(id)}
+            className={
+              active === id
+                ? "bg-(--accent-2) text-(--accent-2-fg) hover:bg-(--accent-2)/90 hover:text-(--accent-2-fg)"
+                : "text-(--muted)"
+            }
+          >
+            {t(id === "ua" ? "jobs.ws.ua" : "jobs.ws.global")}
+          </Button>
+        ))}
+      </div>
+      <JobsWorkspace key={active} workspace={active} />
     </div>
   );
 }

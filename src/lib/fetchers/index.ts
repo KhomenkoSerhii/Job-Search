@@ -12,6 +12,7 @@ import { arbeitnow } from "./arbeitnow";
 import { jobicy } from "./jobicy";
 import { hnhiring } from "./hnhiring";
 import { fetchDou } from "./dou";
+import { fetchDjinni } from "./djinni";
 
 export const ATS: Record<AtsSource, (slug: string) => Promise<Job[]>> = {
   ashby,
@@ -30,4 +31,5 @@ export const BOARDS: Record<BoardSource, () => Promise<Job[]>> = {
   jobicy,
   hnhiring,
   dou: fetchDou,
+  djinni: fetchDjinni,
 };

@@ -12,13 +12,23 @@ import {
   Trash2,
   Upload,
   MessageSquare,
-  X,
 } from "lucide-react";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme, ACCENT_PRESETS, type ThemeMode } from "@/hooks/useTheme";
 import { getUserId } from "@/hooks/useUserId";
 import { loadJSON, saveJSON, notifyKey } from "@/hooks/useLocalStorage";
 import type { AiScore, SettingsStatus, StatusMap } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 const KEY_PROFILE = "jobSearchBuilder.profile";
 const KEY_STATUS = "jobSearchBuilder.status.v1";
@@ -113,7 +123,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [saveMsg, setSaveMsg] = useState<ReactNode>("");
-  const [howToOpen, setHowToOpen] = useState(false);
   const [origin, setOrigin] = useState("");
   const [profile, setProfile] = useState("");
   const [profileSavedLocally, setProfileSavedLocally] = useState(false);
@@ -158,14 +167,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       }
     })();
   }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const kvOk = status?.kv ?? false;
 
@@ -403,25 +404,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   -d '{"url": "${origin || "https://<your-domain>"}/api/telegram", "secret_token": "<TELEGRAM_WEBHOOK_SECRET>"}'`;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-2 sm:px-4"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-[860px] overflow-y-auto rounded-[14px] border border-(--border) bg-(--card) p-5 sm:max-h-[90vh]"
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[16px] font-semibold">{t("settings.title")}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("settings.close")}
-            className="inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--bg) px-2.5 py-1 text-sm text-(--fg)"
-          >
-            <X size={14} className="inline shrink-0" />
-          </button>
-        </div>
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-[860px]">
+        <DialogHeader className="mb-4">
+          <DialogTitle>{t("settings.title")}</DialogTitle>
+        </DialogHeader>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
 
@@ -432,19 +419,18 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </h3>
           <div className="inline-flex overflow-hidden rounded-[9px] border border-(--border)">
             {(["uk", "en"] as Lang[]).map((l) => (
-              <button
+              <Button
                 key={l}
-                type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => setLang(l)}
                 className={
-                  "cursor-pointer px-3.5 py-1.5 text-[13px] font-semibold " +
-                  (lang === l
-                    ? "bg-(--accent) text-(--accent-fg)"
-                    : "bg-(--card) text-(--fg)")
+                  "rounded-none " +
+                  (lang === l ? "bg-(--accent) text-(--accent-fg) hover:bg-(--accent)/90 hover:text-(--accent-fg)" : "")
                 }
               >
                 {l === "uk" ? t("lang.ua") : t("lang.en")}
-              </button>
+              </Button>
             ))}
           </div>
         </section>
@@ -455,9 +441,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             {t("settings.section.theme")}
           </h3>
           <div className="mb-3">
-            <label className="mb-1.5 block text-[13px] font-semibold">
-              {t("settings.theme.mode")}
-            </label>
+            <Label className="mb-1.5">{t("settings.theme.mode")}</Label>
             <div className="inline-flex overflow-hidden rounded-[9px] border border-(--border)">
               {(
                 [
@@ -466,26 +450,23 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   ["dark", t("settings.theme.dark")],
                 ] as [ThemeMode, string][]
               ).map(([m, label]) => (
-                <button
+                <Button
                   key={m}
-                  type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setTheme((prev) => ({ ...prev, mode: m }))}
                   className={
-                    "cursor-pointer px-3.5 py-1.5 text-[13px] font-semibold " +
-                    (theme.mode === m
-                      ? "bg-(--accent) text-(--accent-fg)"
-                      : "bg-(--card) text-(--fg)")
+                    "rounded-none " +
+                    (theme.mode === m ? "bg-(--accent) text-(--accent-fg) hover:bg-(--accent)/90 hover:text-(--accent-fg)" : "")
                   }
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
           <div>
-            <label className="mb-1.5 block text-[13px] font-semibold">
-              {t("settings.theme.accent")}
-            </label>
+            <Label className="mb-1.5">{t("settings.theme.accent")}</Label>
             <div className="flex flex-wrap items-center gap-2">
               {ACCENT_PRESETS.map((p) => (
                 <button
@@ -553,40 +534,34 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           ) : null}
 
           <div className="mb-2 flex flex-wrap gap-2.5">
-            <input
+            <Input
               type="password"
               value={token}
               onChange={(e) => setToken(e.target.value)}
               placeholder={t("settings.telegram.tokenPlaceholder")}
               disabled={!kvOk}
               autoComplete="off"
-              className="min-w-[200px] flex-1 rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg) disabled:opacity-50"
+              className="min-w-[200px] flex-1"
             />
-            <input
+            <Input
               type="text"
               value={chatId}
               onChange={(e) => setChatId(e.target.value)}
               placeholder={t("settings.telegram.chatIdPlaceholder")}
               disabled={!kvOk}
-              className="min-w-[140px] flex-1 rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg) disabled:opacity-50"
+              className="min-w-[140px] flex-1"
             />
-            <button
-              type="button"
-              disabled={!kvOk || saving}
-              onClick={saveTelegram}
-              className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
-            >
+            <Button disabled={!kvOk || saving} onClick={saveTelegram}>
               {saving ? t("settings.telegram.saving") : t("settings.telegram.save")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
               disabled={testing}
               onClick={sendTest}
               title={t("settings.telegram.testTitle")}
-              className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
             >
               {testing ? t("settings.telegram.testing") : t("settings.telegram.test")}
-            </button>
+            </Button>
           </div>
           {saveMsg ? <div className="mb-2 text-xs text-(--muted)">{saveMsg}</div> : null}
 
@@ -604,11 +579,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 </span>
               </div>
               <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
                   disabled={!kvOk || pauseToggling}
                   onClick={togglePause}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
                 >
                   {!pauseToggling ? (
                     digestPaused ? (
@@ -622,36 +596,30 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     : digestPaused
                       ? t("settings.telegram.resume")
                       : t("settings.telegram.pause")}
-                </button>
+                </Button>
                 {status.telegram.kvConfig ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant={deleteBotConfirming ? "destructive" : "outline"}
                     disabled={!kvOk || deletingBot}
                     onClick={handleDeleteBot}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg) disabled:opacity-50"
                   >
                     <Trash2 size={14} className="inline shrink-0" />
                     {deleteBotConfirming
                       ? t("settings.telegram.deleteBotConfirm")
                       : t("settings.telegram.deleteBot")}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               {botMsg ? <div className="mt-2 text-xs text-(--muted)">{botMsg}</div> : null}
             </div>
           ) : null}
 
-          <div className="rounded-[9px] border border-(--border)">
-            <button
-              type="button"
-              onClick={() => setHowToOpen((v) => !v)}
-              className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[13px] font-semibold"
-            >
-              {t("settings.telegram.howToTitle")}
-              <span>{howToOpen ? "▲" : "▼"}</span>
-            </button>
-            {howToOpen ? (
-              <div className="border-t border-(--border) px-3 py-2.5 text-[12.5px] leading-relaxed text-(--muted)">
+          <Accordion type="single" collapsible className="rounded-[9px] border border-(--border) px-3">
+            <AccordionItem value="howto" className="border-b-0">
+              <AccordionTrigger className="hover:no-underline">
+                {t("settings.telegram.howToTitle")}
+              </AccordionTrigger>
+              <AccordionContent className="text-[12.5px] leading-relaxed text-(--muted)">
                 <ol className="mb-2 list-decimal space-y-1.5 pl-4">
                   <li>{t("settings.telegram.howTo.step1")}</li>
                   <li>{t("settings.telegram.howTo.step2")}</li>
@@ -661,38 +629,32 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   {webhookCurl}
                 </pre>
                 <div>{t("settings.telegram.howTo.note")}</div>
-              </div>
-            ) : null}
-          </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
 
           <div className="mt-3">
-            <label className="mb-1.5 block text-[13px] font-semibold">
-              {t("settings.digest.keywordsLabel")}
-            </label>
-            <input
+            <Label className="mb-1.5">{t("settings.digest.keywordsLabel")}</Label>
+            <Input
               type="text"
               value={digestKeywords}
               onChange={(e) => setDigestKeywords(e.target.value.slice(0, MAX_DIGEST_LEN))}
               placeholder={DEFAULT_CRON_KEYWORDS_PLACEHOLDER}
               disabled={!kvOk}
-              className="mb-2 w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg) disabled:opacity-50"
+              className="mb-2"
             />
-            <label className="mb-1.5 block text-[13px] font-semibold">
-              {t("settings.digest.regionsLabel")}
-            </label>
-            <input
+            <Label className="mb-1.5">{t("settings.digest.regionsLabel")}</Label>
+            <Input
               type="text"
               value={digestRegions}
               onChange={(e) => setDigestRegions(e.target.value.slice(0, MAX_DIGEST_LEN))}
               placeholder={DEFAULT_CRON_REGIONS_PLACEHOLDER}
               disabled={!kvOk}
-              className="mb-1.5 w-full rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg) disabled:opacity-50"
+              className="mb-1.5"
             />
             <div className="mb-2 text-xs text-(--muted)">{t("settings.digest.hint")}</div>
-            <label className="mb-1.5 block text-[13px] font-semibold">
-              {t("settings.digest.companiesLabel")}
-            </label>
-            <textarea
+            <Label className="mb-1.5">{t("settings.digest.companiesLabel")}</Label>
+            <Textarea
               value={digestCompanies}
               onChange={(e) =>
                 setDigestCompanies(e.target.value.slice(0, MAX_DIGEST_COMPANIES_LEN))
@@ -700,20 +662,15 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               placeholder={t("settings.digest.companiesPlaceholder")}
               disabled={!kvOk}
               rows={3}
-              className="mb-1.5 w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg) disabled:opacity-50"
+              className="mb-1.5 resize-y"
             />
             <div className="mb-2 text-xs text-(--muted)">
               {t("settings.digest.companiesHint")}
             </div>
             <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                disabled={!kvOk || digestSaving}
-                onClick={saveDigestFilters}
-                className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
-              >
+              <Button disabled={!kvOk || digestSaving} onClick={saveDigestFilters}>
                 {digestSaving ? t("settings.telegram.saving") : t("settings.telegram.save")}
-              </button>
+              </Button>
               {digestSaveMsg ? (
                 <span className="text-xs text-(--muted)">{digestSaveMsg}</span>
               ) : null}
@@ -732,12 +689,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               ok={Boolean(status?.profileSaved) || profileSavedLocally}
             />
           </div>
-          <textarea
+          <Textarea
             value={profile}
             onChange={(e) => setProfile(e.target.value.slice(0, MAX_PROFILE_LEN))}
             placeholder={t("settings.profile.placeholder")}
             rows={6}
-            className="mb-1.5 w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5 text-sm text-(--fg)"
+            className="mb-1.5 resize-y"
           />
           <div className="mb-2 flex items-center justify-between text-xs text-(--muted)">
             <span>{t("settings.profile.hint")}</span>
@@ -746,14 +703,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </span>
           </div>
           <div className="mb-2 flex items-center gap-2.5">
-            <button
-              type="button"
-              disabled={profileSaving}
-              onClick={handleSaveProfile}
-              className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
-            >
+            <Button disabled={profileSaving} onClick={handleSaveProfile}>
               {profileSaving ? t("settings.telegram.saving") : t("settings.telegram.save")}
-            </button>
+            </Button>
             {profileSaveMsg ? (
               <span className="text-xs text-(--muted)">{profileSaveMsg}</span>
             ) : null}
@@ -806,40 +758,33 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               <code className="rounded-[7px] border border-(--border) bg-(--bg) px-2 py-0.5 text-[12px] break-all">
                 {TIP_USDT_TRC20}
               </code>
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="icon"
                 title={t("settings.help.tipCopy")}
                 onClick={() => {
                   navigator.clipboard.writeText(TIP_USDT_TRC20);
                   setTipCopied(true);
                   setTimeout(() => setTipCopied(false), 1200);
                 }}
-                className="inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--card) px-2 py-0.5 text-[12px]"
+                className="size-7"
               >
                 {tipCopied ? (
                   <Check size={13} className="inline shrink-0" />
                 ) : (
                   <Copy size={13} className="inline shrink-0" />
                 )}
-              </button>
+              </Button>
             </div>
           ) : null}
 
           <div className="mb-3 flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleExport}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
-            >
+            <Button variant="outline" onClick={handleExport}>
               <Download size={14} className="inline shrink-0" /> {t("settings.help.export")}
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
-            >
+            </Button>
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
               <Upload size={14} className="inline shrink-0" /> {t("settings.help.import")}
-            </button>
+            </Button>
             <input
               ref={fileInputRef}
               type="file"
@@ -855,7 +800,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </div>
         </section>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

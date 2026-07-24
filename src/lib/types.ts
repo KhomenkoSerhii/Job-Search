@@ -2,7 +2,7 @@ export type AtsSource =
   | "ashby" | "lever" | "greenhouse" | "smartrecruiters" | "workable"
   | "bamboohr" | "workday";
 export type BoardSource =
-  | "remotive" | "remoteok" | "arbeitnow" | "jobicy" | "hnhiring" | "dou";
+  | "remotive" | "remoteok" | "arbeitnow" | "jobicy" | "hnhiring" | "dou" | "djinni";
 export type Source = AtsSource | BoardSource;
 
 export interface Job {

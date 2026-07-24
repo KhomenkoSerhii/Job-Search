@@ -38,16 +38,54 @@ export function toIso(d: Date | string | number | null | undefined): string | nu
   return Number.isNaN(t) ? null : date.toISOString();
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Транзієнтні збої: 429/5xx та мережеві помилки (undici «fetch failed»,
+// таймаут). При завантаженні 20+ джерел одночасно окремі хости (напр.
+// api.lever.co) періодично рвуть зʼєднання — один ретрай прибирає більшість
+// хибних помилок. 4xx (крім 429) не ретраїмо — це реальна відсутність.
+const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+
+async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
+  const attempts = 2;
+  let lastErr: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const r = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: { "User-Agent": USER_AGENT, ...(init?.headers || {}) },
+      });
+      if (RETRY_STATUS.has(r.status) && i < attempts - 1) {
+        await sleep(400 * (i + 1));
+        continue;
+      }
+      return r;
+    } catch (e) {
+      lastErr = e;
+      if (i < attempts - 1) {
+        await sleep(400 * (i + 1));
+        continue;
+      }
+    }
+  }
+  throw lastErr;
+}
+
 export async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
-  const r = await fetch(url, {
+  const r = await fetchRetry(url, {
     ...init,
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: {
-      "User-Agent": USER_AGENT,
-      Accept: "application/json",
-      ...(init?.headers || {}),
-    },
+    headers: { Accept: "application/json", ...(init?.headers || {}) },
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
+}
+
+// Для RSS/текстових фідів (DOU, Djinni) — той самий ретрай, що й fetchJson.
+export async function fetchText(url: string, init?: RequestInit): Promise<string> {
+  const r = await fetchRetry(url, {
+    ...init,
+    headers: { Accept: "application/rss+xml, text/xml, */*", ...(init?.headers || {}) },
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.text();
 }

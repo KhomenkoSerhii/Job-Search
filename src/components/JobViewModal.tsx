@@ -1,11 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Building2, Check, Copy, FileText, X } from "lucide-react";
+import { useState } from "react";
+import { Building2, Check, Copy, FileText } from "lucide-react";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { getUserId } from "@/hooks/useUserId";
 import type { AiScore, Job, JobStatus } from "@/lib/types";
 import { buildStatusOptions, CompanyReviewLinks } from "@/components/JobsTable";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const KEY_PROFILE = "jobSearchBuilder.profile";
 
@@ -40,14 +52,6 @@ export function JobViewModal({
   const [clError, setClError] = useState("");
   const [clText, setClText] = useState("");
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const generateCoverLetter = async () => {
     setClLoading(true);
@@ -96,44 +100,19 @@ export function JobViewModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-2 sm:px-4"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-[760px] overflow-y-auto rounded-[14px] border border-(--border) bg-(--card) p-5 sm:max-h-[90vh]"
-      >
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-[16px] font-semibold">
-              <a
-                href={job.url}
-                target="_blank"
-                rel="noopener"
-                className="hover:underline"
-              >
-                {job.title}
-              </a>
-            </h2>
-            <div className="mt-1 text-[13px] font-semibold text-(--accent)">
-              {job.company}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("settings.close")}
-            className="inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--bg) px-2.5 py-1 text-sm text-(--fg)"
-          >
-            <X size={14} className="inline shrink-0" />
-          </button>
-        </div>
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-[760px]">
+        <DialogHeader className="mb-4 pr-8">
+          <DialogTitle>
+            <a href={job.url} target="_blank" rel="noopener" className="hover:underline">
+              {job.title}
+            </a>
+          </DialogTitle>
+          <div className="text-[13px] font-semibold text-(--accent)">{job.company}</div>
+        </DialogHeader>
 
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-(--muted)">
-          <span className="rounded-full bg-(--chip) px-2 py-0.5 font-bold">
-            {job.source}
-          </span>
+          <Badge variant="muted">{job.source}</Badge>
           {job.locations.length ? (
             <span title={job.locations.join(" · ")}>{job.locations.join(" · ")}</span>
           ) : null}
@@ -144,14 +123,9 @@ export function JobViewModal({
         {aiScore ? (
           <div className="mb-3 rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5">
             <div className="mb-1 flex items-center gap-2">
-              <span
-                className={
-                  "rounded-full bg-(--chip) px-1.5 py-0.5 text-[11px] font-bold " +
-                  scoreColor(aiScore.score)
-                }
-              >
+              <Badge variant="secondary" className={scoreColor(aiScore.score)}>
                 {aiScore.score}/10
-              </span>
+              </Badge>
               <span className="text-[13px] font-semibold">{t("jobView.aiVerdict")}</span>
             </div>
             <div className="text-[13px] text-(--fg)">{aiScore.verdict}</div>
@@ -182,26 +156,28 @@ export function JobViewModal({
         </div>
 
         <div className="mb-3">
-          <label className="mb-1.5 block text-[13px] font-semibold">
-            {t("table.colStatus")}
-          </label>
-          <select
-            value={status}
-            onChange={(e) =>
-              onStatusChange(job.url, e.target.value as JobStatus | "", {
+          <Label className="mb-1.5">{t("table.colStatus")}</Label>
+          <Select
+            value={status || "none"}
+            onValueChange={(v) =>
+              onStatusChange(job.url, v === "none" ? "" : (v as JobStatus), {
                 title: job.title,
                 company: job.company,
                 url: job.url,
               })
             }
-            className="rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg)"
           >
-            {STATUS_OPTIONS.map((o) => (
-              <option key={o.value || "none"} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((o) => (
+                <SelectItem key={o.value || "none"} value={o.value || "none"}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="rounded-[9px] border border-(--border) bg-(--bg) px-3 py-3">
@@ -211,60 +187,50 @@ export function JobViewModal({
             </span>
             <div className="inline-flex overflow-hidden rounded-[9px] border border-(--border)">
               {(["uk", "en"] as Lang[]).map((l) => (
-                <button
+                <Button
                   key={l}
-                  type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setClLang(l)}
                   className={
-                    "cursor-pointer px-2.5 py-1 text-[12px] font-semibold " +
-                    (clLang === l
-                      ? "bg-(--accent) text-(--accent-fg)"
-                      : "bg-(--card) text-(--fg)")
+                    "h-7 rounded-none px-2.5 text-[12px] " +
+                    (clLang === l ? "bg-(--accent) text-(--accent-fg) hover:bg-(--accent)/90 hover:text-(--accent-fg)" : "")
                   }
                 >
                   {l === "uk" ? t("lang.ua") : t("lang.en")}
-                </button>
+                </Button>
               ))}
             </div>
-            <button
-              type="button"
-              disabled={clLoading}
-              onClick={generateCoverLetter}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-1.5 text-[13px] font-semibold text-(--accent-fg) disabled:opacity-50"
-            >
+            <Button size="sm" disabled={clLoading} onClick={generateCoverLetter}>
               {!clLoading ? <FileText size={14} className="inline shrink-0" /> : null}{" "}
               {clLoading
                 ? t("jobView.coverLetter.loading")
                 : t("jobView.coverLetter.button")}
-            </button>
+            </Button>
           </div>
           {clError ? (
             <div className="mb-2 text-xs text-(--bad, #e05555)">{clError}</div>
           ) : null}
           {clText ? (
             <div>
-              <textarea
+              <Textarea
                 value={clText}
                 onChange={(e) => setClText(e.target.value)}
                 rows={10}
-                className="mb-2 w-full resize-y rounded-[9px] border border-(--border) bg-(--card) px-3 py-2.5 text-sm text-(--fg)"
+                className="mb-2 resize-y bg-card"
               />
-              <button
-                type="button"
-                onClick={copyLetter}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-1.5 text-[13px] font-semibold text-(--fg)"
-              >
+              <Button variant="outline" size="sm" onClick={copyLetter}>
                 {copied ? (
                   <Check size={14} className="inline shrink-0" />
                 ) : (
                   <Copy size={14} className="inline shrink-0" />
                 )}{" "}
                 {copied ? t("jobView.coverLetter.copied") : t("jobView.coverLetter.copy")}
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

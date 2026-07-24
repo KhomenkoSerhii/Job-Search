@@ -6,6 +6,51 @@ import { useI18n } from "@/hooks/useI18n";
 import type { AiScore, FilterState, Job, JobStatus, StatusMap } from "@/lib/types";
 import { scoreJob } from "@/lib/filter";
 import { JobViewModal } from "@/components/JobViewModal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+type TFn = (key: string, vars?: Record<string, string | number>) => string;
+
+// Спільний статус-селект (desktop + mobile). Radix не приймає порожній value,
+// тому "" (без статусу) мапиться на "none".
+function StatusSelect({
+  value,
+  onChange,
+  t,
+}: {
+  value: JobStatus | "";
+  onChange: (status: JobStatus | "") => void;
+  t: TFn;
+}) {
+  return (
+    <Select
+      value={value || "none"}
+      onValueChange={(v) => onChange(v === "none" ? "" : (v as JobStatus))}
+    >
+      <SelectTrigger size="sm" className="text-xs">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {buildStatusOptions(t).map((o) => (
+          <SelectItem key={o.value || "none"} value={o.value || "none"}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 const BOARD_SOURCES = new Set([
   "remotive",
@@ -192,7 +237,6 @@ export function JobsTable({
   const [noteDraft, setNoteDraft] = useState("");
   const [dateDraft, setDateDraft] = useState("");
 
-  const STATUS_OPTIONS = buildStatusOptions(t);
   const [viewingUrl, setViewingUrl] = useState<string | null>(null);
 
   const sorted = useMemo(
@@ -234,39 +278,40 @@ export function JobsTable({
     <div className="mt-3.5">
       <div className="mb-2 flex items-center gap-2 text-xs text-(--muted)">
         <span>{t("table.sortLabel")}</span>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => onSortChange("date")}
           className={
-            "cursor-pointer rounded-full px-2 py-0.5 " +
+            "h-6 rounded-full px-2 text-xs font-normal " +
             (sort.col === "date" ? "bg-(--chip) text-(--accent)" : "")
           }
         >
           {t("table.sortDate")}{arrow("date")}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => onSortChange("relevance")}
           className={
-            "cursor-pointer rounded-full px-2 py-0.5 " +
+            "h-6 rounded-full px-2 text-xs font-normal " +
             (sort.col === "relevance" ? "bg-(--chip) text-(--accent)" : "")
           }
         >
           {t("table.sortRelevance")}{arrow("relevance")}
-        </button>
+        </Button>
       </div>
       <div className="hidden overflow-x-auto rounded-[10px] border border-(--border) md:block">
       <table className="w-full min-w-[900px] border-collapse bg-(--bg) text-[13px]">
         <thead>
           <tr>
             <th className="sticky top-0 w-9 bg-(--card) px-3 py-2.5 text-left">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={allVisibleSelected}
-                onChange={(e) => onToggleSelectMany(visibleUrls, e.target.checked)}
+                onCheckedChange={(c) => onToggleSelectMany(visibleUrls, c === true)}
                 title={t("table.selectAll")}
                 aria-label={t("table.selectAll")}
-                className="cursor-pointer align-middle"
+                className="align-middle"
               />
             </th>
             <th
@@ -326,12 +371,11 @@ export function JobsTable({
                   }
                 >
                   <td className="px-3 py-2.5 align-top">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={selectedUrls.has(j.url)}
-                      onChange={() => onToggleSelect(j.url)}
+                      onCheckedChange={() => onToggleSelect(j.url)}
                       aria-label={t("table.selectRow", { title: j.title })}
-                      className="cursor-pointer align-middle"
+                      className="align-middle"
                     />
                   </td>
                   <td
@@ -353,15 +397,9 @@ export function JobsTable({
                       {j.title}
                     </a>{" "}
                     {ai ? (
-                      <span
-                        title={ai.verdict}
-                        className={
-                          "rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold " +
-                          scoreColor(ai.score)
-                        }
-                      >
+                      <Badge variant="secondary" title={ai.verdict} className={scoreColor(ai.score)}>
                         {ai.score}/10
-                      </span>
+                      </Badge>
                     ) : null}{" "}
                     {ai?.companyNote ? (
                       <span title={ai.companyNote} className="inline-flex items-center text-[11px]">
@@ -382,24 +420,22 @@ export function JobsTable({
                       </span>
                     ) : null}{" "}
                     {isNew ? (
-                      <span className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-[#d97706]">
+                      <Badge variant="secondary" className="text-[#d97706]">
                         {t("table.newTag")}
-                      </span>
+                      </Badge>
                     ) : null}{" "}
                     {j.remote ? (
-                      <span className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--ok)">
+                      <Badge variant="secondary" className="text-(--ok)">
                         {t("table.remoteTag")}
-                      </span>
+                      </Badge>
                     ) : null}{" "}
                     {j.dupCount && j.dupCount > 1 ? (
-                      <span className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted)">
-                        ×{j.dupCount}
-                      </span>
+                      <Badge variant="muted">×{j.dupCount}</Badge>
                     ) : null}{" "}
                     {BOARD_SOURCES.has(j.source) ? (
-                      <span className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--ok)">
+                      <Badge variant="secondary" className="text-(--ok)">
                         {j.source}
-                      </span>
+                      </Badge>
                     ) : null}
                   </td>
                   <td
@@ -420,34 +456,26 @@ export function JobsTable({
                   </td>
                   <td className="px-3 py-2.5 align-top">
                     <div className="flex items-center gap-1.5">
-                      <select
+                      <StatusSelect
                         value={st}
-                        onChange={(e) =>
-                          onStatusChange(j.url, e.target.value as JobStatus | "", {
+                        t={t}
+                        onChange={(status) =>
+                          onStatusChange(j.url, status, {
                             title: j.title,
                             company: j.company,
                             url: j.url,
                           })
                         }
-                        className="rounded-[7px] border border-(--border) bg-(--card) px-2 py-1 text-xs text-(--fg)"
-                      >
-                        {STATUS_OPTIONS.map((o) => (
-                          <option key={o.value || "none"} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
+                      />
+                      <Button
+                        variant="outline"
+                        size="icon"
                         title={t("table.noteTitle")}
                         onClick={() => openNotes(j.url)}
-                        className={
-                          "inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--card) px-1.5 py-1 text-xs " +
-                          (isExpanded ? "text-(--accent)" : "text-(--fg)")
-                        }
+                        className={"size-8 " + (isExpanded ? "text-(--accent)" : "")}
                       >
-                        <Pencil size={13} className="inline shrink-0" />
-                      </button>
+                        <Pencil />
+                      </Button>
                     </div>
                   </td>
                   <td className="px-3 py-2.5 align-top whitespace-nowrap">
@@ -460,14 +488,15 @@ export function JobsTable({
                       >
                         {t("table.open")}
                       </a>
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="icon"
                         title={t("table.viewTitle")}
                         onClick={() => setViewingUrl(j.url)}
-                        className="inline-flex cursor-pointer items-center rounded-[7px] border border-(--border) bg-(--card) px-1.5 py-1 text-xs text-(--fg)"
+                        className="size-8"
                       >
-                        <Eye size={13} className="inline shrink-0" />
-                      </button>
+                        <Eye />
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -476,40 +505,30 @@ export function JobsTable({
                     <td colSpan={9} className="bg-(--card) px-3 py-3">
                       <div className="flex flex-wrap items-end gap-2.5">
                         <div className="min-w-[240px] flex-1">
-                          <label className="mb-1 block text-[11px] font-semibold text-(--muted)">
+                          <Label className="mb-1 text-[11px] text-(--muted)">
                             {t("table.noteLabel")}
-                          </label>
-                          <textarea
+                          </Label>
+                          <Textarea
                             value={noteDraft}
                             onChange={(e) => setNoteDraft(e.target.value)}
-                            className="min-h-[60px] w-full resize-y rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg)"
+                            className="min-h-[60px] resize-y"
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-(--muted)">
+                          <Label className="mb-1 text-[11px] text-(--muted)">
                             {t("table.remindLabel")}
-                          </label>
-                          <input
+                          </Label>
+                          <Input
                             type="date"
                             value={dateDraft}
                             onChange={(e) => setDateDraft(e.target.value)}
-                            className="rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg)"
+                            className="w-auto"
                           />
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => saveNotes(j.url, j)}
-                          className="cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg)"
-                        >
-                          {t("table.save")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setExpandedUrl(null)}
-                          className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
-                        >
+                        <Button onClick={() => saveNotes(j.url, j)}>{t("table.save")}</Button>
+                        <Button variant="outline" onClick={() => setExpandedUrl(null)}>
                           {t("table.cancel")}
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -543,12 +562,11 @@ export function JobsTable({
             >
               <div className="mb-1 flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={selectedUrls.has(j.url)}
-                    onChange={() => onToggleSelect(j.url)}
+                    onCheckedChange={() => onToggleSelect(j.url)}
                     aria-label={t("table.selectRow", { title: j.title })}
-                    className="mt-1 shrink-0 cursor-pointer"
+                    className="mt-1 shrink-0"
                   />
                   <a
                     href={j.url}
@@ -565,15 +583,9 @@ export function JobsTable({
               </div>
               <div className="mb-1.5 flex flex-wrap items-center gap-1">
                 {ai ? (
-                  <span
-                    title={ai.verdict}
-                    className={
-                      "rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold " +
-                      scoreColor(ai.score)
-                    }
-                  >
+                  <Badge variant="secondary" title={ai.verdict} className={scoreColor(ai.score)}>
                     {ai.score}/10
-                  </span>
+                  </Badge>
                 ) : null}
                 {ai?.companyNote ? (
                   <span title={ai.companyNote} className="inline-flex items-center text-[11px]">
@@ -594,24 +606,22 @@ export function JobsTable({
                   </span>
                 ) : null}
                 {isNew ? (
-                  <span className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-[#d97706]">
+                  <Badge variant="secondary" className="text-[#d97706]">
                     {t("table.newTag")}
-                  </span>
+                  </Badge>
                 ) : null}
                 {j.remote ? (
-                  <span className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--ok)">
+                  <Badge variant="secondary" className="text-(--ok)">
                     {t("table.remoteTag")}
-                  </span>
+                  </Badge>
                 ) : null}
                 {j.dupCount && j.dupCount > 1 ? (
-                  <span className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted)">
-                    ×{j.dupCount}
-                  </span>
+                  <Badge variant="muted">×{j.dupCount}</Badge>
                 ) : null}
                 {BOARD_SOURCES.has(j.source) ? (
-                  <span className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--ok)">
+                  <Badge variant="secondary" className="text-(--ok)">
                     {j.source}
-                  </span>
+                  </Badge>
                 ) : null}
               </div>
               <div className="mb-1 text-xs font-bold text-(--accent)">{j.company}</div>
@@ -625,88 +635,67 @@ export function JobsTable({
                 <CompanyReviewLinks company={j.company} t={t} />
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <StatusSelect
                   value={st}
-                  onChange={(e) =>
-                    onStatusChange(j.url, e.target.value as JobStatus | "", {
+                  t={t}
+                  onChange={(status) =>
+                    onStatusChange(j.url, status, {
                       title: j.title,
                       company: j.company,
                       url: j.url,
                     })
                   }
-                  className="min-h-10 rounded-[7px] border border-(--border) bg-(--card) px-2 py-2 text-xs text-(--fg)"
-                >
-                  {STATUS_OPTIONS.map((o) => (
-                    <option key={o.value || "none"} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
+                />
+                <Button
+                  variant="outline"
+                  size="icon"
                   title={t("table.noteTitle")}
                   onClick={() => openNotes(j.url)}
-                  className={
-                    "inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-2 text-sm " +
-                    (isExpanded ? "text-(--accent)" : "text-(--fg)")
-                  }
+                  className={isExpanded ? "text-(--accent)" : undefined}
                 >
-                  <Pencil size={15} className="inline shrink-0" />
-                </button>
-                <button
-                  type="button"
+                  <Pencil />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
                   title={t("table.viewTitle")}
                   onClick={() => setViewingUrl(j.url)}
-                  className="inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-2 text-sm text-(--fg)"
                 >
-                  <Eye size={15} className="inline shrink-0" />
-                </button>
-                <a
-                  href={j.url}
-                  target="_blank"
-                  rel="noopener"
-                  className="min-h-10 flex items-center rounded-[7px] border border-(--border) bg-(--card) px-2.5 py-2 text-xs font-semibold text-(--accent)"
-                >
-                  {t("table.open")}
-                </a>
+                  <Eye />
+                </Button>
+                <Button variant="outline" asChild className="text-(--accent)">
+                  <a href={j.url} target="_blank" rel="noopener">
+                    {t("table.open")}
+                  </a>
+                </Button>
               </div>
               {isExpanded ? (
                 <div className="mt-2.5 flex flex-wrap items-end gap-2.5 border-t border-(--border) pt-2.5">
                   <div className="min-w-[200px] flex-1">
-                    <label className="mb-1 block text-[11px] font-semibold text-(--muted)">
+                    <Label className="mb-1 text-[11px] text-(--muted)">
                       {t("table.noteLabel")}
-                    </label>
-                    <textarea
+                    </Label>
+                    <Textarea
                       value={noteDraft}
                       onChange={(e) => setNoteDraft(e.target.value)}
-                      className="min-h-[60px] w-full resize-y rounded-[9px] border border-(--border) bg-(--card) px-3 py-2 text-sm text-(--fg)"
+                      className="min-h-[60px] resize-y bg-card"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-(--muted)">
+                    <Label className="mb-1 text-[11px] text-(--muted)">
                       {t("table.remindLabel")}
-                    </label>
-                    <input
+                    </Label>
+                    <Input
                       type="date"
                       value={dateDraft}
                       onChange={(e) => setDateDraft(e.target.value)}
-                      className="rounded-[9px] border border-(--border) bg-(--card) px-3 py-2 text-sm text-(--fg)"
+                      className="w-auto bg-card"
                     />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => saveNotes(j.url, j)}
-                    className="min-h-10 cursor-pointer rounded-[9px] border border-(--accent) bg-(--accent) px-3.5 py-2 text-[13px] font-semibold text-(--accent-fg)"
-                  >
-                    {t("table.save")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setExpandedUrl(null)}
-                    className="min-h-10 cursor-pointer rounded-[9px] border border-(--border) bg-(--bg) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
-                  >
+                  <Button onClick={() => saveNotes(j.url, j)}>{t("table.save")}</Button>
+                  <Button variant="outline" onClick={() => setExpandedUrl(null)}>
                     {t("table.cancel")}
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -716,13 +705,9 @@ export function JobsTable({
 
       {hiddenCount > 0 ? (
         <div className="mt-3 flex justify-center">
-          <button
-            type="button"
-            onClick={onShowMore}
-            className="cursor-pointer rounded-[9px] border border-(--border) bg-(--card) px-3.5 py-2 text-[13px] font-semibold text-(--fg)"
-          >
+          <Button variant="outline" onClick={onShowMore}>
             {t("table.showMore", { n: hiddenCount })}
-          </button>
+          </Button>
         </div>
       ) : null}
 
