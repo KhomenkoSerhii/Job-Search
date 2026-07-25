@@ -41,15 +41,28 @@ list testable without mounting React.
 help button and owns everything tour-related, so `page.tsx` needs no ref plumbing
 or callback props. Responsibilities:
 
-- renders a `HelpCircle` icon `Button` matching the existing header icon buttons
-  (`variant="outline" size="icon"` + `rounded-full`), labelled `t("tour.start")`
+- renders a `CircleQuestionMark` icon `Button` matching the existing header icon
+  buttons (`variant="outline" size="icon"` + `rounded-full`), labelled
+  `t("tour.start")`
 - creates the driver.js instance lazily on first start and destroys it on unmount
 - auto-starts on first visit when `jobSearchBuilder.tour.v1.completed` is unset,
   marking it completed on finish *or* dismiss so it never re-runs
 - clicking the help button always replays the tour, ignoring the flag
-- imports `driver.js/dist/driver.css`
+- draws the step rail and fixes driver.js's focus target (see Presentation)
 
 The component takes no props.
+
+Two ordering hazards it has to work around, both verified in a real browser:
+
+- **Language.** `I18nProvider` resolves the real language in its own effect, and
+  child effects run *before* parent effects in React. Auto-starting synchronously
+  would show an English-locale user the entire tour in Ukrainian. Auto-start is
+  therefore deferred by a macrotask, and the translator is read through a ref so
+  `start` stays referentially stable and the effect fires exactly once.
+- **Focus.** driver.js focuses the first focusable child of the popover right
+  after `onPopoverRender` returns, which is the close button - putting a focus
+  ring on "×" on every step and making Enter dismiss the tour. Focus is moved to
+  the primary action one frame later, so Enter advances instead.
 
 ### Anchoring strategy
 
@@ -97,20 +110,52 @@ All copy comes from `t("tour.*")` keys in both `uk.ts` and `en.ts`.
 - **`src/lib/i18n/uk.ts`, `src/lib/i18n/en.ts`** - add `tour.*` keys (title and
   description per step, plus `tour.next`, `tour.prev`, `tour.done`, `tour.start`
   for the help button's label and tooltip); remove the five `onboarding.*` keys.
-- **`src/app/globals.css`** - override driver.js popover styling to match the
-  theme: `--card` background, `--fg` text, `--border` border, the project's 14px
-  radius, and an accent-coloured next button.
+- **`src/app/globals.css`** - import `driver.js/dist/driver.css` and override its
+  popover styling to match the theme. See Presentation below.
 
 ## Deleted files
 
 - **`src/components/OnboardingBanner.tsx`** - fully replaced. Its `useKeyPresent`
-  helper is local to it and used nowhere else, so it goes too. The `subscribeKey`
-  export it consumed stays (owned by `useLocalStorage`, used elsewhere).
+  helper is local to it and used nowhere else, so it goes too. `subscribeKey` in
+  `useLocalStorage.ts` turned out to have had exactly one consumer - this banner -
+  so that export is removed as well and its stale comment corrected. `notifyKey`
+  stays; `SettingsModal` uses it.
 
 Note: the old banner's completion tracking (profile saved / Telegram connected /
 jobs cached) and its `/api/settings` fetch are intentionally *not* carried over.
 The tour teaches the interface; it does not track setup progress. This is a
 deliberate scope reduction agreed with the user, not an oversight.
+
+## Presentation
+
+driver.css ships hardcoded light colours in a cramped 15px box, so the popover is
+rebuilt on the app's own tokens: `--card` surface, `--fg` title, `--muted` body,
+`--border` hairlines, `--accent` on the primary action. No new typeface and no new
+palette - the tour is a utility surface and should read as native to the product,
+not as a guest widget. Both themes verified with rendered screenshots.
+
+**Where driver.css is imported matters.** A component-level `import` lands in a
+later CSS chunk than `globals.css`, so driver.css won overrides for every property
+it also declares - silently reverting max-width, padding, radius and the popover
+background (which would have shown as a white card in dark mode). The import
+therefore lives in `globals.css`, above the overrides, making cascade order
+explicit. Confirmed by reading computed styles in the browser, not by eye.
+
+**Signature element: the step rail.** The default "1 of 8" progress text is
+replaced by a rail of dots in which the current step stretches into an accent
+pill. The tour is a genuine sequence, so position carries information worth
+showing rather than counting. Built in `onPopoverRender`; the original text is
+retained as a visually hidden label so screen readers still announce the number.
+
+Behaviour details chosen for forgiveness: an overlay click advances rather than
+closes, since closing also persists completion and a stray click would otherwise
+retire the tour permanently. Highlighted elements stay interactive, so clicking a
+tab during the tour does what the user expects.
+
+Quality floor: focus rings on the popover controls, `prefers-reduced-motion`
+honoured for the fade and the rail transition, and `max-width` clamped to
+`calc(100vw - 32px)` so the card keeps a gutter at 375px instead of touching both
+edges.
 
 ## Persistence
 
@@ -135,13 +180,26 @@ decide auto-start. Manual replay via the help button ignores the flag.
 
 ## Testing
 
-Vitest is already configured. Tests cover:
+`src/lib/__tests__/tour-steps.test.ts` (10 tests) covers the logic:
 
-- `buildSteps` returns the expected step count and element selectors for a given
-  translator, and filters steps whose anchors are absent from the DOM
-- `ProductTour` auto-starts when the flag is unset, and does not when it is set
-- clicking the help button starts the tour even when the flag is set
+- `buildSteps` returns 8 steps with the expected selectors, keeps the welcome step
+  anchorless, gives every anchored step a placement, and drops steps whose anchor
+  is absent from the DOM
+- every key the steps actually request exists in both dictionaries - collected by
+  passing a recording translator, so the check cannot drift from the step list
+- `tour.progress` keeps its `{{current}}`/`{{total}}` placeholders, which
+  driver.js substitutes and the app's single-brace `interpolate` must not touch
+- the replaced `onboarding.*` keys are gone from both dictionaries
 
-Manual check: run the app, confirm each anchor highlights correctly in both light
-and dark theme, and that the tour is readable at mobile width where the tab bar
-scrolls horizontally.
+This needed one devDependency, `jsdom`, used via a per-file
+`@vitest-environment` docblock. The suite-wide config stays on `node`.
+
+**No component test for `ProductTour`.** The project has no component-test
+infrastructure at all, and adding one would mean Testing Library plus project-wide
+vitest changes (jsdom environment, `.tsx` in `include`, a cleanup setup file) -
+a shared-infrastructure decision beyond this feature. Its behaviour was instead
+verified end to end in a real browser with Playwright: auto-start on first visit,
+all 8 steps reachable to the Done button, the flag persisted as
+`{"completed":true}`, auto-start correctly suppressed after completion, replay via
+the help button, Enter advancing, and Escape closing. Both themes and a 375px
+viewport were checked from rendered screenshots and computed styles.

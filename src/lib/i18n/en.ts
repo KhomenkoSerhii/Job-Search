@@ -15,12 +15,35 @@ const en: Record<string, string> = {
   "tabs.board": "Board",
   "tabs.resources": "Resources",
 
-  // ---- OnboardingBanner ----
-  "onboarding.title": "First steps",
-  "onboarding.dismiss": "Dismiss",
-  "onboarding.step.profile": "Fill in your candidate profile",
-  "onboarding.step.telegram": "Connect the Telegram bot",
-  "onboarding.step.jobs": "Load jobs",
+  // ---- ProductTour (driver.js) ----
+  "tour.start": "Show the tour",
+  "tour.next": "Next",
+  "tour.prev": "Back",
+  "tour.done": "Done",
+  "tour.progress": "{{current}} of {{total}}",
+
+  "tour.welcome.title": "Welcome to Job Search Builder",
+  "tour.welcome.body":
+    "A job hunting toolkit: it builds Google searches, pulls jobs through APIs, scores how well they match you using AI, and tracks your applications on a board. Eight quick steps.",
+  "tour.lang.title": "Interface language",
+  "tour.lang.body": "Switch between Ukrainian and English at any time. Your choice is saved in the browser.",
+  "tour.google.title": "Google search",
+  "tour.google.body":
+    "Builds boolean queries from keywords, minus words and a date filter, then opens them across the platforms you pick. The fastest way to start with no setup at all.",
+  "tour.jobs.title": "Jobs and AI scoring",
+  "tour.jobs.body":
+    "Pulls jobs straight from APIs, filters them, and scores each one against your profile with AI - including a short explanation of why it scored that way.",
+  "tour.board.title": "Application board",
+  "tour.board.body":
+    "A kanban for your applications: drag cards between columns so you never lose track of who you replied to and what stage you are at.",
+  "tour.resources.title": "Resources",
+  "tour.resources.body": "A curated list of job boards and useful links, including Ukrainian ones.",
+  "tour.settings.title": "Settings",
+  "tour.settings.body":
+    "The important stuff lives here: your candidate profile (the AI scoring reads it), the Telegram bot connection for new jobs, plus theme and accent colour.",
+  "tour.feedback.title": "Something broken?",
+  "tour.feedback.body":
+    "File an issue here. You can replay this tour any time with the question mark button. Good luck with the search!",
 
   // ---- GoogleTab ----
   "google.paramsTitle": "Search parameters",

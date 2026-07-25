@@ -12,7 +12,7 @@ import { JobsTab } from "@/components/JobsTab";
 import { BoardTab } from "@/components/BoardTab";
 import { ResourcesTab } from "@/components/ResourcesTab";
 import { SettingsModal } from "@/components/SettingsModal";
-import { OnboardingBanner } from "@/components/OnboardingBanner";
+import { ProductTour } from "@/components/ProductTour";
 
 const KEY_ACTIVE_TAB = "jobSearchBuilder.activeTab.v1";
 
@@ -80,7 +80,10 @@ export default function Home() {
             <Search size={20} className="inline shrink-0" /> {t("app.title")}
           </h1>
           <div className="flex items-center gap-2">
-            <div className="inline-flex overflow-hidden rounded-full border border-(--border)">
+            <div
+              data-tour="lang"
+              className="inline-flex overflow-hidden rounded-full border border-(--border)"
+            >
               {(["uk", "en"] as Lang[]).map((l) => (
                 <Button
                   key={l}
@@ -98,6 +101,7 @@ export default function Home() {
             </div>
             <Button variant="outline" size="icon" asChild className="rounded-full">
               <a
+                data-tour="feedback"
                 href={
                   process.env.NEXT_PUBLIC_FEEDBACK_URL ||
                   "https://github.com/KhomenkoSerhii/Job-Search/issues"
@@ -111,6 +115,7 @@ export default function Home() {
               </a>
             </Button>
             <Button
+              data-tour="settings"
               variant="outline"
               size="icon"
               title={t("nav.settings")}
@@ -120,14 +125,10 @@ export default function Home() {
             >
               <Settings size={15} className="inline shrink-0" />
             </Button>
+            <ProductTour />
           </div>
         </div>
         <div className="mb-5.5 text-[13px] text-(--muted)">{t("app.subtitle")}</div>
-
-        <OnboardingBanner
-          onOpenSettings={() => setSettingsOpen(true)}
-          onSwitchTab={setActiveTab}
-        />
 
         <Tabs
           active={activeTab}

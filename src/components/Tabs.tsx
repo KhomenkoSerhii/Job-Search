@@ -24,6 +24,7 @@ export function Tabs({
         {tabs.map((t) => (
           <Button
             key={t.id}
+            data-tour-tab={t.id}
             variant={active === t.id ? "default" : "outline"}
             onClick={() => onChange(t.id)}
             // Active tab uses the navigation teal (--accent-2), separate from

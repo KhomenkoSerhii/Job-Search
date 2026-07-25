@@ -83,8 +83,8 @@ function saveProfile(value: string): void {
   } catch {
     // quota exceeded — не критично
   }
-  // B3: lets OnboardingBanner's "заповни профіль" step flip to done in the
-  // same tab without polling localStorage.
+  // Lets same-tab readers of the profile key re-render without polling
+  // localStorage — the profile is written as a raw string, not via saveJSON.
   notifyKey(KEY_PROFILE);
 }
 
