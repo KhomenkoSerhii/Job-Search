@@ -1,6 +1,5 @@
 // Денний рейт-ліміт для AI-роутів (/api/ai-score, /api/cover-letter).
-// Ідентичність: uid з getUid(request); якщо null (owner/невалідний заголовок) —
-// фолбек на IP (перший запис x-forwarded-for).
+// Ідентичність: IP клієнта — НЕ uid. Див. коментар до identity() нижче.
 //
 // З KV: INCR jss:rl:{bucket}:{identity}:{YYYYMMDD}, EXPIRE 90000 сек (~25г,
 // із запасом на часові пояси) виставляється лише коли INCR повернув 1 (перший
@@ -13,7 +12,6 @@
 // жодного обмеження.
 
 import { kvCmd, kvEnabled } from "@/lib/kv";
-import { getUid } from "@/lib/user";
 
 const DEFAULT_LIMIT = 20;
 const KV_TTL_SEC = 90000;
@@ -38,11 +36,20 @@ function todayKey(): string {
   return `${y}${m}${day}`;
 }
 
+// Ідентичність для ліміту — IP, і ніколи uid. uid генерується в браузері
+// (useUserId → crypto.randomUUID) і повністю контролюється клієнтом: поки ключ
+// будувався на ньому, будь-хто отримував свіжу денну квоту, просто надіславши
+// новий x-user-id, тоді як чесний клієнт без заголовка був прив'язаний до IP.
+// Тобто логіка карала саме сумлінних. x-real-ip / x-forwarded-for виставляє
+// платформа на краю мережі (Vercel), тож підмінити їх викликом не можна.
+//
+// Компроміс: користувачі за одним NAT ділять квоту. Для ліміту 20/день це
+// прийнятно й безпечніше, ніж давати обхід.
 function identity(request: Request): string {
-  const uid = getUid(request);
-  if (uid) return uid;
+  const realIp = request.headers.get("x-real-ip");
+  if (realIp?.trim()) return realIp.trim();
   const fwd = request.headers.get("x-forwarded-for");
-  const ip = fwd ? fwd.split(",")[0].trim() : "unknown";
+  const ip = fwd ? fwd.split(",")[0].trim() : "";
   return ip || "unknown";
 }
 

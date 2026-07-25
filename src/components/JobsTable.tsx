@@ -3,6 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { AlarmClock, Building2, Eye, Pencil, Search, StickyNote } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
+import { useNow } from "@/hooks/useNow";
 import type { AiScore, FilterState, Job, JobStatus, StatusMap } from "@/lib/types";
 import { scoreJob } from "@/lib/filter";
 import { JobViewModal } from "@/components/JobViewModal";
@@ -66,11 +67,12 @@ export type SortState = { col: SortCol; dir: 1 | -1 };
 
 function fmtAge(
   iso: string | null,
+  now: number,
   t: (key: string, vars?: Record<string, string | number>) => string,
 ): string {
   if (!iso) return t("table.statusNone");
   const d = new Date(iso);
-  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  const days = Math.floor((now - d.getTime()) / 86400000);
   if (days === 0) return t("table.today");
   if (days === 1) return t("table.yesterday");
   return t("table.daysAgo", { n: days });
@@ -233,6 +235,9 @@ export function JobsTable({
   onToggleSelectMany: (urls: string[], checked: boolean) => void;
 }) {
   const { t } = useI18n();
+  // Job ages and overdue follow-ups are relative to "now"; taking it as state
+  // keeps render pure and lets both refresh without a user interaction.
+  const now = useNow();
   const [expandedUrl, setExpandedUrl] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [dateDraft, setDateDraft] = useState("");
@@ -360,7 +365,7 @@ export function JobsTable({
             const { shown, more } = fmtLocs(j.locations);
             const ai = aiScores[j.url];
             const hasNote = !!entry?.note;
-            const followupPast = !!entry?.followupAt && entry.followupAt < Date.now();
+            const followupPast = !!entry?.followupAt && entry.followupAt < now;
             const isExpanded = expandedUrl === j.url;
             return (
               <Fragment key={j.id}>
@@ -382,7 +387,7 @@ export function JobsTable({
                     title={j.published ? j.published.slice(0, 10) : ""}
                     className="px-3 py-2.5 align-top text-xs whitespace-nowrap text-(--muted)"
                   >
-                    {fmtAge(j.published, t)}
+                    {fmtAge(j.published, now, t)}
                   </td>
                   <td className="px-3 py-2.5 align-top text-xs font-bold whitespace-nowrap text-(--accent)">
                     {j.company}
@@ -550,7 +555,7 @@ export function JobsTable({
           const { shown, more } = fmtLocsCompact(j.locations);
           const ai = aiScores[j.url];
           const hasNote = !!entry?.note;
-          const followupPast = !!entry?.followupAt && entry.followupAt < Date.now();
+          const followupPast = !!entry?.followupAt && entry.followupAt < now;
           const isExpanded = expandedUrl === j.url;
           return (
             <div
@@ -578,7 +583,7 @@ export function JobsTable({
                   </a>
                 </div>
                 <span className="shrink-0 text-xs whitespace-nowrap text-(--muted)">
-                  {fmtAge(j.published, t)}
+                  {fmtAge(j.published, now, t)}
                 </span>
               </div>
               <div className="mb-1.5 flex flex-wrap items-center gap-1">
@@ -626,7 +631,7 @@ export function JobsTable({
               </div>
               <div className="mb-1 text-xs font-bold text-(--accent)">{j.company}</div>
               <div className="mb-1.5 text-xs text-(--muted)">
-                {fmtAge(j.published, t)}
+                {fmtAge(j.published, now, t)}
                 {j.salary ? <> · {j.salary}</> : null}
                 {shown ? <> · {shown}</> : null}
                 {more > 0 ? <b> +{more}</b> : null}

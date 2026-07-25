@@ -9,7 +9,6 @@ import {
   useDraggable,
   useDroppable,
   type DragEndEvent,
-  type DragStartEvent,
 } from "@dnd-kit/core";
 import {
   Star,
@@ -309,7 +308,7 @@ export function BoardTab() {
     [byColumn],
   );
 
-  const handleDragStart = (_e: DragStartEvent) => {
+  const handleDragStart = () => {
     wasDraggedRef.current = true;
   };
 

@@ -38,6 +38,29 @@ function parse<T>(raw: string | null, fallback: T): T {
   }
 }
 
+// Parsed values cached per storage key, so the same stored string always yields
+// the *same object*. Without this, every render re-parsed and handed consumers a
+// brand-new object even when nothing had changed, which silently re-fired any
+// effect or useMemo keyed on it — that is what broke the Jobs tab's "show more"
+// pagination: its reset effect depends on `state.filters` and so ran on every
+// render, snapping pageSize back to the first page.
+//
+// Only real parsed values are cached. When nothing is stored we hand back the
+// caller's own `fallback`, which is already a stable constant, and which also
+// avoids one key's fallback leaking to another caller.
+const parsedCache = new Map<string, { raw: string; value: unknown }>();
+
+// Exported for tests: the identity guarantee is this hook's contract, and it is
+// what a regression here would silently break.
+export function parseStable<T>(key: string, raw: string | null, fallback: T): T {
+  if (raw === null) return fallback;
+  const hit = parsedCache.get(key);
+  if (hit && hit.raw === raw) return hit.value as T;
+  const value = parse<T>(raw, fallback);
+  parsedCache.set(key, { raw, value });
+  return value;
+}
+
 // Typed localStorage-backed state, SSR-safe via useSyncExternalStore: the
 // server (and the client's first hydration pass) render `initial`, then
 // React swaps in the real stored value — no effect, no hydration mismatch.
@@ -53,7 +76,7 @@ export function useLocalStorage<T>(
   );
 
   const raw = useSyncExternalStore(sub, getSnapshot, getServerSnapshot);
-  const value = parse<T>(raw, initial);
+  const value = parseStable<T>(key, raw, initial);
 
   const write = useCallback(
     (next: T | ((prev: T) => T)) => {

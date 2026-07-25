@@ -343,7 +343,6 @@ export async function GET(request: Request): Promise<Response> {
     }
   }
   if (overflow > 0) {
-    // eslint-disable-next-line no-console
     console.warn(
       `/api/cron: total company list capped at ${MAX_TOTAL_COMPANIES}, ${overflow} user-added entries ignored`,
     );

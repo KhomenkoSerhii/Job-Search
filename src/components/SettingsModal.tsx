@@ -123,9 +123,13 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [saveMsg, setSaveMsg] = useState<ReactNode>("");
-  const [origin, setOrigin] = useState("");
-  const [profile, setProfile] = useState("");
-  const [profileSavedLocally, setProfileSavedLocally] = useState(false);
+  // This modal only ever mounts on the client (page.tsx renders it behind a
+  // flag), so window and localStorage can be read straight into the initial
+  // state. Patching them in from an effect instead would cost an extra render
+  // and a flash of empty fields.
+  const [origin] = useState(() => (typeof window === "undefined" ? "" : window.location.origin));
+  const [profile, setProfile] = useState(loadProfile);
+  const [profileSavedLocally, setProfileSavedLocally] = useState(() => Boolean(loadProfile()));
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSaveMsg, setProfileSaveMsg] = useState<ReactNode>("");
   const [digestKeywords, setDigestKeywords] = useState("");
@@ -143,13 +147,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    const stored = loadProfile();
-    setProfile(stored);
-    setProfileSavedLocally(Boolean(stored));
-  }, []);
-
-  useEffect(() => {
-    setOrigin(window.location.origin);
     (async () => {
       try {
         const r = await fetch("/api/settings", {

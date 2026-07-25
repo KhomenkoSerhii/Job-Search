@@ -150,7 +150,6 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   const boardOptions = BOARD_OPTIONS.filter((b) => allowedBoards.includes(b.id));
   const [state, setState] = useLocalStorage<ApiState>(kApi, defaultState);
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [errors, setErrors] = useState<FetchError[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusLine, setStatusLine] = useState<ReactNode>("");
   const [statusMap, setStatusMap] = useState<StatusMap>({});
@@ -169,7 +168,19 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   const initializedRef = useRef(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // hydrate localStorage-only bits on mount, then try cloud sync (B1)
+  // Hydrate localStorage-only bits on mount, then try cloud sync (B1).
+  //
+  // This has to stay an effect. Every tab is rendered on the server (Tabs keeps
+  // inactive panels mounted under `hidden`), so reading localStorage into the
+  // initial state — as SettingsModal can, being client-only — would make the
+  // first client render disagree with the prerendered HTML and break hydration.
+  // The one extra render pass is the price of that correctness.
+  //
+  // The lasting fix is to move these three onto useLocalStorage, which handles
+  // SSR through useSyncExternalStore; that also means dropping the duplicated
+  // setState + saveJSON writes scattered through this component, so it is a
+  // deliberate follow-up rather than a drive-by change.
+  /* eslint-disable react-hooks/set-state-in-effect -- see the note above */
   useEffect(() => {
     const localStatuses = loadJSON<StatusMap>(KEY_STATUS, {});
     const localSeenArr = loadJSON<string[]>(KEY_SEEN, []);
@@ -222,6 +233,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // debounced PUT after any status/seen change, only when KV sync is enabled (B1)
   useEffect(() => {
@@ -237,7 +249,6 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusMap, seen]);
 
   // IMPORTANT: saveJSON must not be called inside a setState updater —
@@ -287,9 +298,21 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   // B4: reset pagination whenever filters, sort, or the active view change —
   // never on a fresh load() result, so "show more" state doesn't jump back
   // right when new jobs land.
-  useEffect(() => {
+  //
+  // Adjusted during render rather than in an effect (the pattern React
+  // documents for "state derived from a change in inputs"): an effect would
+  // render the stale page once before correcting it, and setState in an effect
+  // body is what react-hooks/set-state-in-effect warns about.
+  // Comparing filters by reference is safe because useLocalStorage hands back
+  // the same object while the stored value is unchanged.
+  const paginationKey = `${state.view}|${sort.col}|${sort.dir}`;
+  const [lastPaginationKey, setLastPaginationKey] = useState(paginationKey);
+  const [lastFilters, setLastFilters] = useState(state.filters);
+  if (paginationKey !== lastPaginationKey || state.filters !== lastFilters) {
+    setLastPaginationKey(paginationKey);
+    setLastFilters(state.filters);
     setPageSize(PAGE_SIZE_STEP);
-  }, [state.filters, sort, state.view]);
+  }
 
   const setFilters = (filters: FilterState) => setState((s) => ({ ...s, filters }));
 
@@ -357,7 +380,6 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     try {
       const deduped = dedupeJobs(accumulatedJobs);
       setJobs(deduped);
-      setErrors(accumulatedErrors);
 
       // seen-tracking: mark new before merging into seen set
       const nextNew = new Set<string>();
@@ -373,6 +395,11 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
 
       // cache without descriptions
       saveJSON(kCache, {
+        // `load` only ever runs from an event handler or an effect, never during
+        // render, so reading the clock here is an ordinary side effect. The rule
+        // sees only that the function is declared inside a component, not where
+        // it is called from.
+        // eslint-disable-next-line react-hooks/purity
         ts: Date.now(),
         jobs: deduped.map((j) => ({ ...j, description: "" })),
       });
