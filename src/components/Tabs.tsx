@@ -26,8 +26,8 @@ export function Tabs({
             key={t.id}
             variant={active === t.id ? "default" : "outline"}
             onClick={() => onChange(t.id)}
-            // Активна табка — навігаційний teal (--accent-2), окремий від
-            // бренд-акценту кнопок-дій. className перекриває bg-primary через twMerge.
+            // Active tab uses the navigation teal (--accent-2), separate from
+            // the brand accent of action buttons. className overrides bg-primary via twMerge.
             className={
               active === t.id
                 ? "border-(--accent-2) bg-(--accent-2) text-(--accent-2-fg) hover:bg-(--accent-2)/90"

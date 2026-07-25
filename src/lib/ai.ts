@@ -1,11 +1,11 @@
-// AI-провайдер для /api/ai-score та /api/cover-letter — Groq
-// (OpenAI-сумісний chat.completions). Ключ: GROQ_API_KEY, модель:
-// AI_SCORE_MODEL (дефолт openai/gpt-oss-120b).
+// AI provider for /api/ai-score and /api/cover-letter — Groq
+// (OpenAI-compatible chat.completions). Key: GROQ_API_KEY, model:
+// AI_SCORE_MODEL (default openai/gpt-oss-120b).
 //
-// Особливість gpt-oss: модель витрачає частину бюджету на reasoning-токени,
-// які повертаються окремим полем `reasoning`, а не в `content`. Тому
-// max_completion_tokens треба брати із запасом, інакше finish_reason буде
-// "length" з порожнім content.
+// gpt-oss quirk: the model spends part of its budget on reasoning tokens,
+// which are returned in a separate `reasoning` field, not in `content`. So
+// max_completion_tokens must be set generously, otherwise finish_reason is
+// "length" with empty content.
 
 import Groq from "groq-sdk";
 
@@ -25,10 +25,10 @@ export function aiClient(apiKey: string): Groq {
 
 export const AI_KEY_MISSING = "GROQ_API_KEY не задано";
 
-// Groq рахує ліміт токенів за хвилину як input + max_completion_tokens, тому
-// завеликий бюджет відповіді дає 413 ще до генерації. На безкоштовному тарифі
-// це 8000 TPM для gpt-oss — звідси обрізання описів і кількості вакансій у
-// /api/ai-score. Повідомлення Groq про ліміт — сирий JSON, показуємо своє.
+// Groq counts the per-minute token limit as input + max_completion_tokens, so
+// an oversized response budget returns 413 before generation. On the free tier
+// that's 8000 TPM for gpt-oss — hence the description and job-count truncation
+// in /api/ai-score. Groq's limit message is raw JSON, so we show our own.
 export function aiErrorMessage(err: unknown, fallback: string): string {
   const raw = err instanceof Error ? err.message : "";
   if (raw.includes("rate_limit_exceeded") || raw.includes("Request too large")) {
@@ -37,8 +37,8 @@ export function aiErrorMessage(err: unknown, fallback: string): string {
   return raw || fallback;
 }
 
-// Витягує текст відповіді або кидає помилку з причиною обриву. Повертає
-// саме content (reasoning ігнорується — це внутрішні роздуми моделі).
+// Extracts the response text or throws with the reason it was cut off. Returns
+// the content specifically (reasoning is ignored — it's the model's internal thoughts).
 export function aiText(completion: Groq.Chat.ChatCompletion): string {
   const choice = completion.choices[0];
   if (!choice) throw new Error("Модель не повернула жодного варіанту відповіді");

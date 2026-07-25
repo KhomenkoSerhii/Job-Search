@@ -12,7 +12,7 @@ interface BambooHrResponse {
   result?: BambooHrJob[];
 }
 
-// На сервері CORS не проблема — тягнемо напряму, без proxy.js.
+// On the server CORS is not a problem — we fetch directly, without proxy.js.
 export async function bamboohr(slug: string): Promise<Job[]> {
   const d = (await fetchJson(
     `https://${slug}.bamboohr.com/careers/list`,

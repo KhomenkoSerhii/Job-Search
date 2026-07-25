@@ -21,7 +21,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-// Дефолтні keywords/локації — дані, не UI-текст, тому не перекладаються.
+// Default keywords/locations are data, not UI text, so they are not translated.
 export const DEFAULT_FILTERS: FilterState = {
   keywords:
     "frontend, front-end, react, typescript, software engineer, frontend engineer, web engineer, javascript",

@@ -63,7 +63,7 @@ export interface SyncState {
 }
 
 export interface AppSettings {
-  // зберігається в KV (jss:u:{uid}:config), пер-користувацьке
+  // stored in KV (jss:u:{uid}:config), per-user
   telegramToken?: string;
   telegramChatId?: string;
   profile?: string;      // профіль кандидата для AI-скорингу

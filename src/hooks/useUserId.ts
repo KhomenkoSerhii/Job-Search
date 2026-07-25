@@ -1,8 +1,8 @@
 "use client";
 
-// Анонімний uid для мультикористувацького режиму (фаза 4): живе в
-// localStorage браузера, немає автентифікації. SSR-safe: на сервері
-// повертає "" (не читає/пише localStorage).
+// Anonymous uid for multi-user mode (phase 4): lives in the browser's
+// localStorage, no authentication. SSR-safe: on the server it returns ""
+// (does not read/write localStorage).
 const UID_KEY = "jobSearchBuilder.uid";
 
 export function getUserId(): string {

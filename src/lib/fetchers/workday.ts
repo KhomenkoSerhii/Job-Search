@@ -21,8 +21,8 @@ function ageDays(t: string | undefined): number | null {
   return m ? Number(m[1]) : null;
 }
 
-// На сервері CORS не проблема — тягнемо напряму, без proxy.js.
-// Формат slug: tenant.wd5/SiteName
+// On the server CORS is not a problem — we fetch directly, without proxy.js.
+// Slug format: tenant.wd5/SiteName
 export async function workday(slug: string): Promise<Job[]> {
   const m = slug.match(/^([^.]+)\.(wd\d+)\/(.+)$/);
   if (!m) throw new Error("формат: workday:tenant.wd5/SiteName");

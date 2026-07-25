@@ -6,11 +6,11 @@ const FEED_URL = "https://jobs.dou.ua/vacancies/feeds/?category=Front%20End";
 function tag(block: string, name: string): string {
   const m = block.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`, "i"));
   if (!m) return "";
-  // RSS DOU загортає значення в CDATA
+  // DOU RSS wraps values in CDATA
   return m[1].replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, "$1").trim();
 }
 
-// RSS DOU: title формату "Посада в Company[, Місто]"
+// DOU RSS: title in the format "Position в Company[, City]" (Ukrainian " в " separator)
 export async function fetchDou(): Promise<Job[]> {
   const xml = await fetchText(FEED_URL);
 
@@ -18,8 +18,8 @@ export async function fetchDou(): Promise<Job[]> {
   return items.map((item) => {
     const rawTitle = stripHtml(tag(item, "title"));
     const link = tag(item, "link");
-    // DOU віддає entity-закодований HTML усередині CDATA — треба два проходи:
-    // перший декодує &lt;p&gt; у теги, другий їх прибирає
+    // DOU returns entity-encoded HTML inside CDATA — needs two passes:
+    // the first decodes &lt;p&gt; into tags, the second strips them
     const description = truncateDesc(stripHtml(stripHtml(tag(item, "description"))));
     const pubDate = tag(item, "pubDate");
 

@@ -1,4 +1,4 @@
-// Спільні хелпери для всіх фетчерів (server-side, без DOM).
+// Shared helpers for all fetchers (server-side, no DOM).
 
 export const USER_AGENT = "Mozilla/5.0 (job-search-next)";
 export const FETCH_TIMEOUT_MS = 15000;
@@ -14,7 +14,7 @@ const ENTITY_MAP: Record<string, string> = {
   nbsp: " ",
 };
 
-// Прибирає HTML-теги і декодує основні сутності — без DOM (сервер).
+// Strips HTML tags and decodes the basic entities — without a DOM (server).
 export function stripHtml(html: string | null | undefined): string {
   if (!html) return "";
   const withoutTags = html
@@ -39,10 +39,10 @@ export function toIso(d: Date | string | number | null | undefined): string | nu
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-// Транзієнтні збої: 429/5xx та мережеві помилки (undici «fetch failed»,
-// таймаут). При завантаженні 20+ джерел одночасно окремі хости (напр.
-// api.lever.co) періодично рвуть зʼєднання — один ретрай прибирає більшість
-// хибних помилок. 4xx (крім 429) не ретраїмо — це реальна відсутність.
+// Transient failures: 429/5xx and network errors (undici "fetch failed",
+// timeout). When loading 20+ sources at once, individual hosts (e.g.
+// api.lever.co) periodically drop connections — one retry removes most of the
+// false errors. 4xx (except 429) is not retried — that's a real "not found".
 const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
 
 async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
@@ -80,7 +80,7 @@ export async function fetchJson(url: string, init?: RequestInit): Promise<unknow
   return r.json();
 }
 
-// Для RSS/текстових фідів (DOU, Djinni) — той самий ретрай, що й fetchJson.
+// For RSS/text feeds (DOU, Djinni) — the same retry as fetchJson.
 export async function fetchText(url: string, init?: RequestInit): Promise<string> {
   const r = await fetchRetry(url, {
     ...init,

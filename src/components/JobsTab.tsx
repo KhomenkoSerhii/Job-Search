@@ -46,8 +46,8 @@ const KEY_SEEN = "jobSearchBuilder.seen.v1";
 const KEY_STATUS = "jobSearchBuilder.status.v1";
 const KEY_AI = "jobSearchBuilder.ai.v1";
 const KEY_PROFILE = "jobSearchBuilder.profile";
-// Активний робочий простір (спільний ключ). Стан кожного простору (companies/
-// boards/filters/view, кеш вакансій, AI-оцінки) живе під суфіксованими ключами.
+// Active workspace (shared key). Each workspace's state (companies/
+// boards/filters/view, job cache, AI scores) lives under suffixed keys.
 const KEY_WORKSPACE = "jobSearchBuilder.jobsWorkspace.v1";
 
 const DEFAULT_COMPANIES = [
@@ -77,8 +77,8 @@ const BOARD_OPTIONS: { id: BoardSource; label: string }[] = [
   { id: "dou", label: "DOU" },
   { id: "djinni", label: "Djinni" },
 ];
-// Борди за просторами: DOU — український, решта — глобальні агрегатори. Кожен
-// простір бачить лише свої (нерелевантні борди прибрані з UI).
+// Boards per workspace: DOU is Ukrainian, the rest are global aggregators. Each
+// workspace only sees its own (irrelevant boards removed from the UI).
 const BOARDS_BY_WORKSPACE: Record<Workspace, BoardSource[]> = {
   ua: ["dou", "djinni"],
   global: ["remotive", "remoteok", "arbeitnow", "jobicy", "hnhiring"],
@@ -101,7 +101,7 @@ const DEFAULT_STATE: ApiState = {
   view: "all",
 };
 
-// Дефолт UA-простору: компанії з UA-паків (продукти + IT-послуги) і борд DOU.
+// UA workspace default: companies from the UA packs (product + IT services) and the DOU board.
 const UA_PACK_IDS = new Set(["uaProduct", "uaServices"]);
 const DEFAULT_COMPANIES_UA = COMPANY_PACKS.filter((p) => UA_PACK_IDS.has(p.id))
   .flatMap((p) => p.lines)
@@ -137,8 +137,8 @@ function parseCompanyLines(text: string): string[] {
 
 function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   const { t } = useI18n();
-  // Стан кожного простору — під суфіксованими ключами. Статуси/seen/профіль
-  // навмисно спільні (статус вакансії за URL один на всі простори).
+  // Each workspace's state is under suffixed keys. Statuses/seen/profile are
+  // deliberately shared (a job's status by URL is the same across workspaces).
   const kApi = `${KEY_API}:${workspace}`;
   const kCache = `${KEY_CACHE}:${workspace}`;
   const kAi = `${KEY_AI}:${workspace}`;
@@ -158,8 +158,8 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   const [newUrls, setNewUrls] = useState<Set<string>>(new Set());
   const [aiScores, setAiScores] = useState<Record<string, AiScore>>({});
   const [aiLoading, setAiLoading] = useState(false);
-  // Вибрані для AI-скорингу вакансії. Навмисно не зберігаються в
-  // localStorage — це разова дія, а не стан вакансії (той живе в statusMap).
+  // Jobs selected for AI scoring. Deliberately not persisted to
+  // localStorage — it's a one-off action, not job state (that lives in statusMap).
   const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<SortState>({ col: "date", dir: -1 });
   const [syncLabel, setSyncLabel] = useState<"" | "cloud" | "local">("");
@@ -240,11 +240,11 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusMap, seen]);
 
-  // ВАЖЛИВО: saveJSON не можна викликати всередині setState-апдейтера —
-  // React виконує апдейтери під час рендеру, а emit() усередині saveJSON
-  // синхронно оновлює стейт підписників (BoardTab) → помилка
+  // IMPORTANT: saveJSON must not be called inside a setState updater —
+  // React runs updaters during render, and emit() inside saveJSON
+  // synchronously updates subscribers' state (BoardTab) → error
   // "Cannot update a component while rendering a different component".
-  // Тому рахуємо next з поточного стану і зберігаємо поза апдейтером.
+  // So we compute next from the current state and save outside the updater.
   const setStatus = (
     url: string,
     status: JobStatus | "",
@@ -309,8 +309,8 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   // before, just on the deduped result instead of a single raw response.
   const load = async () => {
     const companies = parseCompanyLines(state.companies);
-    // Лишаємо тільки борди, дозволені для цього простору (стан із localStorage
-    // може містити борди іншого простору після зміни правил поділу).
+    // Keep only the boards allowed for this workspace (localStorage state may
+    // contain another workspace's boards after the split rules changed).
     const boards = state.boards.filter((b) => allowedBoards.includes(b));
     const totalSources = companies.length + boards.length;
     if (!totalSources) {
@@ -371,7 +371,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
       setSeen(new Set(trimmed));
       saveJSON(KEY_SEEN, trimmed);
 
-      // cache без описів
+      // cache without descriptions
       saveJSON(kCache, {
         ts: Date.now(),
         jobs: deduped.map((j) => ({ ...j, description: "" })),
@@ -421,8 +421,8 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
       .join(", ");
   }
 
-  // Вакансії, що належать активному простору (UA vs світові) — далі йдуть у
-  // звичайний конвеєр view/фільтрів.
+  // Jobs that belong to the active workspace (UA vs global) — then flow through
+  // the usual view/filter pipeline.
   const workspaceJobs = useMemo(
     () => jobs.filter((j) => belongsToWorkspace(j, workspace)),
     [jobs, workspace],
@@ -441,8 +441,8 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     });
   }, [workspaceJobs, statusMap, state.view, state.filters, newUrls]);
 
-  // Рахуємо перетин з filteredJobs, а не розмір selectedUrls: лічильник на
-  // кнопці має збігатися з тим, що реально піде в запит.
+  // Count the intersection with filteredJobs, not selectedUrls.size: the button
+  // counter must match what actually goes into the request.
   const selectedCount = useMemo(
     () => filteredJobs.reduce((n, j) => n + (selectedUrls.has(j.url) ? 1 : 0), 0),
     [filteredJobs, selectedUrls],
@@ -466,8 +466,8 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   };
 
   const runAiScore = async () => {
-    // Оцінюємо лише те, що користувач позначив чекбоксами. Беремо з
-    // filteredJobs, щоб вибране й потім сховане фільтром не поїхало в запит.
+    // Score only what the user checked. Take from
+    // filteredJobs so a selection later hidden by a filter doesn't go into the request.
     const picked = filteredJobs.filter((j) => selectedUrls.has(j.url));
     if (!picked.length) {
       setStatusLine(t("jobs.noSelection"));
@@ -510,8 +510,8 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
         saveJSON(kAi, next);
         return next;
       });
-      // Успішно оцінені знімаємо з вибору, щоб повторний клік не платив
-      // за них удруге; невдалі лишаються позначеними для ретраю.
+      // Successfully scored ones are removed from the selection so a repeat click
+      // doesn't pay for them again; failed ones stay checked for a retry.
       const scoredUrls = new Set(scores.map((s) => s.url));
       setSelectedUrls((prev) => new Set([...prev].filter((u) => !scoredUrls.has(u))));
       setStatusLine(
@@ -709,15 +709,15 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   );
 }
 
-// Обгортка з перемикачем 🇺🇦 Українські / 🌍 Світові. Кожен простір —
-// окремий інстанс JobsWorkspace; key={ws} форсує ремаунт, щоб увесь стан
-// перечитався з суфіксованих ключів простору.
-const WORKSPACES: Workspace[] = ["ua", "global"];
+// Wrapper with the 🇺🇦 Ukrainian / 🌍 Global switcher. Each workspace is a
+// separate JobsWorkspace instance; key={ws} forces a remount so all state is
+// re-read from the workspace's suffixed keys.
+const WORKSPACES: Workspace[] = ["global", "ua"];
 
 export function JobsTab() {
   const { t } = useI18n();
-  const [ws, setWs] = useLocalStorage<Workspace>(KEY_WORKSPACE, "ua");
-  const active = WORKSPACES.includes(ws) ? ws : "ua";
+  const [ws, setWs] = useLocalStorage<Workspace>(KEY_WORKSPACE, "global");
+  const active = WORKSPACES.includes(ws) ? ws : "global";
 
   return (
     <div>

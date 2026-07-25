@@ -83,15 +83,15 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${to(r)}${to(g)}${to(b)}`;
 }
 
-// Колір навігації-табок (--accent-2) — похідний від обраного акценту: зсув
-// відтінку на −70°, щоб лишався окремим, але спорідненим кольором і йшов за
-// темою. Дефолтний індиго так дає teal (той, що бачив у макеті).
+// Navigation-tab color (--accent-2) is derived from the chosen accent: a hue
+// shift of −70°, so it stays a separate but related color and follows the
+// theme. The default indigo thus yields teal (the one seen in the mockup).
 export function deriveAccent2(accent: string): string {
   const rgb = hexToRgb(accent);
   if (!rgb) return "#0d9488";
   const [h, s, l] = rgbToHsl(...rgb);
   const h2 = (h - 70 + 360) % 360;
-  // Тримаємо насиченість помітною, щоб табки читались навіть із блідим акцентом.
+  // Keep saturation noticeable so the tabs stay legible even with a pale accent.
   return hslToHex(h2, Math.min(1, Math.max(s, 0.5)), l);
 }
 

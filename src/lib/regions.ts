@@ -1,6 +1,6 @@
-// Розширення термінів локацій: "europe" матчить і назви країн/міст,
-// країна матчить і свої великі міста — менше хибних відсіювань.
-// Порт 1:1 з job-search-tool.html
+// Location-term expansion: "europe" also matches country/city names,
+// a country also matches its major cities — fewer false exclusions.
+// 1:1 port from job-search-tool.html
 export const REGION_SYNONYMS: Record<string, string[]> = {
   ukraine: ["kyiv", "kiev", "lviv", "kharkiv", "odesa", "dnipro"],
   poland: ["warsaw", "krakow", "kraków", "wroclaw", "wrocław", "gdansk", "gdańsk", "poznan", "poznań"],
@@ -23,7 +23,7 @@ export const REGION_SYNONYMS: Record<string, string[]> = {
 
 export function expandRegionTerm(term: string): string[] {
   const extra = REGION_SYNONYMS[term] || [];
-  // одна вкладеність: europe → ukraine → kyiv
+  // one level of nesting: europe → ukraine → kyiv
   const nested = extra.flatMap((t) => REGION_SYNONYMS[t] || []);
   return [term, ...extra, ...nested];
 }

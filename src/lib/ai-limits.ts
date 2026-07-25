@@ -1,9 +1,10 @@
-// Ліміти AI-скорингу, спільні для клієнта і роуту. Окремий модуль, бо
-// lib/ai.ts тягне groq-sdk — його не можна імпортувати в клієнтський бандл.
+// AI-scoring limits, shared between the client and the route. A separate
+// module because lib/ai.ts pulls in groq-sdk, which must not be imported into
+// the client bundle.
 //
-// Значення підібрані під 8000 токенів/хв безкоштовного тарифу Groq:
-// 12 вакансій × (500 симв. опису + метадані) + профіль ≈ 3.1k вхідних
-// токенів, плюс бюджет відповіді — разом ~5.8k. Див. коментар про TPM
-// у lib/ai.ts.
+// Values tuned for Groq's free-tier 8000 tokens/min:
+// 12 jobs × (500-char description + metadata) + profile ≈ 3.1k input
+// tokens, plus the response budget — ~5.8k total. See the TPM comment
+// in lib/ai.ts.
 export const MAX_AI_JOBS = 12;
 export const MAX_AI_DESC_LEN = 500;

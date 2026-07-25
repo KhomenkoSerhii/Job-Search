@@ -22,8 +22,8 @@ import {
 
 type TFn = (key: string, vars?: Record<string, string | number>) => string;
 
-// Спільний статус-селект (desktop + mobile). Radix не приймає порожній value,
-// тому "" (без статусу) мапиться на "none".
+// Shared status select (desktop + mobile). Radix does not accept an empty value,
+// so "" (no status) is mapped to "none".
 function StatusSelect({
   value,
   onChange,
@@ -225,9 +225,9 @@ export function JobsTable({
   // 100 whenever filters/sort/view change, while this component just slices.
   pageSize: number;
   onShowMore: () => void;
-  // Вибір вакансій для AI-скорингу — стан живе в JobsTab (він же і шле запит),
-  // тут лише чекбокси. Вибір не обмежений видимою сторінкою: "вибрати всі"
-  // діє на поточну сторінку, але зняття фільтра не скидає вже вибране.
+  // Job selection for AI scoring — state lives in JobsTab (which also sends the
+  // request), here just the checkboxes. Selection is not limited to the visible
+  // page: "select all" acts on the current page, but clearing a filter does not reset it.
   selectedUrls: Set<string>;
   onToggleSelect: (url: string) => void;
   onToggleSelectMany: (urls: string[], checked: boolean) => void;
