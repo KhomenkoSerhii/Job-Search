@@ -1,21 +1,46 @@
-MIT License
+Copyright (c) 2026 Serhii Khomenko. All rights reserved.
 
-Copyright (c) 2026 Serhii Khomenko
+This repository is source-available, not open source. The source is published so
+that it can be read, reviewed, and evaluated — for example by a potential
+employer or collaborator. Publishing it does not grant a licence to use it.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+PERMITTED WITHOUT PERMISSION
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+  - Viewing and reading the source.
+  - Forking within GitHub, and cloning locally, for the sole purpose of reading
+    or evaluating the code.
+  - Quoting short excerpts with attribution for review, commentary, teaching, or
+    reporting.
+
+NOT PERMITTED WITHOUT PRIOR WRITTEN PERMISSION FROM THE COPYRIGHT HOLDER
+
+  - Running, hosting, or deploying this software, in whole or in part, publicly
+    or internally, modified or unmodified.
+  - Copying, adapting, or redistributing the source, the compiled output, the
+    user interface, or the visual design.
+  - Reusing the curated data in this repository — the company catalogue, the job
+    board and resource directory, and their descriptions — in any other product
+    or dataset.
+  - Any commercial use.
+
+These terms cover the whole repository, including the curated data, the interface
+copy, and the design, not only the executable code.
+
+Nothing here restricts rights granted by applicable law, and nothing here applies
+to third-party dependencies, which remain under their own licences.
+
+NOTE ON EARLIER VERSIONS
+
+Versions of this repository published before this file was adopted were released
+under the MIT Licence. That grant cannot be withdrawn: anyone who obtained such a
+version keeps MIT rights in that particular snapshot. These terms govern this
+version and every later one.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+For permission requests, open an issue in the repository.

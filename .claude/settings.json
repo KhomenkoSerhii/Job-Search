@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx next *)",
+      "Bash(node -e 'let s=\"\";process.stdin.on\\(\"data\",d=>s+=d\\).on\\(\"end\",\\(\\)=>{for\\(const f of JSON.parse\\(s\\)\\){if\\(!f.messages.length\\)continue;console.log\\(f.filePath.replace\\(process.cwd\\(\\)+\"/\",\"\"\\)\\);for\\(const m of f.messages\\)console.log\\(\"   \",m.severity===2?\"ERR\":\"warn\",m.line+\":\"+m.column,m.ruleId\\)}}\\)')",
+      "Bash(node shot.mjs tour light)",
+      "Bash(cp /private/tmp/claude-501/-Users-serhiikh-Desktop-JobSearch-job-search-next/cdc355ec-5662-4076-9501-34347d1b63e3/scratchpad/shot.mjs ./_shot.mjs)",
+      "Bash(node _shot.mjs /private/tmp/claude-501/-Users-serhiikh-Desktop-JobSearch-job-search-next/cdc355ec-5662-4076-9501-34347d1b63e3/scratchpad/tour light)",
+      "Bash(node -e ' *)",
+      "Bash(node _shot.mjs /private/tmp/claude-501/-Users-serhiikh-Desktop-JobSearch-job-search-next/cdc355ec-5662-4076-9501-34347d1b63e3/scratchpad/v2 light)",
+      "Bash(node _probe.mjs)",
+      "Bash(node _shot.mjs /private/tmp/claude-501/-Users-serhiikh-Desktop-JobSearch-job-search-next/cdc355ec-5662-4076-9501-34347d1b63e3/scratchpad/v3 light)",
+      "Bash(node _shot.mjs /private/tmp/claude-501/-Users-serhiikh-Desktop-JobSearch-job-search-next/cdc355ec-5662-4076-9501-34347d1b63e3/scratchpad/v4 dark)",
+      "Bash(node _mob.mjs /private/tmp/claude-501/-Users-serhiikh-Desktop-JobSearch-job-search-next/cdc355ec-5662-4076-9501-34347d1b63e3/scratchpad/v5)",
+      "Bash(node _hov.mjs /private/tmp/claude-501/-Users-serhiikh-Desktop-JobSearch-job-search-next/cdc355ec-5662-4076-9501-34347d1b63e3/scratchpad/v6)",
+      "Bash(kill 9013)",
+      "Bash(node -e 'let s=\"\";process.stdin.on\\(\"data\",d=>s+=d\\).on\\(\"end\",\\(\\)=>{const f=JSON.parse\\(s\\);let e=0,w=0;for\\(const x of f\\){if\\(!x.messages.length\\)continue;console.log\\(\"\\\\n\"+x.filePath.replace\\(process.cwd\\(\\)+\"/\",\"\"\\)\\);for\\(const m of x.messages\\){if\\(m.severity===2\\)e++;else w++;console.log\\(\"  \",m.severity===2?\"ERR \":\"warn\",m.line+\":\"+m.column,\\(m.ruleId||\"?\"\\),\"—\",m.message.split\\(\"\\\\n\"\\)[0].slice\\(0,110\\)\\)}}console.log\\(\"\\\\nTOTAL errors=\"+e+\" warnings=\"+w\\)}\\)')",
+      "Bash(npm audit *)",
+      "Bash(node -e 'let s=\"\";process.stdin.on\\(\"data\",d=>s+=d\\).on\\(\"end\",\\(\\)=>{const a=JSON.parse\\(s\\);console.log\\(\"vulns:\",JSON.stringify\\(a.metadata?.vulnerabilities\\)\\);for\\(const [k,v] of Object.entries\\(a.vulnerabilities||{}\\)\\){console.log\\(k, v.severity, \"via:\", \\(v.via||[]\\).map\\(x=>typeof x===\"string\"?x:x.title\\).join\\(\"; \"\\).slice\\(0,120\\), \"| fixAvailable:\", JSON.stringify\\(v.fixAvailable\\)\\)}}\\)')",
+      "Bash(awk 'NR>=300 && NR<=380 && \\(/const [a-zA-Z]+ = \\(useCallback|async|\\\\\\(\\)/ || /function /|| /useEffect\\\\\\(/\\)' src/components/JobsTab.tsx)",
+      "Bash(npm view *)",
+      "Bash(node -e 'console.log\\(JSON.stringify\\(require\\(\"./package.json\"\\).scripts,null,2\\)\\)')",
+      "Bash(node -e 'let s=\"\";process.stdin.on\\(\"data\",d=>s+=d\\).on\\(\"end\",\\(\\)=>{const a=JSON.parse\\(s\\);for\\(const [k,v] of Object.entries\\(a.vulnerabilities||{}\\)\\){console.log\\(k, v.severity, \"| range:\", v.range, \"| fix:\", JSON.stringify\\(v.fixAvailable\\), \"| paths:\", \\(v.nodes||[]\\).slice\\(0,3\\).join\\(\",\"\\)\\)}}\\)')",
+      "Bash(node -e 'let s=\"\";process.stdin.on\\(\"data\",d=>s+=d\\).on\\(\"end\",\\(\\)=>{const a=JSON.parse\\(s\\);const n=a.vulnerabilities.next;for\\(const v of n.via\\){if\\(typeof v===\"object\"\\)console.log\\(\"-\",v.title,\"\\\\n   range:\",v.range,\"| severity:\",v.severity,\"\\\\n   \",v.url\\)}}\\)')",
+      "Bash(node -e 'let s=\"\";process.stdin.on\\(\"data\",d=>s+=d\\).on\\(\"end\",\\(\\)=>{const f=JSON.parse\\(s\\);let e=0,w=0;for\\(const x of f\\)for\\(const m of x.messages\\){m.severity===2?e++:w++};console.log\\(\"errors=\"+e,\"warnings=\"+w\\)}\\)')",
+      "Bash(node -e 'let s=\"\";process.stdin.on\\(\"data\",d=>s+=d\\).on\\(\"end\",\\(\\)=>{for\\(const x of JSON.parse\\(s\\)\\){if\\(!x.messages.length\\)continue;console.log\\(x.filePath.replace\\(process.cwd\\(\\)+\"/\",\"\"\\)\\);for\\(const m of x.messages\\)console.log\\(\"  \",m.severity===2?\"ERR\":\"warn\",m.line+\":\"+m.column,m.ruleId\\)}}\\)')",
+      "Bash(node _repro.mjs)",
+      "Bash(node _verify.mjs)",
+      "Bash(node _fav3.mjs)",
+      "Bash(node _base.mjs after)",
+      "Bash(node -)",
+      "Bash(node _base.mjs after2)",
+      "Bash(node _func.mjs)",
+      "Bash(node _legal.mjs)"
+    ]
+  }
+}

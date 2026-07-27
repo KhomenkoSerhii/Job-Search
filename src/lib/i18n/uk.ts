@@ -7,6 +7,10 @@ const uk: Record<string, string> = {
     "Вибери платформи й параметри — інструмент згенерує Google-запити й відкриє їх, або витягни вакансії напряму через API. Вибір зберігається в браузері.",
   "nav.settings": "Налаштування",
   "nav.feedback": "Повідомити про проблему",
+  "nav.terms": "Умови",
+  "nav.privacy": "Конфіденційність",
+  "legal.back": "Назад до застосунку",
+  "legal.updated": "Оновлено",
   "lang.ua": "UA",
   "lang.en": "EN",
 
@@ -249,7 +253,6 @@ const uk: Record<string, string> = {
   // ---- SettingsModal ----
   "settings.title": "Налаштування",
   "settings.close": "Закрити",
-  "settings.section.language": "Мова",
   "settings.section.theme": "Тема",
   "settings.section.telegram": "Telegram-бот",
   "settings.section.profile": "Профіль кандидата",
@@ -296,9 +299,6 @@ const uk: Record<string, string> = {
     "Напр.: Senior Frontend Engineer, 7+ років, React/TypeScript/Next.js/Node.js. Лише remote з України (Ukraine, Poland, Europe, EMEA), рівень senior. Не цікавить: junior/інтернатури, on-site поза Україною, чистий бекенд, QA, менеджерські ролі без хендз-он коду.",
   "settings.profile.hint":
     "Використовується для AI-оцінки вакансій (AI-оцінка).",
-  "settings.help.version": "Версія",
-  "settings.help.repo": "GitHub-репозиторій",
-  "settings.help.feedback": "Повідомити про проблему",
   "settings.help.tipUsdt": "На чай (USDT TRC-20):",
   "settings.help.tipCopy": "Скопіювати адресу",
   "settings.help.tipJar": "Пригостити кавою",
@@ -335,6 +335,9 @@ const uk: Record<string, string> = {
 
   // ---- ResourcesTab ----
   "resources.filterAll": "Всі",
+  "resources.favourites": "Улюблені",
+  "resources.favouriteAdd": "Додати до улюблених",
+  "resources.favouriteRemove": "Прибрати з улюблених",
   "resources.free": "безкоштовно",
   "resources.cat.aggregators": "Агрегатори й пошуковики",
   "resources.cat.remote": "Remote-борди",

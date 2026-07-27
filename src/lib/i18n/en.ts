@@ -6,6 +6,10 @@ const en: Record<string, string> = {
     "Pick platforms and parameters — the tool generates Google searches and opens them, or pulls jobs directly via API. Your choices are saved in the browser.",
   "nav.settings": "Settings",
   "nav.feedback": "Report an issue",
+  "nav.terms": "Terms",
+  "nav.privacy": "Privacy",
+  "legal.back": "Back to the app",
+  "legal.updated": "Last updated",
   "lang.ua": "UA",
   "lang.en": "EN",
 
@@ -248,7 +252,6 @@ const en: Record<string, string> = {
   // ---- SettingsModal ----
   "settings.title": "Settings",
   "settings.close": "Close",
-  "settings.section.language": "Language",
   "settings.section.theme": "Theme",
   "settings.section.telegram": "Telegram bot",
   "settings.section.profile": "Candidate profile",
@@ -295,9 +298,6 @@ const en: Record<string, string> = {
     "E.g.: Senior Frontend Engineer, 7+ years, React/TypeScript/Next.js/Node.js. Remote only, based in Ukraine (open to Ukraine, Poland, Europe, EMEA), senior level. Not interested in: junior/internship roles, on-site outside Ukraine, pure backend, QA, management roles without hands-on coding.",
   "settings.profile.hint":
     "Used for AI job scoring (AI score).",
-  "settings.help.version": "Version",
-  "settings.help.repo": "GitHub repository",
-  "settings.help.feedback": "Report an issue",
   "settings.help.tipUsdt": "Tip jar (USDT TRC-20):",
   "settings.help.tipCopy": "Copy address",
   "settings.help.tipJar": "Buy me a coffee",
@@ -334,6 +334,9 @@ const en: Record<string, string> = {
 
   // ---- ResourcesTab ----
   "resources.filterAll": "All",
+  "resources.favourites": "Favourites",
+  "resources.favouriteAdd": "Add to favourites",
+  "resources.favouriteRemove": "Remove from favourites",
   "resources.free": "free",
   "resources.cat.aggregators": "Aggregators & search engines",
   "resources.cat.remote": "Remote boards",

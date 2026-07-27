@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { I18nProvider } from "@/hooks/useI18n";
+import { Footer } from "@/components/Footer";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
 import "./globals.css";
 
@@ -69,8 +70,14 @@ export default function RootLayout({
     >
       {/* suppressHydrationWarning: браузерні розширення (ColorZilla тощо)
           дописують атрибути на <body> до гідратації — це не наш markup */}
-      <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <I18nProvider>{children}</I18nProvider>
+      {/* flex column + flex-1 on the content: the footer then sits after the
+          content on long pages and is pushed to the bottom edge on short ones,
+          without ever overlaying anything. */}
+      <body className="flex min-h-full flex-col" suppressHydrationWarning>
+        <I18nProvider>
+          <div className="flex-1">{children}</div>
+          <Footer />
+        </I18nProvider>
       </body>
     </html>
   );
