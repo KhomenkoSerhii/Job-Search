@@ -10,7 +10,7 @@ interface ThreadsSearchBody {
 
 export async function POST(request: Request): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as ThreadsSearchBody;
-  const query = (body.query ?? "").trim();
+  const query = typeof body.query === "string" ? body.query.trim() : "";
   if (!query) {
     return NextResponse.json({ error: "Порожній пошуковий запит" }, { status: 400 });
   }
