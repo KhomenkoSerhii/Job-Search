@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe } from "lucide-react";
+import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe, AtSign } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
@@ -11,6 +11,7 @@ import { GoogleTab } from "@/components/GoogleTab";
 import { JobsTab } from "@/components/JobsTab";
 import { BoardTab } from "@/components/BoardTab";
 import { ResourcesTab } from "@/components/ResourcesTab";
+import { ThreadsSearchTab } from "@/components/ThreadsSearchTab";
 import { SettingsModal } from "@/components/SettingsModal";
 import { ProductTour } from "@/components/ProductTour";
 
@@ -18,7 +19,7 @@ const KEY_ACTIVE_TAB = "jobSearchBuilder.activeTab.v1";
 
 // Stable, language-independent slugs — tab *labels* are localized via t(),
 // but the URL/localStorage value must stay the same regardless of `lang`.
-const TAB_IDS = ["google", "jobs", "board", "resources"] as const;
+const TAB_IDS = ["google", "jobs", "board", "resources", "threads"] as const;
 
 function isTabId(value: string | null): value is (typeof TAB_IDS)[number] {
   return !!value && (TAB_IDS as readonly string[]).includes(value);
@@ -169,6 +170,15 @@ export default function Home() {
                 </>
               ),
               content: <ResourcesTab />,
+            },
+            {
+              id: "threads",
+              label: (
+                <>
+                  <AtSign size={14} className="inline shrink-0" /> {t("tabs.threads")}
+                </>
+              ),
+              content: <ThreadsSearchTab />,
             },
           ]}
         />

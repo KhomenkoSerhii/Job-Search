@@ -18,6 +18,7 @@ const en: Record<string, string> = {
   "tabs.jobs": "Jobs",
   "tabs.board": "Board",
   "tabs.resources": "Resources",
+  "tabs.threads": "Threads",
 
   // ---- ProductTour (driver.js) ----
   "tour.start": "Show the tour",
@@ -394,6 +395,14 @@ const en: Record<string, string> = {
     "Employee reviews and salary data at scale — huge volume, but reliability is uneven, with both inflated and stale reviews turning up.",
   "resources.desc.dou-salary":
     "DOU's recurring community salary survey by role and level in Ukrainian IT — a solid reference point for the local market specifically.",
+
+  // ---- Threads search ----
+  "threads.placeholder": "Keywords, e.g. \"looking for a frontend engineer\"",
+  "threads.search": "Search",
+  "threads.loading": "Searching Threads…",
+  "threads.empty": "No results found",
+  "threads.error": "Search in Threads is temporarily unavailable",
+  "threads.open": "Open in Threads",
 };
 
 export default en;
