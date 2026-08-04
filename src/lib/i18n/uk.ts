@@ -19,6 +19,7 @@ const uk: Record<string, string> = {
   "tabs.jobs": "Вакансії",
   "tabs.board": "Дошка",
   "tabs.resources": "Ресурси",
+  "tabs.threads": "Threads",
 
   // ---- ProductTour (driver.js) ----
   "tour.start": "Показати тур",
@@ -395,6 +396,14 @@ const uk: Record<string, string> = {
     "Відгуки співробітників і зарплатні дані у великому обсязі, але з нерівною достовірністю — трапляються як накручені, так і застарілі відгуки.",
   "resources.desc.dou-salary":
     "Регулярне зарплатне опитування спільноти DOU за ролями й рівнями в українському IT — орієнтир саме для локального ринку.",
+
+  // ---- Threads search ----
+  "threads.placeholder": "Ключові слова, напр. \"шукаємо frontend розробника\"",
+  "threads.search": "Шукати",
+  "threads.loading": "Шукаємо в Threads…",
+  "threads.empty": "Нічого не знайдено",
+  "threads.error": "Пошук у Threads тимчасово недоступний",
+  "threads.open": "Відкрити в Threads",
 };
 
 export default uk;
