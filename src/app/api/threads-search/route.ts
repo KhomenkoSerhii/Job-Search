@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { searchThreads } from "@/lib/threadsSearch";
 import { checkRateLimit, rateLimitMessage } from "@/lib/ratelimit";
 
-export const maxDuration = 15;
+export const maxDuration = 25;
 
 interface ThreadsSearchBody {
   query?: string;
@@ -23,10 +23,10 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const posts = await searchThreads(query);
     return NextResponse.json({ posts });
-  } catch (err) {
-    return NextResponse.json({
-      posts: [],
-      error: (err as Error).message || "Пошук у Threads тимчасово недоступний",
-    });
+  } catch {
+    // Do not leak the raw internal exception message (e.g. "HTTP 403" or the
+    // parser's format error) to the client — the UI shows a localized,
+    // user-friendly message instead when `failed` is set.
+    return NextResponse.json({ posts: [], failed: true });
   }
 }

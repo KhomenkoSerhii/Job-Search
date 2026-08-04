@@ -10,10 +10,12 @@ import type { ThreadsPost } from "@/lib/types";
 interface ThreadsSearchResponse {
   posts?: ThreadsPost[];
   error?: string;
+  failed?: boolean;
 }
 
 export function ThreadsSearchTab() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const locale = lang === "uk" ? "uk" : "en-GB";
   const [query, setQuery] = useState("");
   const [posts, setPosts] = useState<ThreadsPost[]>([]);
   const [loading, setLoading] = useState(false);
@@ -21,6 +23,7 @@ export function ThreadsSearchTab() {
   const [searched, setSearched] = useState(false);
 
   const runSearch = async () => {
+    if (loading) return;
     const q = query.trim();
     if (!q) return;
     setLoading(true);
@@ -35,14 +38,14 @@ export function ThreadsSearchTab() {
       if (!r.ok) {
         setError(data.error || t("threads.error"));
         setPosts([]);
-      } else if (data.error) {
-        setError(data.error);
+      } else if (data.failed) {
+        setError(t("threads.error"));
         setPosts([]);
       } else {
         setPosts(data.posts || []);
       }
-    } catch (e) {
-      setError((e as Error).message || t("threads.error"));
+    } catch {
+      setError(t("threads.error"));
       setPosts([]);
     } finally {
       setLoading(false);
@@ -90,7 +93,7 @@ export function ThreadsSearchTab() {
               </span>
               {post.publishedAt ? (
                 <span className="text-[11px] text-(--muted)">
-                  {new Date(post.publishedAt).toLocaleDateString()}
+                  {new Date(post.publishedAt).toLocaleDateString(locale)}
                 </span>
               ) : null}
             </div>

@@ -6,10 +6,9 @@
 // docs/superpowers/specs/2026-08-04-threads-search-design.md.
 
 import type { ThreadsPost } from "./types";
-import { stripHtml, toIso } from "./fetchers/shared";
+import { stripHtml, toIso, FETCH_TIMEOUT_MS } from "./fetchers/shared";
 
 const SEARCH_URL = "https://www.threads.net/search";
-const FETCH_TIMEOUT_MS = 15000;
 const MAX_TEXT_LEN = 2000;
 const MAX_RESULTS = 20;
 const MAX_WALK_DEPTH = 14;
