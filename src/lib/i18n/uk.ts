@@ -399,11 +399,11 @@ const uk: Record<string, string> = {
 
   // ---- Threads search ----
   "threads.placeholder": "Ключові слова, напр. \"шукаємо frontend розробника\"",
-  "threads.search": "Шукати",
-  "threads.loading": "Шукаємо в Threads…",
-  "threads.empty": "Нічого не знайдено",
-  "threads.error": "Пошук у Threads тимчасово недоступний",
-  "threads.open": "Відкрити в Threads",
+  "threads.note": "Threads показує результати пошуку лише тим, хто залогінений, тому пошук відкривається у твоєму браузері, а не виконується тут. Google знаходить старіші пости й фільтрує за датою.",
+  "threads.presets": "Ідеї:",
+  "threads.openThreads": "Шукати в Threads",
+  "threads.googleWeek": "Google: за тиждень",
+  "threads.googleMonth": "Google: за місяць",
 };
 
 export default uk;

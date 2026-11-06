@@ -397,12 +397,12 @@ const en: Record<string, string> = {
     "DOU's recurring community salary survey by role and level in Ukrainian IT — a solid reference point for the local market specifically.",
 
   // ---- Threads search ----
-  "threads.placeholder": "Keywords, e.g. \"looking for a frontend engineer\"",
-  "threads.search": "Search",
-  "threads.loading": "Searching Threads…",
-  "threads.empty": "No results found",
-  "threads.error": "Search in Threads is temporarily unavailable",
-  "threads.open": "Open in Threads",
+  "threads.placeholder": "Keywords, e.g. \"hiring react developer\"",
+  "threads.note": "Threads shows search results only when you're signed in, so the search opens in your browser instead of running here. Google finds older posts and filters by date.",
+  "threads.presets": "Ideas:",
+  "threads.openThreads": "Search in Threads",
+  "threads.googleWeek": "Google: past week",
+  "threads.googleMonth": "Google: past month",
 };
 
 export default en;
