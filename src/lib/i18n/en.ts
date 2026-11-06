@@ -401,6 +401,8 @@ const en: Record<string, string> = {
   "threads.note": "Threads shows search results only when you're signed in, so the search opens in your browser instead of running here. Google finds older posts and filters by date.",
   "threads.presets": "Ideas:",
   "threads.openThreads": "Search in Threads",
+  "threads.openRecent": "Threads: most recent",
+  "threads.googleDay": "Google: past 24 hours",
   "threads.googleWeek": "Google: past week",
   "threads.googleMonth": "Google: past month",
 };

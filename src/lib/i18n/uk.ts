@@ -402,6 +402,8 @@ const uk: Record<string, string> = {
   "threads.note": "Threads показує результати пошуку лише тим, хто залогінений, тому пошук відкривається у твоєму браузері, а не виконується тут. Google знаходить старіші пости й фільтрує за датою.",
   "threads.presets": "Ідеї:",
   "threads.openThreads": "Шукати в Threads",
+  "threads.openRecent": "Threads: найновіші",
+  "threads.googleDay": "Google: за добу",
   "threads.googleWeek": "Google: за тиждень",
   "threads.googleMonth": "Google: за місяць",
 };

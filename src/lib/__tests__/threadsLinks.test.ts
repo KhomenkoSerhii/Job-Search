@@ -9,6 +9,10 @@ describe("threadsSearchUrl", () => {
       "https://www.threads.com/search?q=%D1%88%D1%83%D0%BA%D0%B0%D1%94%D0%BC%D0%BE%20frontend&serp_type=default",
     );
   });
+
+  it("opens the Recent tab on request", () => {
+    expect(threadsSearchUrl("react", true)).toBe("https://www.threads.com/search?q=react&serp_type=default&filter=recent");
+  });
 });
 
 describe("threadsGoogleQuery", () => {
@@ -22,10 +26,12 @@ describe("threadsGoogleQuery", () => {
     expect(threadsGoogleQuery("hiring react", "", now)).toBe("(site:threads.com OR site:threads.net) hiring react");
   });
 
-  it("builds a Google URL from the query", () => {
-    expect(threadsGoogleUrl("react", "qdr:m", now)).toBe(
+  it("builds a Google URL with Google's own time filter", () => {
+    expect(threadsGoogleUrl("react", "qdr:d", now)).toBe(
       "https://www.google.com/search?q=" +
-        encodeURIComponent("(site:threads.com OR site:threads.net) react after:2026-10-07"),
+        encodeURIComponent("(site:threads.com OR site:threads.net) react after:2026-11-05") +
+        "&tbs=qdr%3Ad",
     );
+    expect(threadsGoogleUrl("react", "", now)).not.toContain("tbs=");
   });
 });

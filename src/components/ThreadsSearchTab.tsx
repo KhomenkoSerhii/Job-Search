@@ -14,6 +14,8 @@ export function ThreadsSearchTab() {
 
   const links = [
     { key: "threads", href: threadsSearchUrl(q), label: t("threads.openThreads") },
+    { key: "recent", href: threadsSearchUrl(q, true), label: t("threads.openRecent") },
+    { key: "day", href: threadsGoogleUrl(q, "qdr:d"), label: t("threads.googleDay") },
     { key: "week", href: threadsGoogleUrl(q, "qdr:w"), label: t("threads.googleWeek") },
     { key: "month", href: threadsGoogleUrl(q, "qdr:m"), label: t("threads.googleMonth") },
   ];
