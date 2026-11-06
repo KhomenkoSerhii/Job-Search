@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { aiClient, aiModel, aiText, aiErrorMessage, AI_KEY_MISSING } from "@/lib/ai";
 import { MAX_AI_JOBS, MAX_AI_DESC_LEN } from "@/lib/ai-limits";
+import { SCORE_SCHEMA, scoreMaxTokens, scoreSystemPrompt } from "@/lib/ai-score";
 import type { AiScore } from "@/lib/types";
 import { getProfile } from "@/lib/config";
 import { getUid } from "@/lib/user";
@@ -19,28 +20,6 @@ interface AiScoreJobInput {
   locations: string[];
   description?: string;
 }
-
-const SCHEMA = {
-  type: "object",
-  properties: {
-    scores: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          url: { type: "string" },
-          score: { type: "integer" },
-          verdict: { type: "string" },
-          companyNote: { type: "string" },
-        },
-        required: ["url", "score", "verdict", "companyNote"],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ["scores"],
-  additionalProperties: false,
-};
 
 export async function POST(request: Request): Promise<Response> {
   const apiKey = process.env.GROQ_API_KEY;
@@ -86,14 +65,12 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const completion = await client.chat.completions.create({
       model: aiModel(),
-      // ~200 токенів на вакансію (url + verdict + companyNote українською)
-      // плюс запас на reasoning-токени gpt-oss.
-      max_completion_tokens: 300 + jobs.length * 200,
+      max_completion_tokens: scoreMaxTokens(jobs.length),
       reasoning_effort: "low",
       messages: [
         {
           role: "system",
-          content: `Ти оцінюєш відповідність вакансій профілю кандидата. score 0–10, verdict — 1 коротке речення українською (чому так/red flags). Також повертай companyNote — ОДНЕ коротке речення українською про репутацію компанії (WLB, red flags, загальновідомі факти) на основі загальних знань, приблизно; якщо компанія невідома — порожній рядок "". Оціни КОЖНУ вакансію зі вхідного масиву, url копіюй без змін. Профіль: ${profile}`,
+          content: scoreSystemPrompt(profile),
         },
         {
           role: "user",
@@ -102,7 +79,7 @@ export async function POST(request: Request): Promise<Response> {
       ],
       response_format: {
         type: "json_schema",
-        json_schema: { name: "ai_scores", strict: true, schema: SCHEMA },
+        json_schema: { name: "ai_scores", strict: true, schema: SCORE_SCHEMA },
       },
     });
 
