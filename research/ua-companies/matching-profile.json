@@ -1,0 +1,191 @@
+{
+  "updated_at": "2026-09-14",
+  "source": "User instructions and specified CV; technology-only matching",
+  "company_scope": {
+    "target": "Maximum discovery coverage of Ukrainian IT companies and employers connected to the Ukrainian IT market",
+    "include_companies_without_current_matching_jobs": true,
+    "require_per_job_ukraine_eligibility_check": false
+  },
+  "roles": {
+    "include": [
+      "Frontend / Front-end / Front end / UI / Web Engineer with React or Next.js",
+      "Software Engineer with substantive React frontend responsibilities",
+      "Full-stack with substantive React frontend responsibilities",
+      "Backend-titled roles only when the actual responsibilities emphasize React frontend work"
+    ],
+    "insufficient_evidence": [
+      "React only mentioned as optional exposure in a predominantly backend role",
+      "Node.js or TypeScript alone without frontend responsibilities"
+    ],
+    "manual_review": [
+      "React Native-only roles: listed in CV, but user has not expanded the requested React web scope",
+      "Frontend roles with unspecified framework",
+      "Ambiguous frontend share in full-stack/backend roles"
+    ]
+  },
+  "automatic_submission_enabled": false,
+  "submission_note": "Matching criteria saved; runtime monitoring/matching and automatic submissions are not configured.",
+  "cv_source": "/Users/serhiikh/Desktop/Docs/MyCV/rework/Serhii_Khomenko_Front_End_Engineer.pdf",
+  "ignored_for_matching": [
+    "salary",
+    "seniority",
+    "years_of_experience",
+    "location",
+    "timezone",
+    "english_level",
+    "employment_type",
+    "industry"
+  ],
+  "technologies": {
+    "primary_frontend": [
+      "React",
+      "TypeScript",
+      "JavaScript",
+      "Next.js",
+      "Redux",
+      "React Hooks"
+    ],
+    "backend_and_data": [
+      "Node.js",
+      "MongoDB",
+      "GraphQL",
+      "Apollo",
+      "REST APIs",
+      "Socket.IO"
+    ],
+    "ui_and_styling": [
+      "HTML",
+      "CSS",
+      "SASS",
+      "BEM",
+      "Material-UI",
+      "Ant Design",
+      "Tailwind CSS",
+      "shadcn/ui",
+      "Radix UI"
+    ],
+    "build_and_delivery": [
+      "Git",
+      "Webpack",
+      "Vite",
+      "Docker",
+      "AWS",
+      "CI/CD",
+      "GitHub Actions"
+    ],
+    "quality": [
+      "Jest",
+      "Enzyme",
+      "React Testing Library",
+      "Cypress",
+      "Playwright"
+    ],
+    "ai_and_integrations": [
+      "LLM integration",
+      "OpenAI API",
+      "prompt engineering",
+      "streaming UX",
+      "Mixpanel",
+      "Stripe",
+      "Auth0",
+      "Contentful",
+      "Web3",
+      "Solidity"
+    ],
+    "other_cv_skills": [
+      "React Native",
+      "Vue",
+      "Angular",
+      "technical SEO",
+      "JSON-LD",
+      "Chrome Extensions",
+      "Manifest V3"
+    ],
+    "ai_development_tools": [
+      "Claude Code",
+      "GitHub Copilot",
+      "ChatGPT",
+      "Gemini"
+    ]
+  },
+  "technology_aliases": {
+    "React": [
+      "React.js",
+      "ReactJS",
+      "React JS"
+    ],
+    "Next.js": [
+      "NextJS",
+      "Next JS"
+    ],
+    "Node.js": [
+      "NodeJS",
+      "Node JS"
+    ],
+    "TypeScript": [
+      "TS"
+    ],
+    "JavaScript": [
+      "JS"
+    ],
+    "Redux": [
+      "Redux Toolkit"
+    ],
+    "React Hooks": [
+      "Hooks"
+    ],
+    "REST APIs": [
+      "REST",
+      "RESTful",
+      "RESTful APIs"
+    ],
+    "Socket.IO": [
+      "Socket IO",
+      "SocketIO"
+    ],
+    "Material-UI": [
+      "MUI",
+      "Material UI"
+    ],
+    "Tailwind CSS": [
+      "Tailwind"
+    ],
+    "shadcn/ui": [
+      "shadcn"
+    ],
+    "Radix UI": [
+      "Radix"
+    ],
+    "React Testing Library": [
+      "Testing Library",
+      "RTL"
+    ],
+    "Web3": [
+      "web3.js"
+    ],
+    "SASS": [
+      "SCSS"
+    ]
+  },
+  "matching_policy": {
+    "mode": "technology_and_frontend_responsibilities_with_remote_preference",
+    "primary_gate": "React or Next.js must be used or required for frontend work; framework-unspecified frontend roles go to review.",
+    "backend_gate": "Full-stack and backend-titled jobs require substantive frontend responsibilities involving React or Next.js. Backend stack overlap alone is insufficient.",
+    "ranking": "Rank by primary frontend overlap, then backend/UI/testing/delivery/integration overlap. Missing individual CV technologies is not a rejection.",
+    "require_all_cv_technologies": false,
+    "context": "Match responsibilities and required/preferred skills in the full description, not keyword occurrences alone. Use token boundaries for short aliases; distinguish React Native from React web.",
+    "additional_skills": "Vue, Angular, React Native and AI development tools are supporting CV skills; they do not independently qualify a role outside the requested React web scope.",
+    "evidence": "Return matched technologies with job-description excerpts, missing mandatory technical requirements, and why the frontend scope matches.",
+    "unknowns": "Missing or ambiguous technical requirements go to review rather than an invented match.",
+    "nontechnical_requirements": "Prefer remote roles as requested. Do not exclude or lower scores for salary, seniority, years of experience, location, timezone, English level, employment type or industry. Preserve stated restrictions as information; no fabricated eligibility or application answers."
+  },
+  "work_arrangement_preference": {
+    "preferred": "remote",
+    "mode": "soft_preference",
+    "source": "User: бажано всі ремоут",
+    "ranking": "Prioritize explicitly remote roles over hybrid and office roles among technically relevant vacancies.",
+    "unknown": "If the arrangement is unspecified, label it unknown; do not assume remote.",
+    "restrictions": "Preserve stated country and timezone restrictions; remote does not imply worldwide eligibility.",
+    "exclude_non_remote": false
+  }
+}

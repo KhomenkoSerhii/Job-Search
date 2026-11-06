@@ -1,0 +1,95 @@
+import { randomUUID } from 'node:crypto';
+import { canonical, idFor, readState, transaction } from './store';
+import { matchJob } from './match';
+import { fetchSource } from './sources';
+import { withSourceDeadline } from './network';
+import { sourceIssue } from './issues';
+import type { DirectState, Application } from './types';
+export function enqueue(state:DirectState,jobId:string,dispatch=true):void {
+ const job=state.jobs.find(j=>j.id===jobId);if(!job||job.closed)throw new Error('Вакансія недоступна');
+ if(state.applications.some(a=>a.jobId===jobId))throw new Error('Заявка для цієї вакансії вже є');
+ const now=new Date().toISOString();state.applications.push({id:idFor('application:'+jobId),jobId,dispatch,status:'queued',createdAt:now,updatedAt:now,message:'У черзі на перевірку форми',answers:{}});
+}
+type ScanOptions={force?:boolean;sourceId?:string;queueApplications?:boolean};
+async function runScan({force=false,sourceId,queueApplications=true}:ScanOptions={}):Promise<void> {
+ let allowed=false; const leaseId=randomUUID();
+ const state=await transaction(s=>{
+  if(sourceId!==undefined){
+   if(typeof sourceId!=="string"||!sourceId)throw new Error('Невалідне джерело');
+   const source=s.sources.find(x=>x.id===sourceId);
+   if(!source)throw new Error('Джерело не знайдено');
+   if(!source.enabled)throw new Error('Джерело призупинено');
+   if(s.scanLease&&s.scanLease>=Date.now())throw new Error('Перевірка вже триває');
+   s.scanLease=Date.now()+240000;s.scanLeaseId=leaseId;allowed=true;return;
+  }
+  if((s.settings.monitoring||force||s.fullScan?.status==='running')&&(!s.scanLease||s.scanLease<Date.now())){s.scanLease=Date.now()+240000;s.scanLeaseId=leaseId;allowed=true;}
+ });
+ if(!allowed)return;
+ try {
+ const full=sourceId===undefined&&state.fullScan?.status==='running'?state.fullScan:undefined;
+ const due=state.sources.filter(s=>s.enabled && (!s.nextCheck||Date.parse(s.nextCheck)<=Date.now())).sort((a,b)=>(Date.parse(a.nextCheck||'')||0)-(Date.parse(b.nextCheck||'')||0));
+ // Working sources have their own queue, independent of ATS and discovery failures.
+ const selected=sourceId!==undefined?state.sources.filter(s=>s.id===sourceId):full?state.sources.filter(s=>full.sourceIds.includes(s.id)&&!full.completed[s.id]).slice(0,10):[...due.filter(s=>s.baseline||s.status==='ok').slice(0,8),...due.filter(s=>!s.baseline&&s.status!=='ok').slice(0,2)];
+ const results=await Promise.allSettled(selected.map(source=>source.enabled?withSourceDeadline(()=>fetchSource(source)):Promise.resolve(null)));
+ await transaction(s=>{
+  if(s.scanLeaseId!==leaseId)return;
+  const now=new Date().toISOString();if(sourceId===undefined)s.lastScan=now;
+  results.forEach((result,i)=>{
+   const src=s.sources.find(x=>x.id===selected[i].id)!;
+   const run=full&&s.fullScan?.id===full.id?s.fullScan:undefined;
+   if(result.status==='fulfilled'&&result.value===null){if(run)run.completed[src.id]='skipped';return;}
+   if(run)run.completed[src.id]=result.status==='fulfilled'?'ok':'error';
+   src.lastChecked=now;
+   if(result.status==='rejected'){src.status='error';src.error=String(result.reason instanceof Error?result.reason.message:result.reason).slice(0,300);src.nextCheck=new Date(Date.now()+(sourceIssue(src.error)==='parser'||sourceIssue(src.error)==='missing'?24:1)*60*60*1000).toISOString();return;}
+   const data=result.value!;const known:Record<string,string>={};src.status='ok';src.error=undefined;src.count=data.jobs.length;src.ats=data.ats;src.url=data.url;
+   src.nextCheck=new Date(Date.now()+s.settings.intervalMinutes*60000).toISOString();
+   for(const raw of data.jobs){
+    const url=canonical(raw.url),id=idFor(url),fingerprint=idFor(raw.title+raw.description);known[id]=fingerprint;
+    const old=s.jobs.find(j=>j.id===id),match=matchJob(raw.title,raw.description);
+    if(match.kind==='skip'&&!old)continue;
+    const fresh=!!src.baseline&&!src.known[id]&&!old;
+    const job={...raw,url,id,sourceId:src.id,company:src.name,firstSeen:old?.firstSeen||now,lastSeen:now,updatedAt:old&&src.known[id]===fingerprint?old.updatedAt:now,isNew:old?.isNew||fresh,viewed:old?.viewed||false,closed:false,match};
+    if(old)s.jobs[s.jobs.indexOf(old)]=job;else s.jobs.push(job);
+    if(fresh&&match.kind==='match'&&queueApplications&&s.settings.autoApply&&!full&&!s.applications.some(a=>a.jobId===id))enqueue(s,id);
+   }
+   if(data.complete){for(const job of s.jobs.filter(j=>j.sourceId===src.id))if(!known[job.id])job.closed=true;src.known=known;}else src.known={...src.known,...known};
+   src.baseline=true;
+  });
+  if(full&&s.fullScan?.id===full.id&&full.sourceIds.every(id=>s.fullScan!.completed[id])){s.fullScan.status='completed';s.fullScan.finishedAt=now;}
+ });
+ } finally {await transaction(s=>{if(s.scanLeaseId===leaseId){s.scanLease=undefined;s.scanLeaseId=undefined;}});}
+}
+export async function scan(force=false):Promise<void> {await runScan({force});}
+export async function scanSource(sourceId:string):Promise<void> {await runScan({sourceId,queueApplications:false});}
+export async function fullScanAction(action:'start'|'pause'|'resume'):Promise<void> {
+ await transaction(s=>{
+  if(action==='start'){
+   if(s.fullScan&&s.fullScan.status!=='completed')throw new Error('Обхід уже є — продовж його');
+   s.settings.autoApply=false;
+   // Fresh rebuild: drop stale jobs (keep ones with applications) and per-source baselines.
+   const linked=new Set(s.applications.map(a=>a.jobId));
+   s.jobs=s.jobs.filter(j=>linked.has(j.id));
+   for(const src of s.sources){src.known={};src.baseline=false;src.count=0;}
+   const sourceIds=s.sources.filter(x=>x.enabled).map(x=>x.id);
+   s.fullScan={id:randomUUID(),status:sourceIds.length?'running':'completed',startedAt:new Date().toISOString(),sourceIds,completed:{}};
+  }else if(s.fullScan&&s.fullScan.status!=='completed')s.fullScan.status=action==='pause'?'paused':'running';
+  else throw new Error('Немає активного обходу');
+ });
+}
+export async function claim():Promise<{application:Application;job:DirectState['jobs'][number];candidate:DirectState['candidate']}|null> {
+ let task:Awaited<ReturnType<typeof claim>>=null;
+ await transaction(s=>{
+  if(!s.settings.autoApply||s.fullScan?.status==='running')return;
+  const now=Date.now();s.workerHeartbeat=new Date(now).toISOString();
+  for(const a of s.applications)if(['processing','submitting'].includes(a.status)&&now-Date.parse(a.updatedAt)>120000){a.status=a.status==='submitting'?'uncertain':'needs_input';a.message='Worker перервався. Перевір результат перед повторною дією.';}
+  const today=new Date().toISOString().slice(0,10);
+  if(s.applications.filter(a=>['submitted','submitting','uncertain'].includes(a.status)&&a.updatedAt.startsWith(today)).length>=s.settings.dailyLimit)return;
+  if(!s.candidate.name||!s.candidate.email||!s.candidate.resumeName)return;
+  const a=s.applications.find(a=>a.status==='queued');if(!a)return;
+  const job=s.jobs.find(j=>j.id===a.jobId);
+  if(!job||job.closed||(job.match.kind!=='match'&&a.dispatch)){a.status='cancelled';a.message='Вакансія закрита';return;}
+  if(now-Date.parse(job.lastSeen)>30*60000){const source=s.sources.find(x=>x.id===job.sourceId);if(source)source.nextCheck=undefined;return;}
+  a.status='processing';a.updatedAt=new Date().toISOString();task={application:{...a},job:{...job},candidate:{...s.candidate}};
+ });return task;
+}
+export async function snapshot(){const s=await readState();return {...s,sources:s.sources.map(({known,...source})=>({...source,trackedCount:Object.keys(known).length})),jobs:s.jobs.filter(j=>j.match.kind!=='skip').sort((a,b)=>Number(!!a.viewed)-Number(!!b.viewed)||Number(b.isNew)-Number(a.isNew)||Number(b.remote==='remote')-Number(a.remote==='remote')||b.match.score-a.match.score)};}
