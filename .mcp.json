@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "direct-jobs": {
+      "command": "node",
+      "args": ["scripts/direct-mcp.mjs"]
+    }
+  }
+}
