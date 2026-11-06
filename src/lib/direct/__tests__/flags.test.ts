@@ -24,6 +24,24 @@ describe("jobFlags", () => {
     expect(flags("Candidates need US citizenship and a security clearance.")).toEqual(["location"]);
   });
 
+  it("flags location lists outside Ukraine and Europe only", () => {
+    const loc = (...locations: string[]) => jobFlags({ title: "Dev", company: "Acme", description: "React", locations }).map((f) => f.kind);
+    expect(loc("Bangalore, India")).toEqual(["location"]);
+    expect(loc("Remote, Canada; Remote, United States")).toEqual(["location"]);
+    expect(loc("Remote US")).toEqual(["location"]);
+    expect(loc("PostalAddress, Remote.LATAM-country, Remote.AR")).toEqual(["location"]);
+    expect(loc("Remote (Europe)")).toEqual([]);
+    expect(loc("Київ, Варшава (Польща), віддалено")).toEqual([]);
+    expect(loc("Bulgaria, Croatia, Poland, Ukraine")).toEqual([]);
+    expect(loc("Remote, United States", "Remote UK")).toEqual([]);
+    expect(loc("віддалено")).toEqual([]);
+    expect(loc("за кордоном, віддалено")).toEqual([]);
+    expect(loc("Gibraltar")).toEqual([]);
+    expect(loc()).toEqual([]);
+    const [flag] = jobFlags({ title: "Dev", company: "Acme", description: "React", locations: ["Remote Canada"] });
+    expect(flag.evidence).toBe("Локації: Remote Canada");
+  });
+
   it("ignores residency wording that includes Ukraine or Europe", () => {
     expect(flags("You must be based in Poland or Ukraine.")).toEqual([]);
     expect(flags("You should be located in Europe.")).toEqual([]);
