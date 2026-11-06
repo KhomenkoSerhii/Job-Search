@@ -1,5 +1,6 @@
 import { publicText } from "./network";
 import { fetchIntellias } from "./intellias";
+import { fetchDouCompany, DOU_RECHECK_MINUTES } from "./dou";
 import { stripHtml } from "../fetchers/shared";
 import type { DirectSource, DirectJob } from "./types";
 import { arrangement } from "./match";
@@ -77,9 +78,20 @@ async function atsJobs(ats:string):Promise<RawJob[]> {
  }
  return jobs;
 }
-export async function fetchSource(source:DirectSource):Promise<{jobs:RawJob[];ats?:string;url:string;complete:boolean}> {
+export type SourceResult={jobs:RawJob[];ats?:string;url:string;complete:boolean;recheckMinutes?:number};
+export async function fetchSource(source:DirectSource):Promise<SourceResult> {
  if(new URL(source.url).hostname==='career.intellias.com')return fetchIntellias(source);
  if(source.ats)return {jobs:await atsJobs(source.ats),ats:source.ats,url:source.url,complete:true};
+ try{return await fetchSite(source);}
+ catch(siteError){
+  if(!source.dou)throw siteError;
+  // The site gave nothing usable; the company's DOU feed is the fallback. Keep the site
+  // error first in the message so issue classification still reflects the site.
+  try{return {...await fetchDouCompany(source.dou),url:source.url,recheckMinutes:DOU_RECHECK_MINUTES};}
+  catch(douError){throw new Error(`${siteError instanceof Error?siteError.message:String(siteError)}; DOU: ${douError instanceof Error?douError.message:String(douError)}`);}
+ }
+}
+async function fetchSite(source:DirectSource):Promise<SourceResult> {
  const page=await publicText(source.url),ats=detectAts(page.url+' '+page.text);
  if(ats)return {jobs:await atsJobs(ats),ats,url:page.url,complete:true};
  const found=structuredJobs(page.text,page.url);

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { canonical, idFor, readState, transaction } from './store';
+import { canonical, douSlugs, idFor, readState, transaction } from './store';
 import { matchJob } from './match';
 import { fetchSource } from './sources';
 import { withSourceDeadline } from './network';
@@ -12,8 +12,9 @@ export function enqueue(state:DirectState,jobId:string,dispatch=true):void {
 }
 type ScanOptions={force?:boolean;sourceId?:string;queueApplications?:boolean};
 async function runScan({force=false,sourceId,queueApplications=true}:ScanOptions={}):Promise<void> {
- let allowed=false; const leaseId=randomUUID();
+ let allowed=false; const leaseId=randomUUID(); const slugs=await douSlugs();
  const state=await transaction(s=>{
+  for(const src of s.sources)if(src.dou===undefined)src.dou=slugs.get(src.id)??'';
   if(sourceId!==undefined){
    if(typeof sourceId!=="string"||!sourceId)throw new Error('Невалідне джерело');
    const source=s.sources.find(x=>x.id===sourceId);
@@ -42,7 +43,7 @@ async function runScan({force=false,sourceId,queueApplications=true}:ScanOptions
    src.lastChecked=now;
    if(result.status==='rejected'){src.status='error';src.error=String(result.reason instanceof Error?result.reason.message:result.reason).slice(0,300);src.nextCheck=new Date(Date.now()+(sourceIssue(src.error)==='parser'||sourceIssue(src.error)==='missing'?24:1)*60*60*1000).toISOString();return;}
    const data=result.value!;const known:Record<string,string>={};src.status='ok';src.error=undefined;src.count=data.jobs.length;src.ats=data.ats;src.url=data.url;
-   src.nextCheck=new Date(Date.now()+s.settings.intervalMinutes*60000).toISOString();
+   src.nextCheck=new Date(Date.now()+Math.max(s.settings.intervalMinutes,data.recheckMinutes??0)*60000).toISOString();
    for(const raw of data.jobs){
     const url=canonical(raw.url),id=idFor(url),fingerprint=idFor(raw.title+raw.description);known[id]=fingerprint;
     const old=s.jobs.find(j=>j.id===id),match=matchJob(raw.title,raw.description);

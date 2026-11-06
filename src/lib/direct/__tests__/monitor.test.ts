@@ -2,7 +2,7 @@ import { beforeEach,describe,it,expect,vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import type { DirectState } from '../types';
 const mocks=vi.hoisted(()=>({state:null as unknown as DirectState,fetch:vi.fn()}));
-vi.mock('../store',()=>({transaction:async(fn:(s:DirectState)=>void)=>{fn(mocks.state);return structuredClone(mocks.state);},readState:async()=>mocks.state,idFor:(x:string)=>createHash('sha256').update(x).digest('hex').slice(0,24),canonical:(x:string)=>x.replace(/\/$/,'')}));
+vi.mock('../store',()=>({douSlugs:async()=>new Map([['s','example']]),transaction:async(fn:(s:DirectState)=>void)=>{fn(mocks.state);return structuredClone(mocks.state);},readState:async()=>mocks.state,idFor:(x:string)=>createHash('sha256').update(x).digest('hex').slice(0,24),canonical:(x:string)=>x.replace(/\/$/,'')}));
 vi.mock('../sources',()=>({fetchSource:(...args:unknown[])=>mocks.fetch(...args)}));
 import { scan,scanSource,enqueue,claim,fullScanAction,snapshot } from '../monitor';
 const job={title:'Frontend Engineer',url:'https://jobs.example.com/1',applyUrl:'https://jobs.example.com/1/apply',description:'Build React interfaces with TypeScript.',locations:['Remote'],remote:'remote',published:null};
@@ -75,6 +75,19 @@ it('puts viewed jobs last and restores unchecked jobs to normal ordering',async(
  await scan();const job=mocks.state.jobs[0];mocks.state.jobs.push({...job,id:'second',url:'https://jobs.example.com/second',viewed:false,isNew:false});
  job.viewed=true;job.isNew=true;expect((await snapshot()).jobs.map(j=>j.id)).toEqual(['second',job.id]);
  job.viewed=false;expect((await snapshot()).jobs[0].id).toBe(job.id);
+});
+
+describe('DOU fallback scheduling',()=>{
+ it('backfills the DOU slug of existing sources once',async()=>{
+  mocks.state.sources.push({...mocks.state.sources[0],id:'other',known:{}});
+  await scan();
+  expect(mocks.state.sources.map(s=>s.dou)).toEqual(['example','']);
+ });
+ it('waits for the longer recheck interval a source asks for',async()=>{
+  mocks.fetch.mockResolvedValue({jobs:[job],url:'https://example.com',complete:true,recheckMinutes:360});
+  const start=Date.now();await scan();
+  expect(Date.parse(mocks.state.sources[0].nextCheck!)-start).toBeGreaterThanOrEqual(360*60000);
+ });
 });
 
 describe('continuous monitoring priorities',()=>{

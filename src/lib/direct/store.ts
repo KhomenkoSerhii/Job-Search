@@ -3,16 +3,27 @@ import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { COMPANY_PACKS } from "../catalog";
 import type { DirectState, DirectSource } from "./types";
+import { douSlug } from "./dou";
 export const DATA_DIR = process.env.DIRECT_DATA_DIR || path.join(process.cwd(), ".direct");
 export const idFor = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 24);
 export const canonical = (value: string) => { const u = new URL(value); u.hash = ""; for (const k of [...u.searchParams.keys()]) if (/^(utm_|from$|source$)/.test(k)) u.searchParams.delete(k); return u.href.replace(/\/$/, ""); };
+type CatalogCompany = {name: string; website: string; career_url: string; dou_url?: string; website_status: string; directory_vacancy_count?:number};
+async function readCatalog(): Promise<CatalogCompany[]> {
+  return JSON.parse(await readFile(path.join(process.cwd(), "research/ua-companies/companies.json"), "utf8"));
+}
+const catalogSources = (catalog: CatalogCompany[]) =>
+  catalog.filter(c => c.website_status === "listed_on_source_not_live_verified").map(c => ({c, url: c.career_url || c.website}));
+let slugs: Promise<Map<string,string>> | undefined;
+/** Source id → DOU slug, to backfill sources created before the DOU fallback existed. */
+export function douSlugs(): Promise<Map<string,string>> {
+  slugs ??= readCatalog().then(catalog => new Map(catalogSources(catalog).map(({c, url}) => [idFor(canonical(url)), douSlug(c.dou_url || "")])));
+  return slugs;
+}
 async function initial(): Promise<DirectState> {
-  const file = path.join(process.cwd(), "research/ua-companies/companies.json");
-  const catalog = JSON.parse(await readFile(file, "utf8")) as {name: string; website: string; career_url: string; website_status: string; directory_vacancy_count?:number}[];
+  const catalog = await readCatalog();
   const sources: DirectSource[] = [];
-  for (const c of catalog.filter(c => c.website_status === "listed_on_source_not_live_verified")) {
-    const url = c.career_url || c.website;
-    sources.push({id:idFor(canonical(url)), name:c.name, url, enabled:true, status:"pending", known:{}});
+  for (const {c, url} of catalogSources(catalog)) {
+    sources.push({id:idFor(canonical(url)), name:c.name, url, enabled:true, status:"pending", known:{}, dou:douSlug(c.dou_url || "")});
   }
   const named: Record<string,string> = {ajax:"Ajax Systems", nix:"N-iX", "people-ai":"People.ai", devpro:"Dev-Pro", verygoodsecurity:"Very Good Security"};
   for (const ats of COMPANY_PACKS.filter(p => ["uaProduct","uaServices"].includes(p.id)).flatMap(p=>p.lines)) {
