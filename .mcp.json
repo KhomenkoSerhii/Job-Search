@@ -2,7 +2,10 @@
   "mcpServers": {
     "direct-jobs": {
       "command": "node",
-      "args": ["scripts/direct-mcp.mjs"]
+      "args": [
+        "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+        "scripts/direct-mcp.mjs"
+      ]
     }
   }
 }

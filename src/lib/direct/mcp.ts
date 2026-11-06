@@ -1,7 +1,8 @@
 // Read-only queries behind the direct-jobs MCP server (scripts/direct-mcp.mjs).
 // Only job and source data leaves this module; candidate details never do.
-// Type-only imports keep it loadable by plain Node (type stripping).
+// Imports keep explicit .ts extensions so plain Node (type stripping) can load it.
 import type { DirectJob, DirectState } from "./types";
+import { jobFlags } from "./flags.ts";
 
 export interface JobQuery {
   query?: string;
@@ -10,6 +11,7 @@ export interface JobQuery {
   includeViewed?: boolean;
   includeClosed?: boolean;
   remoteOnly?: boolean;
+  excludeFlagged?: boolean;
   limit?: number;
 }
 
@@ -21,6 +23,7 @@ function summary(job: DirectJob) {
     id: job.id, company: job.company, title: job.title, url: job.url,
     remote: job.remote, locations: job.locations, score: job.match.score, kind: job.match.kind,
     isNew: job.isNew, viewed: !!job.viewed, closed: job.closed, firstSeen: job.firstSeen,
+    flags: jobFlags(job),
   };
 }
 
@@ -35,6 +38,7 @@ export function searchJobs(state: DirectState, q: JobQuery) {
       (q.includeViewed || !j.viewed) &&
       (!q.onlyNew || j.isNew) &&
       (!q.remoteOnly || j.remote === "remote") &&
+      (!q.excludeFlagged || jobFlags(j).length === 0) &&
       terms.every((t) => `${j.title} ${j.company} ${j.description} ${j.locations.join(" ")}`.toLowerCase().includes(t)))
     .sort((a, b) => b.match.score - a.match.score || Date.parse(b.firstSeen) - Date.parse(a.firstSeen));
   return { total: found.length, jobs: found.slice(0, limit).map(summary) };

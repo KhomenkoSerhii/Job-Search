@@ -48,6 +48,12 @@ describe("searchJobs", () => {
     expect(r.total).toBe(3);
   });
 
+  it("lists red flags and can hide flagged jobs", () => {
+    const flagged = state([job({ id: "g", description: "A sportsbook and casino product" }), job({ id: "h" })]);
+    expect(searchJobs(flagged, {}).jobs.find((j) => j.id === "g")?.flags.map((f) => f.kind)).toEqual(["gambling"]);
+    expect(searchJobs(flagged, { excludeFlagged: true }).jobs.map((j) => j.id)).toEqual(["h"]);
+  });
+
   it("never exposes candidate details", () => {
     expect(JSON.stringify(searchJobs(s, {}))).not.toContain("private@example.com");
   });

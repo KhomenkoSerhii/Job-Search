@@ -20,7 +20,7 @@ const guard=fn=>async args=>{try{return await fn(args);}catch(e){return fail(e.m
 const server=new McpServer({name:'direct-jobs',version:'1.0.0'});
 server.registerTool('search_jobs',{
  title:'Search jobs',
- description:'Search vacancies collected from company career pages, best matches first. Unviewed open jobs only unless asked otherwise. Words in query must all appear in the title, company, description or location.',
+ description:'Search vacancies collected from company career pages, best matches first. Each job lists red flags with the sentence that triggered them. Unviewed open jobs only unless asked otherwise. Words in query must all appear in the title, company, description or location.',
  inputSchema:{
   query:z.string().optional().describe('Space-separated words, e.g. "react remote"'),
   kind:z.enum(['match','review','any']).optional().describe('match = fits the profile, review = needs a human look; default any'),
@@ -28,6 +28,7 @@ server.registerTool('search_jobs',{
   includeViewed:z.boolean().optional(),
   includeClosed:z.boolean().optional(),
   remoteOnly:z.boolean().optional(),
+  excludeFlagged:z.boolean().optional().describe('Hide jobs with red flags (gambling, adult, residency outside Ukraine, unpaid)'),
   limit:z.number().int().min(1).max(50).optional().describe('Default 20'),
  },
  annotations:{readOnlyHint:true},
