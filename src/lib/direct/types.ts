@@ -26,6 +26,6 @@ export interface FullScan {
 export interface DirectState {
   version: 1; sources: DirectSource[]; jobs: DirectJob[]; applications: Application[];
   settings: { monitoring: boolean; autoApply: boolean; intervalMinutes: number; dailyLimit: number };
-  candidate: Candidate; workerMode?: "scan-only" | "applications"; workerHeartbeat?: string; lastScan?: string; scanLease?: number; scanLeaseId?: string; fullScan?: FullScan;
+  candidate: Candidate; workerMode?: "scan-only" | "applications"; workerHeartbeat?: string; lastScan?: string; scanLease?: number; scanLeaseId?: string; fullScan?: FullScan; startupsRefresh?: { status: "running" | "done" | "error"; startedAt: string; finishedAt?: string; error?: string; count?: number };
   totalCatalog: number;
 }

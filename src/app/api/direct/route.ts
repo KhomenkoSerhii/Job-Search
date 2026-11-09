@@ -4,7 +4,8 @@ import { spawn } from 'node:child_process';
 import { openSync, closeSync } from 'node:fs';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
-import { DATA_DIR, readState, transaction } from '@/lib/direct/store';
+import { DATA_DIR, readState, transaction, startupCount } from '@/lib/direct/store';
+import { refreshStatus } from '@/lib/direct/startups-refresh';
 import { scan, scanSource, snapshot, enqueue, claim, fullScanAction } from '@/lib/direct/monitor';
 import type { ApplicationStatus } from '@/lib/direct/types';
 export const runtime='nodejs';
@@ -25,6 +26,12 @@ async function access(request:Request,write=false):Promise<{token:string;worker:
 function launchMonitor(request:Request,full=false){
  const log=openSync(path.join(DATA_DIR,'worker.log'),'a',0o600);
  try{const child=spawn(process.execPath,[path.join(process.cwd(),'scripts/direct-worker.mjs'),'--scan-only',...(full?['--full-scan']:[])],{cwd:process.cwd(),detached:true,stdio:['ignore',log,log],env:{...process.env,DIRECT_APP_URL:new URL(request.url).origin,DIRECT_DATA_DIR:DATA_DIR}});child.on('error',()=>{});child.unref();}finally{closeSync(log);}
+}
+function launchStartupsRefresh(){
+ const finish=(status:'done'|'error',error?:string)=>void (async()=>{const count=status==='done'?await startupCount().catch(()=>0):undefined;await transaction(s=>{s.startupsRefresh={...s.startupsRefresh,status,startedAt:s.startupsRefresh?.startedAt||new Date().toISOString(),finishedAt:new Date().toISOString(),error,count};});})().catch(()=>{});
+ let log:number|undefined;
+ try{log=openSync(path.join(DATA_DIR,'startups.log'),'a',0o600);const child=spawn(process.execPath,[path.join(process.cwd(),'research/startups/collect.mjs')],{cwd:process.cwd(),stdio:['ignore',log,log]});let done=false;const end=(status:'done'|'error',error?:string)=>{if(!done){done=true;finish(status,error);}};child.on('error',e=>end('error',e.message));child.on('exit',code=>end(code===0?'done':'error',code===0?undefined:`Код виходу ${code}`));}
+ catch(e){finish('error',e instanceof Error?e.message:String(e));}finally{if(log!==undefined)closeSync(log);}
 }
 const error=(e:unknown)=>NextResponse.json({error:e instanceof Error?e.message:String(e)},{status:400});
 export async function GET(request:Request){try{
@@ -48,6 +55,10 @@ export async function POST(request:Request){try{
    if(start){const log=openSync(path.join(DATA_DIR,'worker.log'),'a',0o600);try{const child=spawn(process.execPath,[path.join(process.cwd(),'scripts/direct-worker.mjs'),'--scan-only'],{cwd:process.cwd(),detached:true,stdio:['ignore',log,log],env:{...process.env,DIRECT_APP_URL:new URL(request.url).origin,DIRECT_DATA_DIR:DATA_DIR}});child.on('error',()=>{});child.unref();}finally{closeSync(log);}}break;
   }
   case 'full_start':case 'full_pause':case 'full_resume':await fullScanAction(body.action==='full_start'?'start':body.action==='full_pause'?'pause':'resume');if(body.action!=='full_pause'){const s=await readState();if(!s.workerHeartbeat||Date.now()-Date.parse(s.workerHeartbeat)>300000)launchMonitor(request,true);}break;
+  case 'startups_refresh':{
+   await transaction(s=>{if(refreshStatus(s.startupsRefresh)==='running')throw new Error('Оновлення списку стартапів уже триває');s.startupsRefresh={status:'running',startedAt:new Date().toISOString()};});
+   launchStartupsRefresh();break;
+  }
   case 'scan':await scan(true);break;
   case 'scan_source':if(typeof body.id!=='string')throw new Error('Невалідне джерело');await scanSource(body.id);break;
   case 'tick':if(!worker)throw new Error('Лише worker');await transaction(s=>{s.workerHeartbeat=new Date().toISOString();s.workerMode=body.scanOnly?'scan-only':'applications';});await scan();break;

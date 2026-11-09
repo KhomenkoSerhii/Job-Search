@@ -19,10 +19,14 @@ export const atsUrl = (ats: string) => {
   return platform === "lever" ? `https://jobs.lever.co/${slug}` : platform === "ashby" ? `https://jobs.ashbyhq.com/${slug}` : platform === "greenhouse" ? `https://job-boards.greenhouse.io/${slug}` : platform === "workable" ? `https://apply.workable.com/${slug}` : `https://careers.smartrecruiters.com/${slug}`;
 };
 export interface StartupEntry { id: string; name: string; ats: string; url: string }
-let startups: Promise<StartupEntry[]> | undefined;
-/** Startup boards from research/startups/startups.json; empty when the file is missing or invalid. */
-export function startupList(): Promise<StartupEntry[]> {
-  startups ??= readFile(path.join(process.cwd(), "research/startups/startups.json"), "utf8").then(raw => {
+const startupsFile = () => path.join(process.cwd(), "research/startups/startups.json");
+let startups: {mtime: number; list: Promise<StartupEntry[]>} | undefined;
+/** Startup boards from research/startups/startups.json; empty when the file is missing or invalid. Re-read when the file's mtime changes. */
+export async function startupList(): Promise<StartupEntry[]> {
+  const mtime = await stat(startupsFile()).then(i => i.mtimeMs, () => -1);
+  if (mtime < 0) { startups = undefined; return []; }
+  if (startups?.mtime === mtime) return startups.list;
+  const entry = {mtime, list: readFile(startupsFile(), "utf8").then(raw => {
     const list: unknown = JSON.parse(raw), out = new Map<string, StartupEntry>();
     if (!Array.isArray(list)) return [];
     for (const x of list) {
@@ -31,9 +35,12 @@ export function startupList(): Promise<StartupEntry[]> {
       if (!out.has(id)) out.set(id, {id, name: x.name, ats: x.ats, url});
     }
     return [...out.values()];
-  }).catch(() => { startups = undefined; return []; }); // not cached on failure: the file may appear later
-  return startups;
+  }).catch(() => { if (startups === entry) startups = undefined; return []; })}; // not cached on failure: the file may be fixed later
+  startups = entry;
+  return entry.list;
 }
+/** Number of startups in the current startups.json; 0 when missing or invalid. */
+export const startupCount = async () => (await startupList()).length;
 let slugs: Promise<Map<string,string>> | undefined;
 /** Source id → DOU slug, to backfill sources created before the DOU fallback existed. */
 export function douSlugs(): Promise<Map<string,string>> {
