@@ -1,0 +1,3884 @@
+[
+  {
+    "name": "Stripe",
+    "ats": "greenhouse:stripe",
+    "website": "http://stripe.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2009",
+    "jobs": 767,
+    "relevantJobs": 82,
+    "checkedAt": "2026-11-09T09:24:00.969Z"
+  },
+  {
+    "name": "ClickHouse",
+    "ats": "ashby:clickhouse",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 201,
+    "relevantJobs": 58,
+    "checkedAt": "2026-11-09T09:24:06.938Z"
+  },
+  {
+    "name": "Mozilla",
+    "ats": "greenhouse:mozilla",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 114,
+    "relevantJobs": 58,
+    "checkedAt": "2026-11-09T09:24:06.529Z"
+  },
+  {
+    "name": "Shield AI",
+    "ats": "lever:shieldai",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 664,
+    "relevantJobs": 57,
+    "checkedAt": "2026-11-09T09:24:09.126Z"
+  },
+  {
+    "name": "Reddit",
+    "ats": "greenhouse:reddit",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 163,
+    "relevantJobs": 44,
+    "checkedAt": "2026-11-09T09:24:06.334Z"
+  },
+  {
+    "name": "Scale AI",
+    "ats": "greenhouse:scaleai",
+    "website": "http://scale.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2016",
+    "jobs": 168,
+    "relevantJobs": 35,
+    "checkedAt": "2026-11-09T09:23:47.208Z"
+  },
+  {
+    "name": "TRM Labs",
+    "ats": "ashby:trm-labs",
+    "website": "https://trmlabs.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2019",
+    "jobs": 115,
+    "relevantJobs": 23,
+    "checkedAt": "2026-11-09T09:22:54.142Z"
+  },
+  {
+    "name": "Alpaca",
+    "ats": "greenhouse:alpaca",
+    "website": "https://alpaca.markets/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2019",
+    "jobs": 68,
+    "relevantJobs": 23,
+    "checkedAt": "2026-11-09T09:22:50.225Z"
+  },
+  {
+    "name": "Vanta",
+    "ats": "ashby:vanta",
+    "website": "https://vanta.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2018",
+    "jobs": 85,
+    "relevantJobs": 22,
+    "checkedAt": "2026-11-09T09:23:03.564Z"
+  },
+  {
+    "name": "Gusto",
+    "ats": "greenhouse:gusto",
+    "website": "https://gusto.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2012",
+    "jobs": 83,
+    "relevantJobs": 20,
+    "checkedAt": "2026-11-09T09:23:58.065Z"
+  },
+  {
+    "name": "Legora",
+    "ats": "ashby:legora",
+    "website": "https://www.legora.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 318,
+    "relevantJobs": 17,
+    "checkedAt": "2026-11-09T09:19:12.141Z"
+  },
+  {
+    "name": "K2 Space",
+    "ats": "greenhouse:k2spacecorporation",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 253,
+    "relevantJobs": 17,
+    "checkedAt": "2026-11-09T09:24:07.025Z"
+  },
+  {
+    "name": "Relativity Space",
+    "ats": "greenhouse:relativity",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 407,
+    "relevantJobs": 15,
+    "checkedAt": "2026-11-09T09:24:07.231Z"
+  },
+  {
+    "name": "Justworks",
+    "ats": "greenhouse:justworks",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 111,
+    "relevantJobs": 14,
+    "checkedAt": "2026-11-09T09:24:06.375Z"
+  },
+  {
+    "name": "Instacart",
+    "ats": "greenhouse:instacart",
+    "website": "https://www.instacart.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2012",
+    "jobs": 90,
+    "relevantJobs": 14,
+    "checkedAt": "2026-11-09T09:23:59.793Z"
+  },
+  {
+    "name": "Flexport",
+    "ats": "greenhouse:flexport",
+    "website": "https://www.flexport.com/careers/jobs/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2014",
+    "jobs": 189,
+    "relevantJobs": 13,
+    "checkedAt": "2026-11-09T09:23:53.621Z"
+  },
+  {
+    "name": "Tailor",
+    "ats": "ashby:tailor",
+    "website": "https://www.tailor.tech/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 54,
+    "relevantJobs": 12,
+    "checkedAt": "2026-11-09T09:21:25.449Z"
+  },
+  {
+    "name": "ICEYE",
+    "ats": "ashby:iceye",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 194,
+    "relevantJobs": 11,
+    "checkedAt": "2026-11-09T09:24:06.269Z"
+  },
+  {
+    "name": "Hive",
+    "ats": "lever:hive",
+    "website": "http://www.hive.co",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2014",
+    "jobs": 72,
+    "relevantJobs": 11,
+    "checkedAt": "2026-11-09T09:23:55.517Z"
+  },
+  {
+    "name": "Amplitude",
+    "ats": "ashby:amplitude",
+    "website": "https://amplitude.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2012",
+    "jobs": 51,
+    "relevantJobs": 11,
+    "checkedAt": "2026-11-09T09:23:58.783Z"
+  },
+  {
+    "name": "Astranis",
+    "ats": "greenhouse:astranis",
+    "website": "http://www.astranis.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2016",
+    "jobs": 189,
+    "relevantJobs": 10,
+    "checkedAt": "2026-11-09T09:23:41.333Z"
+  },
+  {
+    "name": "Twenty",
+    "ats": "ashby:twenty",
+    "website": "https://twenty.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 48,
+    "relevantJobs": 10,
+    "checkedAt": "2026-11-09T09:20:42.317Z"
+  },
+  {
+    "name": "BCC",
+    "ats": "greenhouse:blackcanyonconsulting",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 83,
+    "relevantJobs": 9,
+    "checkedAt": "2026-11-09T09:24:07.399Z"
+  },
+  {
+    "name": "Fieldguide",
+    "ats": "ashby:fieldguide",
+    "website": "http://fieldguide.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 42,
+    "relevantJobs": 9,
+    "checkedAt": "2026-11-09T09:22:41.719Z"
+  },
+  {
+    "name": "AiPrise",
+    "ats": "ashby:aiprise",
+    "website": "https://aiprise.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 19,
+    "relevantJobs": 9,
+    "checkedAt": "2026-11-09T09:21:31.977Z"
+  },
+  {
+    "name": "Zip",
+    "ats": "ashby:zip",
+    "website": "https://ziphq.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 96,
+    "relevantJobs": 8,
+    "checkedAt": "2026-11-09T09:22:32.431Z"
+  },
+  {
+    "name": "Ashby",
+    "ats": "ashby:ashby",
+    "website": "https://www.ashbyhq.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2019",
+    "jobs": 73,
+    "relevantJobs": 8,
+    "checkedAt": "2026-11-09T09:22:46.668Z"
+  },
+  {
+    "name": "SentiLink",
+    "ats": "ashby:sentilink",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 41,
+    "relevantJobs": 8,
+    "checkedAt": "2026-11-09T09:24:06.172Z"
+  },
+  {
+    "name": "ARQ",
+    "ats": "ashby:arq",
+    "website": "https://www.arqfinance.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 36,
+    "relevantJobs": 8,
+    "checkedAt": "2026-11-09T09:22:05.719Z"
+  },
+  {
+    "name": "Clara",
+    "ats": "greenhouse:clara",
+    "website": "http://askclara.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2026",
+    "jobs": 162,
+    "relevantJobs": 7,
+    "checkedAt": "2026-11-09T09:17:08.982Z"
+  },
+  {
+    "name": "Apollo.io",
+    "ats": "greenhouse:apolloio",
+    "website": "https://www.apollo.io/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2016",
+    "jobs": 50,
+    "relevantJobs": 7,
+    "checkedAt": "2026-11-09T09:23:40.852Z"
+  },
+  {
+    "name": "Encord",
+    "ats": "ashby:encord",
+    "website": "https://encord.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 40,
+    "relevantJobs": 7,
+    "checkedAt": "2026-11-09T09:21:45.334Z"
+  },
+  {
+    "name": "Flex",
+    "ats": "ashby:flex",
+    "website": "https://www.withflex.com/shop",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 32,
+    "relevantJobs": 7,
+    "checkedAt": "2026-11-09T09:20:59.914Z"
+  },
+  {
+    "name": "Replit",
+    "ats": "ashby:replit",
+    "website": "https://replit.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2018",
+    "jobs": 28,
+    "relevantJobs": 7,
+    "checkedAt": "2026-11-09T09:23:11.731Z"
+  },
+  {
+    "name": "CircuitHub",
+    "ats": "ashby:circuithub",
+    "website": "https://circuithub.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2012",
+    "jobs": 13,
+    "relevantJobs": 7,
+    "checkedAt": "2026-11-09T09:23:57.882Z"
+  },
+  {
+    "name": "Circleback",
+    "ats": "ashby:circleback",
+    "website": "https://circleback.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 10,
+    "relevantJobs": 7,
+    "checkedAt": "2026-11-09T09:19:23.778Z"
+  },
+  {
+    "name": "Kraken Tech",
+    "ats": "ashby:krakentech",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 75,
+    "relevantJobs": 6,
+    "checkedAt": "2026-11-09T09:24:06.848Z"
+  },
+  {
+    "name": "Astro Mechanica",
+    "ats": "ashby:astro-mechanica",
+    "website": "https://astromecha.co/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 46,
+    "relevantJobs": 6,
+    "checkedAt": "2026-11-09T09:19:20.544Z"
+  },
+  {
+    "name": "Adaptyv",
+    "ats": "ashby:adaptyv",
+    "website": "https://www.adaptyvbio.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 34,
+    "relevantJobs": 6,
+    "checkedAt": "2026-11-09T09:22:18.297Z"
+  },
+  {
+    "name": "Eight Sleep",
+    "ats": "ashby:eightsleep",
+    "website": "http://eightsleep.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2015",
+    "jobs": 33,
+    "relevantJobs": 6,
+    "checkedAt": "2026-11-09T09:23:52.481Z"
+  },
+  {
+    "name": "Array Labs",
+    "ats": "lever:arraylabs.io",
+    "website": "https://www.arraylabs.io/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 32,
+    "relevantJobs": 6,
+    "checkedAt": "2026-11-09T09:21:28.876Z"
+  },
+  {
+    "name": "Kalshi",
+    "ats": "ashby:kalshi",
+    "website": "https://www.kalshi.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2019",
+    "jobs": 32,
+    "relevantJobs": 6,
+    "checkedAt": "2026-11-09T09:22:43.466Z"
+  },
+  {
+    "name": "Rivet",
+    "ats": "ashby:rivet",
+    "website": "https://rivet.dev",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 26,
+    "relevantJobs": 6,
+    "checkedAt": "2026-11-09T09:20:37.899Z"
+  },
+  {
+    "name": "Shepherd",
+    "ats": "ashby:shepherd",
+    "website": "https://shepherdinsurance.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 25,
+    "relevantJobs": 6,
+    "checkedAt": "2026-11-09T09:22:03.339Z"
+  },
+  {
+    "name": "Solve Intelligence",
+    "ats": "ashby:solveintelligence",
+    "website": "https://www.solveintelligence.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 18,
+    "relevantJobs": 6,
+    "checkedAt": "2026-11-09T09:20:47.510Z"
+  },
+  {
+    "name": "Mashgin",
+    "ats": "lever:mashgin",
+    "website": "http://mashgin.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2015",
+    "jobs": 10,
+    "relevantJobs": 6,
+    "checkedAt": "2026-11-09T09:23:48.618Z"
+  },
+  {
+    "name": "Deepgram",
+    "ats": "ashby:deepgram",
+    "website": "https://www.deepgram.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2016",
+    "jobs": 68,
+    "relevantJobs": 5,
+    "checkedAt": "2026-11-09T09:23:37.813Z"
+  },
+  {
+    "name": "Gigs",
+    "ats": "ashby:gigs",
+    "website": "https://gigs.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 48,
+    "relevantJobs": 5,
+    "checkedAt": "2026-11-09T09:22:01.971Z"
+  },
+  {
+    "name": "AfterQuery",
+    "ats": "ashby:afterquery",
+    "website": "https://afterquery.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2025",
+    "jobs": 41,
+    "relevantJobs": 5,
+    "checkedAt": "2026-11-09T09:18:16.625Z"
+  },
+  {
+    "name": "Candid Health",
+    "ats": "ashby:candidhealth",
+    "website": "https://www.joincandidhealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2020",
+    "jobs": 30,
+    "relevantJobs": 5,
+    "checkedAt": "2026-11-09T09:22:28.008Z"
+  },
+  {
+    "name": "Firecrawl",
+    "ats": "ashby:firecrawl",
+    "website": "https://www.firecrawl.dev",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 25,
+    "relevantJobs": 5,
+    "checkedAt": "2026-11-09T09:21:33.398Z"
+  },
+  {
+    "name": "Numeral",
+    "ats": "ashby:numeral",
+    "website": "https://www.numeral.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 21,
+    "relevantJobs": 5,
+    "checkedAt": "2026-11-09T09:20:27.928Z"
+  },
+  {
+    "name": "Ginkgo Bioworks",
+    "ats": "greenhouse:ginkgobioworks",
+    "website": "http://ginkgobioworks.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2014",
+    "jobs": 20,
+    "relevantJobs": 5,
+    "checkedAt": "2026-11-09T09:23:55.102Z"
+  },
+  {
+    "name": "Retell AI",
+    "ats": "ashby:retell-ai",
+    "website": "https://retellai.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 18,
+    "relevantJobs": 5,
+    "checkedAt": "2026-11-09T09:19:26.569Z"
+  },
+  {
+    "name": "Auctor",
+    "ats": "ashby:auctor",
+    "website": "https://getauctor.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2025",
+    "jobs": 11,
+    "relevantJobs": 5,
+    "checkedAt": "2026-11-09T09:18:34.299Z"
+  },
+  {
+    "name": "Y Combinator",
+    "ats": "ashby:ycombinator",
+    "website": "https://www.ycombinator.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "",
+    "jobs": 9,
+    "relevantJobs": 5,
+    "checkedAt": "2026-11-09T09:24:02.947Z"
+  },
+  {
+    "name": "Faire",
+    "ats": "greenhouse:faire",
+    "website": "https://www.faire.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2017",
+    "jobs": 68,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:23:33.158Z"
+  },
+  {
+    "name": "Overview",
+    "ats": "ashby:overview",
+    "website": "https://overview.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2019",
+    "jobs": 63,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:22:42.401Z"
+  },
+  {
+    "name": "Checkr",
+    "ats": "greenhouse:checkr",
+    "website": "http://www.checkr.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2014",
+    "jobs": 39,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:23:54.597Z"
+  },
+  {
+    "name": "HUD",
+    "ats": "ashby:hud",
+    "website": "https://www.hud.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2025",
+    "jobs": 38,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:18:06.927Z"
+  },
+  {
+    "name": "Confido",
+    "ats": "ashby:confido",
+    "website": "https://www.confidotech.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 38,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:22:06.112Z"
+  },
+  {
+    "name": "Roboflow",
+    "ats": "ashby:roboflow",
+    "website": "https://roboflow.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 38,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:22:32.488Z"
+  },
+  {
+    "name": "Reducto",
+    "ats": "ashby:reducto",
+    "website": "https://reducto.ai",
+    "sources": [
+      "yc",
+      "hn"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 36,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:19:13.900Z"
+  },
+  {
+    "name": "Taktile",
+    "ats": "ashby:taktile",
+    "website": "http://www.taktile.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 36,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:22:39.920Z"
+  },
+  {
+    "name": "Verse Medical",
+    "ats": "ashby:versemedical",
+    "website": "http://versemedical.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2018",
+    "jobs": 32,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:23:13.634Z"
+  },
+  {
+    "name": "LiveKit| http://livekit.io/",
+    "ats": "ashby:livekit",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 30,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:24:06.576Z"
+  },
+  {
+    "name": "Algolia",
+    "ats": "greenhouse:algolia",
+    "website": "http://www.algolia.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2014",
+    "jobs": 28,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:23:54.822Z"
+  },
+  {
+    "name": "Curri",
+    "ats": "ashby:curri",
+    "website": "http://www.curri.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2019",
+    "jobs": 25,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:22:58.624Z"
+  },
+  {
+    "name": "Gecko Robotics",
+    "ats": "ashby:gecko-robotics",
+    "website": "https://www.geckorobotics.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2016",
+    "jobs": 21,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:23:40.183Z"
+  },
+  {
+    "name": "Quindar",
+    "ats": "ashby:quindar",
+    "website": "https://www.quindar.space",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 20,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:21:34.341Z"
+  },
+  {
+    "name": "Padlet",
+    "ats": "ashby:padlet",
+    "website": "https://padlet.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2013",
+    "jobs": 20,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:23:55.226Z"
+  },
+  {
+    "name": "Short Story",
+    "ats": "ashby:shortstory",
+    "website": "https://shortstorybox.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2019",
+    "jobs": 19,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:22:53.861Z"
+  },
+  {
+    "name": "RADAR",
+    "ats": "ashby:radar",
+    "website": "https://goradar.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2013",
+    "jobs": 19,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:23:56.186Z"
+  },
+  {
+    "name": "Gridware",
+    "ats": "lever:gridware",
+    "website": "https://www.gridware.io",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 16,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:21:49.959Z"
+  },
+  {
+    "name": "Luminai",
+    "ats": "ashby:luminai",
+    "website": "https://www.luminai.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 16,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:22:32.186Z"
+  },
+  {
+    "name": "Camber",
+    "ats": "ashby:camber",
+    "website": "https://www.camber.health/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 14,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:21:50.950Z"
+  },
+  {
+    "name": "Eloquent AI",
+    "ats": "ashby:eloquentai",
+    "website": "https://www.eloquentai.co/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2025",
+    "jobs": 13,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:18:41.448Z"
+  },
+  {
+    "name": "Bree",
+    "ats": "ashby:bree",
+    "website": "https://www.trybree.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 13,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:22:13.851Z"
+  },
+  {
+    "name": "Titan",
+    "ats": "ashby:titan",
+    "website": "http://www.titan.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2018",
+    "jobs": 11,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:23:13.127Z"
+  },
+  {
+    "name": "Mattermost",
+    "ats": "greenhouse:mattermost",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 11,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:24:06.773Z"
+  },
+  {
+    "name": "Solidroad",
+    "ats": "ashby:solidroad",
+    "website": "https://solidroad.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2025",
+    "jobs": 9,
+    "relevantJobs": 4,
+    "checkedAt": "2026-11-09T09:18:11.234Z"
+  },
+  {
+    "name": "Instawork",
+    "ats": "greenhouse:instawork",
+    "website": "http://instawork.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2015",
+    "jobs": 55,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:23:52.485Z"
+  },
+  {
+    "name": "Oklo",
+    "ats": "greenhouse:oklo",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 53,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:24:06.524Z"
+  },
+  {
+    "name": "Juicebox",
+    "ats": "ashby:juicebox",
+    "website": "https://juicebox.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 38,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:27.722Z"
+  },
+  {
+    "name": "PermitFlow",
+    "ats": "ashby:permitflow",
+    "website": "http://www.permitflow.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 35,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:10.578Z"
+  },
+  {
+    "name": "Outset",
+    "ats": "ashby:outset",
+    "website": "https://outset.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 34,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:20:49.044Z"
+  },
+  {
+    "name": "Vetcove",
+    "ats": "ashby:vetcove",
+    "website": "https://www.vetcove.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2016",
+    "jobs": 29,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:23:41.980Z"
+  },
+  {
+    "name": "Nectar",
+    "ats": "ashby:nectar",
+    "website": "https://nectarclimate.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 23,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:20:42.068Z"
+  },
+  {
+    "name": "CaptivateIQ",
+    "ats": "ashby:captivateiq",
+    "website": "https://www.captivateiq.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2018",
+    "jobs": 22,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:23:08.277Z"
+  },
+  {
+    "name": "Skyways",
+    "ats": "lever:skyways",
+    "website": "http://skyways.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2017",
+    "jobs": 20,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:23:33.745Z"
+  },
+  {
+    "name": "RevenueCat",
+    "ats": "ashby:revenuecat",
+    "website": "https://www.revenuecat.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2018",
+    "jobs": 19,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:23:12.734Z"
+  },
+  {
+    "name": "Garage",
+    "ats": "ashby:garage",
+    "website": "https://www.shopgarage.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 18,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:19:15.029Z"
+  },
+  {
+    "name": "Homebase",
+    "ats": "ashby:homebase",
+    "website": "http://www.gethomebase.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 18,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:58.520Z"
+  },
+  {
+    "name": "Metriport",
+    "ats": "ashby:metriport",
+    "website": "https://metriport.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 17,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:30.638Z"
+  },
+  {
+    "name": "Avoca",
+    "ats": "ashby:avoca",
+    "website": "https://www.avoca.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 16,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:20:25.531Z"
+  },
+  {
+    "name": "Reacher",
+    "ats": "ashby:reacher",
+    "website": "https://reacherapp.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 14,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:18:56.814Z"
+  },
+  {
+    "name": "PointOne",
+    "ats": "ashby:pointone",
+    "website": "https://pointone.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 14,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:19:15.093Z"
+  },
+  {
+    "name": "Aleph",
+    "ats": "ashby:aleph",
+    "website": "https://getaleph.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 14,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:22:17.574Z"
+  },
+  {
+    "name": "FirstWork",
+    "ats": "ashby:firstwork",
+    "website": "https://firstwork.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 13,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:19:37.653Z"
+  },
+  {
+    "name": "Conveo",
+    "ats": "ashby:conveo",
+    "website": "https://conveo.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 12,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:19:43.858Z"
+  },
+  {
+    "name": "GiveCampus",
+    "ats": "greenhouse:givecampus",
+    "website": "http://go.givecampus.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2015",
+    "jobs": 12,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:23:50.541Z"
+  },
+  {
+    "name": "Blissway",
+    "ats": "ashby:blissway",
+    "website": "https://www.blissway.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 11,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:22:35.274Z"
+  },
+  {
+    "name": "Agave",
+    "ats": "ashby:agave",
+    "website": "https://www.useagave.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 10,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:03.552Z"
+  },
+  {
+    "name": "Posh",
+    "ats": "ashby:posh",
+    "website": "https://www.poshenergy.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 9,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:11.608Z"
+  },
+  {
+    "name": "SalesPatriot",
+    "ats": "ashby:salespatriot",
+    "website": "https://www.salespatriot.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2025",
+    "jobs": 8,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:18:05.120Z"
+  },
+  {
+    "name": "Interfere",
+    "ats": "ashby:interfere",
+    "website": "https://interfere.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 7,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:18:57.054Z"
+  },
+  {
+    "name": "Sola",
+    "ats": "ashby:sola",
+    "website": "https://www.sola-solutions.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 7,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:20:54.224Z"
+  },
+  {
+    "name": "Stream",
+    "ats": "ashby:stream",
+    "website": "http://www.stream.claims",
+    "sources": [
+      "yc",
+      "hn"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 7,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:22.732Z"
+  },
+  {
+    "name": "SpruceID",
+    "ats": "ashby:spruceid",
+    "website": "https://www.spruceid.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 7,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:43.667Z"
+  },
+  {
+    "name": "Axle Health",
+    "ats": "ashby:axle-health",
+    "website": "https://www.axlehealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 7,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:45.803Z"
+  },
+  {
+    "name": "Julius",
+    "ats": "ashby:julius",
+    "website": "https://julius.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 6,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:23.075Z"
+  },
+  {
+    "name": "Reach",
+    "ats": "ashby:reach",
+    "website": "https://reachpower.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2015",
+    "jobs": 6,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:23:50.072Z"
+  },
+  {
+    "name": "LiveFlow",
+    "ats": "ashby:liveflow",
+    "website": "https://www.liveflow.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 5,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:21:53.949Z"
+  },
+  {
+    "name": "Chestnut",
+    "ats": "ashby:chestnut",
+    "website": "https://chestnutmortgage.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2025",
+    "jobs": 4,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:18:31.701Z"
+  },
+  {
+    "name": "Curai",
+    "ats": "lever:curai",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 4,
+    "relevantJobs": 3,
+    "checkedAt": "2026-11-09T09:24:06.476Z"
+  },
+  {
+    "name": "Agency",
+    "ats": "greenhouse:agency",
+    "website": "https://GetAgency.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 827,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:21:13.018Z"
+  },
+  {
+    "name": "Legion Health",
+    "ats": "ashby:legionhealth",
+    "website": "https://legionhealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 157,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:05.418Z"
+  },
+  {
+    "name": "BillionToOne",
+    "ats": "ashby:billiontoone",
+    "website": "https://www.billiontoone.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2017",
+    "jobs": 85,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:27.296Z"
+  },
+  {
+    "name": "Human Interest",
+    "ats": "greenhouse:humaninterest",
+    "website": "http://humaninterest.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2015",
+    "jobs": 61,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:53.738Z"
+  },
+  {
+    "name": "Proxima Fusion",
+    "ats": "ashby:proxima-fusion",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 54,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:24:06.329Z"
+  },
+  {
+    "name": "Nox Metals",
+    "ats": "ashby:nox-metals",
+    "website": "https://noxmetals.co/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 36,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:00.058Z"
+  },
+  {
+    "name": "GiveDirectly",
+    "ats": "greenhouse:givedirectly",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 34,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:24:07.344Z"
+  },
+  {
+    "name": "Speak",
+    "ats": "ashby:speak",
+    "website": "http://speak.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2017",
+    "jobs": 30,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:28.071Z"
+  },
+  {
+    "name": "Prolific",
+    "ats": "greenhouse:prolific",
+    "website": "https://www.prolific.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2019",
+    "jobs": 28,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:54.000Z"
+  },
+  {
+    "name": "Icarus",
+    "ats": "greenhouse:icarus",
+    "website": "https://www.icarus.one/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Fall 2025",
+    "jobs": 27,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:07.292Z"
+  },
+  {
+    "name": "Hiya",
+    "ats": "ashby:hiya",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 27,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:24:07.212Z"
+  },
+  {
+    "name": "Latent",
+    "ats": "ashby:latent",
+    "website": "https://latenthealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 24,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:27.116Z"
+  },
+  {
+    "name": "Webflow",
+    "ats": "ashby:webflow",
+    "website": "https://webflow.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2013",
+    "jobs": 22,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:57.406Z"
+  },
+  {
+    "name": "Blacksmith",
+    "ats": "ashby:blacksmith",
+    "website": "https://blacksmith.sh/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 20,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:30.019Z"
+  },
+  {
+    "name": "Coast",
+    "ats": "greenhouse:coast",
+    "website": "https://trycoast.com",
+    "sources": [
+      "yc",
+      "hn"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 20,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:19.226Z"
+  },
+  {
+    "name": "Tavus",
+    "ats": "ashby:tavus",
+    "website": "https://www.tavus.io",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 19,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:10.844Z"
+  },
+  {
+    "name": "Greptile",
+    "ats": "ashby:greptile",
+    "website": "https://www.greptile.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 18,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:12.011Z"
+  },
+  {
+    "name": "Vitalize",
+    "ats": "ashby:vitalize",
+    "website": "https://vitalize.care",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 18,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:34.852Z"
+  },
+  {
+    "name": "Chariot",
+    "ats": "ashby:chariot",
+    "website": "https://givechariot.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 18,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:21:24.695Z"
+  },
+  {
+    "name": "Middesk",
+    "ats": "ashby:middesk",
+    "website": "http://www.middesk.com",
+    "sources": [
+      "yc",
+      "hn"
+    ],
+    "ycBatch": "Winter 2019",
+    "jobs": 18,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:45.139Z"
+  },
+  {
+    "name": "Swayable",
+    "ats": "greenhouse:swayable",
+    "website": "http://swayable.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2018",
+    "jobs": 18,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:12.404Z"
+  },
+  {
+    "name": "Snappr",
+    "ats": "lever:snappr",
+    "website": "https://www.snappr.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2017",
+    "jobs": 18,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:30.219Z"
+  },
+  {
+    "name": "Rescale",
+    "ats": "ashby:rescale",
+    "website": "https://rescale.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2012",
+    "jobs": 18,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:58.745Z"
+  },
+  {
+    "name": "Phonely",
+    "ats": "ashby:phonely",
+    "website": "https://phonely.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 17,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:36.829Z"
+  },
+  {
+    "name": "Sphere",
+    "ats": "ashby:sphere",
+    "website": "https://www.getsphere.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 17,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:21:09.478Z"
+  },
+  {
+    "name": "Junction",
+    "ats": "ashby:junction",
+    "website": "https://www.junction.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2020",
+    "jobs": 16,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:28.385Z"
+  },
+  {
+    "name": "Mintlify",
+    "ats": "ashby:mintlify",
+    "website": "https://mintlify.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 15,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:21:10.181Z"
+  },
+  {
+    "name": "Axle",
+    "ats": "ashby:axleinsure",
+    "website": "https://axle.insure",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 15,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:21:35.711Z"
+  },
+  {
+    "name": "Mach9",
+    "ats": "ashby:mach9",
+    "website": "https://www.mach9.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 15,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:20.408Z"
+  },
+  {
+    "name": "David AI",
+    "ats": "ashby:david-ai",
+    "website": "https://www.withdavid.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 14,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:46.806Z"
+  },
+  {
+    "name": "Credit Genie",
+    "ats": "ashby:creditgenie",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 14,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:24:06.383Z"
+  },
+  {
+    "name": "Salient",
+    "ats": "ashby:salient",
+    "website": "https://www.trysalient.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 13,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:29.043Z"
+  },
+  {
+    "name": "Ziina",
+    "ats": "ashby:ziina",
+    "website": "https://www.ziina.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 13,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:00.429Z"
+  },
+  {
+    "name": "Pelago",
+    "ats": "greenhouse:pelago",
+    "website": "https://www.pelagohealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2018",
+    "jobs": 13,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:06.411Z"
+  },
+  {
+    "name": "Multiply Labs",
+    "ats": "lever:multiplylabs",
+    "website": "http://multiplylabs.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2016",
+    "jobs": 13,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:45.132Z"
+  },
+  {
+    "name": "Infisical",
+    "ats": "ashby:infisical",
+    "website": "https://infisical.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 12,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:25.519Z"
+  },
+  {
+    "name": "Promise",
+    "ats": "ashby:promise",
+    "website": "http://promise-pay.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2018",
+    "jobs": 12,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:02.753Z"
+  },
+  {
+    "name": "Rebar",
+    "ats": "ashby:rebar",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 12,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:24:07.107Z"
+  },
+  {
+    "name": "Wordware",
+    "ats": "ashby:sauna.ai",
+    "website": "https://wordware.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 11,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:36.952Z"
+  },
+  {
+    "name": "Pulse",
+    "ats": "ashby:pulse",
+    "website": "https://www.runpulse.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 11,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:41.086Z"
+  },
+  {
+    "name": "Vooma",
+    "ats": "ashby:vooma",
+    "website": "https://www.vooma.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 11,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:31.166Z"
+  },
+  {
+    "name": "Langdock",
+    "ats": "ashby:langdock",
+    "website": "https://langdock.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 11,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:55.358Z"
+  },
+  {
+    "name": "Spellbrush",
+    "ats": "ashby:spellbrush",
+    "website": "https://spellbrush.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2018",
+    "jobs": 11,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:00.066Z"
+  },
+  {
+    "name": "Magic",
+    "ats": "ashby:magic",
+    "website": "https://getmagic.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2015",
+    "jobs": 11,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:46.545Z"
+  },
+  {
+    "name": "Bitmovin",
+    "ats": "greenhouse:bitmovin",
+    "website": "http://bitmovin.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2015",
+    "jobs": 11,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:51.313Z"
+  },
+  {
+    "name": "PostHog",
+    "ats": "ashby:posthog",
+    "website": "https://www.posthog.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2020",
+    "jobs": 10,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:28.175Z"
+  },
+  {
+    "name": "F2",
+    "ats": "ashby:f2-ai",
+    "website": "http://f2.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 9,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:18:59.583Z"
+  },
+  {
+    "name": "Hyperbound",
+    "ats": "ashby:hyperbound",
+    "website": "https://hyperbound.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 9,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:44.338Z"
+  },
+  {
+    "name": "Solace Health",
+    "ats": "ashby:Solace",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 9,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:24:07.493Z"
+  },
+  {
+    "name": "Comena",
+    "ats": "ashby:comena",
+    "website": "https://comena.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 8,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:18:52.776Z"
+  },
+  {
+    "name": "DiligenceSquared",
+    "ats": "ashby:diligencesquared",
+    "website": "https://diligencesquared.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Fall 2025",
+    "jobs": 8,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:10.309Z"
+  },
+  {
+    "name": "Vera Health",
+    "ats": "ashby:verahealth",
+    "website": "https://www.vera-health.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 8,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:00.626Z"
+  },
+  {
+    "name": "Unusual",
+    "ats": "lever:unusual",
+    "website": "https://unusual.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Fall 2024",
+    "jobs": 8,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:12.945Z"
+  },
+  {
+    "name": "Aurelian",
+    "ats": "ashby:aurelian",
+    "website": "https://www.aurelian.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 8,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:21:30.708Z"
+  },
+  {
+    "name": "AtoB",
+    "ats": "ashby:atob",
+    "website": "https://atob.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 8,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:32.880Z"
+  },
+  {
+    "name": "Arketa",
+    "ats": "ashby:arketa",
+    "website": "https://arketa.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 8,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:39.239Z"
+  },
+  {
+    "name": "Modern Treasury",
+    "ats": "ashby:moderntreasury",
+    "website": "http://www.moderntreasury.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2018",
+    "jobs": 8,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:13.564Z"
+  },
+  {
+    "name": "Nova Credit",
+    "ats": "greenhouse:novacredit",
+    "website": "http://www.novacredit.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2016",
+    "jobs": 8,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:47.007Z"
+  },
+  {
+    "name": "Cardboard",
+    "ats": "ashby:cardboard",
+    "website": "https://cardboard.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2026",
+    "jobs": 7,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:17:19.861Z"
+  },
+  {
+    "name": "Dispatch",
+    "ats": "ashby:dispatch",
+    "website": "https://dispatch.space/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2026",
+    "jobs": 7,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:17:26.561Z"
+  },
+  {
+    "name": "Tamarind Bio",
+    "ats": "ashby:tamarindbio",
+    "website": "https://www.tamarind.bio",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 7,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:18.660Z"
+  },
+  {
+    "name": "Clarion",
+    "ats": "ashby:clarion",
+    "website": "https://clarionhealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 7,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:18.852Z"
+  },
+  {
+    "name": "Escape",
+    "ats": "ashby:escape",
+    "website": "https://escape.tech",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 7,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:39.649Z"
+  },
+  {
+    "name": "FleetWorks",
+    "ats": "ashby:fleetworks",
+    "website": "https://fleetworks.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 7,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:50.330Z"
+  },
+  {
+    "name": "Glimpse",
+    "ats": "ashby:glimpse",
+    "website": "https://tryglimpse.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 7,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:40.863Z"
+  },
+  {
+    "name": "Collectly",
+    "ats": "lever:CollectlyInc",
+    "website": "http://collectly.co/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2017",
+    "jobs": 7,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:31.229Z"
+  },
+  {
+    "name": "Artie",
+    "ats": "ashby:artie",
+    "website": "https://www.artie.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 6,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:41.806Z"
+  },
+  {
+    "name": "Casca",
+    "ats": "ashby:casca",
+    "website": "https://www.cascading.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 6,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:45.505Z"
+  },
+  {
+    "name": "Terminal",
+    "ats": "ashby:terminal",
+    "website": "https://www.withterminal.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 6,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:48.671Z"
+  },
+  {
+    "name": "Bretton AI",
+    "ats": "ashby:brettonai",
+    "website": "https://www.bretton.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 6,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:54.393Z"
+  },
+  {
+    "name": "Invert",
+    "ats": "ashby:invert",
+    "website": "http://www.invertbio.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 6,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:21:07.748Z"
+  },
+  {
+    "name": "Smarkets ( https://www.smarkets.com )",
+    "ats": "ashby:smarkets",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 6,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:24:07.622Z"
+  },
+  {
+    "name": "Paradigm",
+    "ats": "ashby:paradigmai",
+    "website": "https://www.paradigmai.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 5,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:15.486Z"
+  },
+  {
+    "name": "Pivot Robotics",
+    "ats": "ashby:pivotrobotics",
+    "website": "https://pivotrobotics.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 5,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:16.404Z"
+  },
+  {
+    "name": "Opencall",
+    "ats": "ashby:opencall",
+    "website": "https://opencall.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 5,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:19:23.715Z"
+  },
+  {
+    "name": "Pure",
+    "ats": "ashby:pure",
+    "website": "https://www.collectpure.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 5,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:56.101Z"
+  },
+  {
+    "name": "Double",
+    "ats": "ashby:double",
+    "website": "https://www.doublehq.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 5,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:11.053Z"
+  },
+  {
+    "name": "Tolmo",
+    "ats": "ashby:tolmo",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 5,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:24:07.476Z"
+  },
+  {
+    "name": "Knowtex",
+    "ats": "ashby:knowtex",
+    "website": "http://www.knowtex.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 4,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:21:34.104Z"
+  },
+  {
+    "name": "CTGT",
+    "ats": "ashby:ctgt",
+    "website": "https://www.ctgt.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Fall 2024",
+    "jobs": 3,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:10.283Z"
+  },
+  {
+    "name": "Inkeep",
+    "ats": "ashby:inkeep",
+    "website": "https://inkeep.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 3,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:32.187Z"
+  },
+  {
+    "name": "Serif Health",
+    "ats": "ashby:serifhealth",
+    "website": "https://www.serifhealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 3,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:21:00.682Z"
+  },
+  {
+    "name": "Postscript",
+    "ats": "greenhouse:postscript",
+    "website": "https://postscript.io",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2019",
+    "jobs": 3,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:22:44.433Z"
+  },
+  {
+    "name": "Vola Dynamics",
+    "ats": "ashby:voladynamics",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 3,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:24:06.922Z"
+  },
+  {
+    "name": "Invopop",
+    "ats": "ashby:invopop",
+    "website": "https://www.invopop.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 2,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:20:38.127Z"
+  },
+  {
+    "name": "Quicknode",
+    "ats": "ashby:quicknode",
+    "website": "https://www.quicknode.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 2,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:21:55.727Z"
+  },
+  {
+    "name": "Castle",
+    "ats": "ashby:castle",
+    "website": "https://castle.io",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2016",
+    "jobs": 2,
+    "relevantJobs": 2,
+    "checkedAt": "2026-11-09T09:23:39.627Z"
+  },
+  {
+    "name": "Campfire",
+    "ats": "ashby:campfire",
+    "website": "https://campfire.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 52,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:49.130Z"
+  },
+  {
+    "name": "Runway",
+    "ats": "ashby:runway-ml",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 49,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:24:07.081Z"
+  },
+  {
+    "name": "voize",
+    "ats": "ashby:voize",
+    "website": "https://voize.de/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 43,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:12.450Z"
+  },
+  {
+    "name": "Harper",
+    "ats": "ashby:harperinsure",
+    "website": "https://www.harperinsure.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2025",
+    "jobs": 37,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:13.662Z"
+  },
+  {
+    "name": "Odeko",
+    "ats": "greenhouse:odeko",
+    "website": "http://www.odeko.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2019",
+    "jobs": 25,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:53.179Z"
+  },
+  {
+    "name": "Tennr",
+    "ats": "ashby:tennr",
+    "website": "https://www.tennr.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 23,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:29.270Z"
+  },
+  {
+    "name": "Nash",
+    "ats": "ashby:nash",
+    "website": "https://www.usenash.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 23,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:23.063Z"
+  },
+  {
+    "name": "Oscilar.com",
+    "ats": "ashby:oscilar",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 21,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:24:06.166Z"
+  },
+  {
+    "name": "Netomi",
+    "ats": "lever:netomi",
+    "website": "https://netomi.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2016",
+    "jobs": 20,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:39.416Z"
+  },
+  {
+    "name": "Prior Labs",
+    "ats": "ashby:prior-labs",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 20,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:24:06.169Z"
+  },
+  {
+    "name": "ClaimSorted",
+    "ats": "ashby:claimsorted",
+    "website": "https://claimsorted.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 19,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:34.919Z"
+  },
+  {
+    "name": "Turion Space",
+    "ats": "ashby:turion-space",
+    "website": "https://turionspace.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 18,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:22.437Z"
+  },
+  {
+    "name": "Qventus",
+    "ats": "greenhouse:qventus",
+    "website": "http://qventus.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2015",
+    "jobs": 18,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:48.193Z"
+  },
+  {
+    "name": "Kombo",
+    "ats": "ashby:kombo",
+    "website": "https://kombo.dev",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 17,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:31.161Z"
+  },
+  {
+    "name": "AssemblyAI",
+    "ats": "greenhouse:assemblyai",
+    "website": "https://www.assemblyai.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2017",
+    "jobs": 17,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:37.265Z"
+  },
+  {
+    "name": "Pocket",
+    "ats": "ashby:pocket",
+    "website": "https://heypocket.com/now",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2026",
+    "jobs": 16,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:17:22.526Z"
+  },
+  {
+    "name": "Codes Health",
+    "ats": "ashby:codes-health",
+    "website": "https://www.codeshealth.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 16,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:35.822Z"
+  },
+  {
+    "name": "Odys Aviation",
+    "ats": "ashby:odys-aviation",
+    "website": "https://www.odysaviation.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 16,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:05.039Z"
+  },
+  {
+    "name": "Weave",
+    "ats": "ashby:weave-os",
+    "website": "https://weaveos.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2025",
+    "jobs": 15,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:04.599Z"
+  },
+  {
+    "name": "AIOS",
+    "ats": "ashby:aios",
+    "website": "https://aiosmedical.notion.site/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2020",
+    "jobs": 15,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:28.887Z"
+  },
+  {
+    "name": "Footprint",
+    "ats": "ashby:footprint",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 14,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:24:06.668Z"
+  },
+  {
+    "name": "Lucis",
+    "ats": "ashby:lucis",
+    "website": "https://www.lucis.life",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2025",
+    "jobs": 13,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:38.463Z"
+  },
+  {
+    "name": "Spade",
+    "ats": "ashby:spade",
+    "website": "https://www.spade.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 13,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:16.392Z"
+  },
+  {
+    "name": "Oneleet",
+    "ats": "ashby:oneleet",
+    "website": "https://www.oneleet.com/?utm_source=yc&utm_medium=bookface",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 13,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:33.212Z"
+  },
+  {
+    "name": "SigNoz",
+    "ats": "ashby:signoz",
+    "website": "https://signoz.io",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 13,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:42.189Z"
+  },
+  {
+    "name": "Charge Robotics",
+    "ats": "ashby:charge-robotics",
+    "website": "https://chargerobotics.com/",
+    "sources": [
+      "yc",
+      "hn"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 13,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:22.720Z"
+  },
+  {
+    "name": "Mytos",
+    "ats": "lever:mytos",
+    "website": "https://www.mytos.bio",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2018",
+    "jobs": 13,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:21.799Z"
+  },
+  {
+    "name": "LiteLLM",
+    "ats": "ashby:litellm",
+    "website": "https://www.litellm.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 12,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:41.055Z"
+  },
+  {
+    "name": "Novig",
+    "ats": "ashby:novig",
+    "website": "https://www.novig.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 12,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:26.146Z"
+  },
+  {
+    "name": "Humaans",
+    "ats": "ashby:humaans",
+    "website": "https://humaans.io",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 12,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:39.199Z"
+  },
+  {
+    "name": "Recidiviz",
+    "ats": "greenhouse:recidiviz",
+    "website": "https://www.recidiviz.org/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2019",
+    "jobs": 12,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:58.028Z"
+  },
+  {
+    "name": "ClassDojo",
+    "ats": "ashby:classdojo",
+    "website": "http://www.classdojo.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2012",
+    "jobs": 12,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:58.428Z"
+  },
+  {
+    "name": "Apollo Research",
+    "ats": "lever:apolloresearch",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 12,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:24:06.138Z"
+  },
+  {
+    "name": "Vori",
+    "ats": "ashby:vori",
+    "website": "https://www.vori.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2020",
+    "jobs": 11,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:26.919Z"
+  },
+  {
+    "name": "Claim Health",
+    "ats": "ashby:claim-health",
+    "website": "https://www.claimhealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2025",
+    "jobs": 10,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:34.863Z"
+  },
+  {
+    "name": "Blue",
+    "ats": "lever:blue",
+    "website": "https://heyblue.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 10,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:59.819Z"
+  },
+  {
+    "name": "Brighterway",
+    "ats": "ashby:brighterway",
+    "website": "https://www.brighterway.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 10,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:49.346Z"
+  },
+  {
+    "name": "Simple AI",
+    "ats": "ashby:simple-ai",
+    "website": "https://www.usesimple.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 10,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:51.430Z"
+  },
+  {
+    "name": "Flint",
+    "ats": "ashby:flint",
+    "website": "http://flintk12.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 10,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:54.927Z"
+  },
+  {
+    "name": "Cinder",
+    "ats": "ashby:cinder",
+    "website": "https://cinder.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2022",
+    "jobs": 10,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:13.979Z"
+  },
+  {
+    "name": "Duffel",
+    "ats": "ashby:duffel",
+    "website": "https://duffel.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2018",
+    "jobs": 10,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:15.305Z"
+  },
+  {
+    "name": "9 Mothers",
+    "ats": "ashby:9-mothers",
+    "website": "https://9mothers.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2026",
+    "jobs": 9,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:17:21.373Z"
+  },
+  {
+    "name": "Mercura",
+    "ats": "ashby:mercura",
+    "website": "https://www.mercura.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2025",
+    "jobs": 9,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:23.683Z"
+  },
+  {
+    "name": "AgentMail",
+    "ats": "ashby:agentmail",
+    "website": "https://agentmail.to",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 9,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:47.777Z"
+  },
+  {
+    "name": "FurtherAI",
+    "ats": "ashby:furtherai",
+    "website": "https://www.furtherai.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 9,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:15.917Z"
+  },
+  {
+    "name": "Raindrop",
+    "ats": "ashby:raindrop",
+    "website": "https://www.raindrop.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 9,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:23.481Z"
+  },
+  {
+    "name": "SafetyKit",
+    "ats": "ashby:safetykit",
+    "website": "https://www.safetykit.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 9,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:54.449Z"
+  },
+  {
+    "name": "InfluxData",
+    "ats": "ashby:influxdata",
+    "website": "https://influxdata.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2013",
+    "jobs": 9,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:56.025Z"
+  },
+  {
+    "name": "Lapel",
+    "ats": "ashby:Lapel",
+    "website": "https://lapel.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2025",
+    "jobs": 8,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:41.630Z"
+  },
+  {
+    "name": "Verne Robotics",
+    "ats": "ashby:Verne",
+    "website": "https://vernerobotics.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 8,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:48.374Z"
+  },
+  {
+    "name": "burnt",
+    "ats": "greenhouse:burnt",
+    "website": "https://getburnt.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 8,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:01.599Z"
+  },
+  {
+    "name": "Anima",
+    "ats": "ashby:anima",
+    "website": "http://www.animahealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 8,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:52.765Z"
+  },
+  {
+    "name": "Bunkerhill Health",
+    "ats": "ashby:bunkerhillhealth",
+    "website": "http://bunkerhillhealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2019",
+    "jobs": 8,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:47.946Z"
+  },
+  {
+    "name": "Lance",
+    "ats": "ashby:lance",
+    "website": "https://www.lance.live",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2026",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:17:11.059Z"
+  },
+  {
+    "name": "Finto",
+    "ats": "ashby:finto",
+    "website": "https://www.gofinto.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:53.643Z"
+  },
+  {
+    "name": "SF Tensor",
+    "ats": "ashby:sf-tensor",
+    "website": "https://sf-tensor.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Fall 2025",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:03.559Z"
+  },
+  {
+    "name": "Nango",
+    "ats": "ashby:nango",
+    "website": "https://nango.dev",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:28.642Z"
+  },
+  {
+    "name": "Magic Patterns",
+    "ats": "ashby:magicpatterns",
+    "website": "https://www.magicpatterns.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:28.857Z"
+  },
+  {
+    "name": "Stable",
+    "ats": "ashby:stable",
+    "website": "https://useStable.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2020",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:29.985Z"
+  },
+  {
+    "name": "Notabene",
+    "ats": "ashby:notabene",
+    "website": "https://notabene.id",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:37.105Z"
+  },
+  {
+    "name": "Mutiny",
+    "ats": "ashby:mutiny",
+    "website": "https://www.mutinyhq.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2018",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:26.081Z"
+  },
+  {
+    "name": "Prelim",
+    "ats": "ashby:prelim",
+    "website": "https://prelim.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2017",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:35.128Z"
+  },
+  {
+    "name": "SnapMagic",
+    "ats": "ashby:snapmagic",
+    "website": "https://www.snapmagic.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2015",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:49.074Z"
+  },
+  {
+    "name": "Somana",
+    "ats": "ashby:somana.tech",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 7,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:24:07.128Z"
+  },
+  {
+    "name": "Usul",
+    "ats": "ashby:usul",
+    "website": "https://www.usul.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 6,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:59.856Z"
+  },
+  {
+    "name": "Automat",
+    "ats": "ashby:automat",
+    "website": "https://www.runautomat.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 6,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:41.758Z"
+  },
+  {
+    "name": "Shadeform",
+    "ats": "ashby:shadeform",
+    "website": "https://www.shadeform.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 6,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:58.688Z"
+  },
+  {
+    "name": "Healthtech 1",
+    "ats": "ashby:healthtech-1",
+    "website": "https://www.healthtech1.uk/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 6,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:59.308Z"
+  },
+  {
+    "name": "Great Question",
+    "ats": "ashby:greatquestion",
+    "website": "https://greatquestion.co",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 6,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:54.185Z"
+  },
+  {
+    "name": "Meticulous",
+    "ats": "ashby:meticulous",
+    "website": "https://www.meticulous.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 6,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:18.526Z"
+  },
+  {
+    "name": "Mosaic",
+    "ats": "ashby:mosaic",
+    "website": "https://mosaic.so",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2025",
+    "jobs": 5,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:06.344Z"
+  },
+  {
+    "name": "Sim",
+    "ats": "ashby:sim",
+    "website": "https://sim.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2025",
+    "jobs": 5,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:36.377Z"
+  },
+  {
+    "name": "Greenboard",
+    "ats": "ashby:greenboard",
+    "website": "https://www.greenboard.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 5,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:16.399Z"
+  },
+  {
+    "name": "Artos",
+    "ats": "ashby:artosai",
+    "website": "https://www.artosai.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 5,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:24.136Z"
+  },
+  {
+    "name": "Electric Air",
+    "ats": "ashby:electricair",
+    "website": "https://www.electricair.io/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 5,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:48.129Z"
+  },
+  {
+    "name": "Andromeda Surgical",
+    "ats": "ashby:andromedasurgical",
+    "website": "http://www.andromedasurgical.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 5,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:55.433Z"
+  },
+  {
+    "name": "authzed",
+    "ats": "ashby:authzed",
+    "website": "https://authzed.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 5,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:38.265Z"
+  },
+  {
+    "name": "Enode",
+    "ats": "ashby:enode",
+    "website": "http://www.enode.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 5,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:54.640Z"
+  },
+  {
+    "name": "Accord",
+    "ats": "ashby:accord",
+    "website": "https://inaccord.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2020",
+    "jobs": 5,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:23.702Z"
+  },
+  {
+    "name": "Cambly",
+    "ats": "ashby:cambly",
+    "website": "http://www.cambly.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2014",
+    "jobs": 5,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:54.006Z"
+  },
+  {
+    "name": "Polymath",
+    "ats": "ashby:polymath",
+    "website": "https://polymathlabs.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2026",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:17:22.575Z"
+  },
+  {
+    "name": "Brumby",
+    "ats": "ashby:brumby",
+    "website": "https://brumby.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2026",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:17:25.928Z"
+  },
+  {
+    "name": "Bild AI",
+    "ats": "ashby:bild-ai",
+    "website": "https://www.bild.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2025",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:00.288Z"
+  },
+  {
+    "name": "Dedalus Labs",
+    "ats": "ashby:dedalus-labs",
+    "website": "https://www.dedaluslabs.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2025",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:47.291Z"
+  },
+  {
+    "name": "Kivo Health",
+    "ats": "ashby:kivo-health",
+    "website": "https://kivohealth.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:31.862Z"
+  },
+  {
+    "name": "Decoda Health",
+    "ats": "ashby:decodahealth",
+    "website": "https://decodahealth.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:50.431Z"
+  },
+  {
+    "name": "Fortuna Health",
+    "ats": "ashby:fortuna-health",
+    "website": "https://fortunahealth.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:51.968Z"
+  },
+  {
+    "name": "Epsilon3",
+    "ats": "lever:epsilon3",
+    "website": "https://www.epsilon3.io/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:04.176Z"
+  },
+  {
+    "name": "Hotplate",
+    "ats": "ashby:hotplate",
+    "website": "http://www.hotplate.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:38.002Z"
+  },
+  {
+    "name": "Zippi",
+    "ats": "lever:zippi",
+    "website": "https://www.zippi.com.br",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2019",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:51.569Z"
+  },
+  {
+    "name": "Assembly",
+    "ats": "ashby:assembly",
+    "website": "https://www.assembly.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2018",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:01.470Z"
+  },
+  {
+    "name": "Sendbird",
+    "ats": "greenhouse:sendbird",
+    "website": "https://sendbird.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2016",
+    "jobs": 4,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:40.924Z"
+  },
+  {
+    "name": "Jeevy Fabrication",
+    "ats": "ashby:jeevyfabrication",
+    "website": "https://www.jeevyfabrication.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2025",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:18:37.631Z"
+  },
+  {
+    "name": "Spur",
+    "ats": "ashby:spur",
+    "website": "https://www.spurtest.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:28.144Z"
+  },
+  {
+    "name": "Pharos",
+    "ats": "ashby:pharos",
+    "website": "https://pharos.health/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:00.217Z"
+  },
+  {
+    "name": "Vector",
+    "ats": "ashby:vector",
+    "website": "https://vector.co",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2023",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:39.655Z"
+  },
+  {
+    "name": "Airgoods",
+    "ats": "ashby:airgoods",
+    "website": "https://airgoods.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:48.133Z"
+  },
+  {
+    "name": "Nowadays",
+    "ats": "ashby:nowadays",
+    "website": "http://nowadays.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2023",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:59.418Z"
+  },
+  {
+    "name": "Ekho",
+    "ats": "ashby:ekho",
+    "website": "https://www.ekho.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:31.234Z"
+  },
+  {
+    "name": "Runway",
+    "ats": "ashby:runway",
+    "website": "https://runway.team",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:37.880Z"
+  },
+  {
+    "name": "FlutterFlow",
+    "ats": "ashby:FlutterFlow",
+    "website": "https://flutterflow.io",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:00.898Z"
+  },
+  {
+    "name": "Lightdash",
+    "ats": "ashby:lightdash",
+    "website": "http://lightdash.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:33.091Z"
+  },
+  {
+    "name": "Finch",
+    "ats": "ashby:finch",
+    "website": "https://tryfinch.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2020",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:41.667Z"
+  },
+  {
+    "name": "Caribou",
+    "ats": "ashby:caribou",
+    "website": "https://usecaribou.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2019",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:48.530Z"
+  },
+  {
+    "name": "Deepnote",
+    "ats": "ashby:deepnote",
+    "website": "https://www.deepnote.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2019",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:59.735Z"
+  },
+  {
+    "name": "3ive",
+    "ats": "ashby:3ive",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:24:06.157Z"
+  },
+  {
+    "name": "River",
+    "ats": "ashby:river",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 3,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:24:06.420Z"
+  },
+  {
+    "name": "Hypercubic",
+    "ats": "ashby:hypercubic",
+    "website": "https://www.hypercubic.ai/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Fall 2025",
+    "jobs": 2,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:02.415Z"
+  },
+  {
+    "name": "Arini",
+    "ats": "ashby:arini",
+    "website": "https://www.arini.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 2,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:15.441Z"
+  },
+  {
+    "name": "Reform",
+    "ats": "ashby:reform",
+    "website": "https://www.reformhq.com",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 2,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:28.265Z"
+  },
+  {
+    "name": "Smartcuts",
+    "ats": "lever:smartcuts",
+    "website": "https://trysmartcuts.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2021",
+    "jobs": 2,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:44.861Z"
+  },
+  {
+    "name": "OneSchema",
+    "ats": "ashby:oneschema",
+    "website": "https://www.oneschema.co",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2021",
+    "jobs": 2,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:16.487Z"
+  },
+  {
+    "name": "Modern Health",
+    "ats": "greenhouse:modernhealth",
+    "website": "https://www.modernhealth.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2018",
+    "jobs": 2,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:23:11.319Z"
+  },
+  {
+    "name": "Checkly",
+    "ats": "ashby:checkly",
+    "website": "",
+    "sources": [
+      "hn"
+    ],
+    "ycBatch": "",
+    "jobs": 2,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:24:07.514Z"
+  },
+  {
+    "name": "Infera",
+    "ats": "ashby:infera",
+    "website": "https://www.infera.bio",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Spring 2026",
+    "jobs": 1,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:17:33.369Z"
+  },
+  {
+    "name": "Event Horizon Labs",
+    "ats": "ashby:event-horizon-labs",
+    "website": "https://www.ehl.markets/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 1,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:11.169Z"
+  },
+  {
+    "name": "CommodityAI",
+    "ats": "ashby:commodityai",
+    "website": "https://commodityai.io/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Winter 2024",
+    "jobs": 1,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:27.684Z"
+  },
+  {
+    "name": "Thunder Compute",
+    "ats": "ashby:thundercompute",
+    "website": "https://www.thundercompute.com",
+    "sources": [
+      "yc",
+      "hn"
+    ],
+    "ycBatch": "Summer 2024",
+    "jobs": 1,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:19:49.564Z"
+  },
+  {
+    "name": "Ryvn",
+    "ats": "ashby:ryvn",
+    "website": "https://ryvn.ai",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Fall 2024",
+    "jobs": 1,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:20:22.166Z"
+  },
+  {
+    "name": "Tank Payments",
+    "ats": "ashby:tank-payments",
+    "website": "https://www.tankpayments.com/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2022",
+    "jobs": 1,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:21:28.081Z"
+  },
+  {
+    "name": "Vorticity",
+    "ats": "ashby:vorticity",
+    "website": "http://vorticity.xyz/",
+    "sources": [
+      "yc"
+    ],
+    "ycBatch": "Summer 2019",
+    "jobs": 1,
+    "relevantJobs": 1,
+    "checkedAt": "2026-11-09T09:22:59.516Z"
+  }
+]

@@ -3,6 +3,7 @@ export interface DirectSource {
   status: "pending" | "ok" | "error" | "unsupported";
   lastChecked?: string; nextCheck?: string; error?: string; count?: number;
   baseline?: boolean; known: Record<string, string>;
+  group?: "startups"; // startup boards from research/startups/startups.json; shown in their own tab
   dou?: string; // DOU company slug for the vacancy-feed fallback; "" when the catalog has none
 }
 export interface DirectMatch { kind: "match" | "review" | "skip"; score: number; technologies: string[]; evidence: string[]; reason: string }

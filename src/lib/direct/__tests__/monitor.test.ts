@@ -1,12 +1,12 @@
 import { beforeEach,describe,it,expect,vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import type { DirectState } from '../types';
-const mocks=vi.hoisted(()=>({state:null as unknown as DirectState,fetch:vi.fn()}));
-vi.mock('../store',()=>({douSlugs:async()=>new Map([['s','example']]),transaction:async(fn:(s:DirectState)=>void)=>{fn(mocks.state);return structuredClone(mocks.state);},readState:async()=>mocks.state,idFor:(x:string)=>createHash('sha256').update(x).digest('hex').slice(0,24),canonical:(x:string)=>x.replace(/\/$/,'')}));
+const mocks=vi.hoisted(()=>({state:null as unknown as DirectState,fetch:vi.fn(),startups:[] as {id:string;name:string;ats:string;url:string}[]}));
+vi.mock('../store',()=>({douSlugs:async()=>new Map([['s','example']]),startupList:async()=>mocks.startups,transaction:async(fn:(s:DirectState)=>void)=>{fn(mocks.state);return structuredClone(mocks.state);},readState:async()=>mocks.state,idFor:(x:string)=>createHash('sha256').update(x).digest('hex').slice(0,24),canonical:(x:string)=>x.replace(/\/$/,'')}));
 vi.mock('../sources',()=>({fetchSource:(...args:unknown[])=>mocks.fetch(...args)}));
 import { scan,scanSource,enqueue,claim,fullScanAction,snapshot } from '../monitor';
 const job={title:'Frontend Engineer',url:'https://jobs.example.com/1',applyUrl:'https://jobs.example.com/1/apply',description:'Build React interfaces with TypeScript.',locations:['Remote'],remote:'remote',published:null};
-beforeEach(()=>{mocks.state={version:1,totalCatalog:1,sources:[{id:'s',name:'Example',url:'https://example.com',ats:'lever:example',enabled:true,status:'pending',known:{}}],jobs:[],applications:[],settings:{monitoring:true,autoApply:true,intervalMinutes:10,dailyLimit:10},candidate:{name:'Test Person',email:'test@example.com',resumeName:'cv.pdf',phone:'',github:'',linkedin:'',location:''}};mocks.fetch.mockReset();mocks.fetch.mockResolvedValue({jobs:[job],url:'https://example.com',ats:'lever:example',complete:true});});
+beforeEach(()=>{mocks.startups=[];mocks.state={version:1,totalCatalog:1,sources:[{id:'s',name:'Example',url:'https://example.com',ats:'lever:example',enabled:true,status:'pending',known:{}}],jobs:[],applications:[],settings:{monitoring:true,autoApply:true,intervalMinutes:10,dailyLimit:10},candidate:{name:'Test Person',email:'test@example.com',resumeName:'cv.pdf',phone:'',github:'',linkedin:'',location:''}};mocks.fetch.mockReset();mocks.fetch.mockResolvedValue({jobs:[job],url:'https://example.com',ats:'lever:example',complete:true});});
 describe('monitor lifecycle',()=>{
  it('baselines existing jobs without automatically applying',async()=>{await scan();expect(mocks.state.jobs[0].isNew).toBe(false);expect(mocks.state.applications).toHaveLength(0);});
  it('queues a new matching job once after baseline',async()=>{await scan();mocks.state.sources[0].nextCheck=undefined;mocks.fetch.mockResolvedValue({jobs:[job,{...job,url:'https://jobs.example.com/2'}],url:'https://example.com',ats:'lever:example',complete:true});await scan();expect(mocks.state.applications).toHaveLength(1);mocks.state.sources[0].nextCheck=undefined;await scan();expect(mocks.state.applications).toHaveLength(1);});
@@ -105,5 +105,23 @@ describe('continuous monitoring priorities',()=>{
   const start=Date.now();await scan();
   expect(Date.parse(mocks.state.sources[0].nextCheck!)-start).toBeGreaterThanOrEqual(86400000);
   expect(mocks.state.sources[0].baseline).toBeUndefined();
+ });
+});
+
+describe('startup sources',()=>{
+ const st={id:'st1',name:'Acme',ats:'ashby:acme',url:'https://jobs.ashbyhq.com/acme'};
+ it('adds them once, keeps existing sources and tags a pre-existing id',async()=>{
+  mocks.startups=[st,{...st,id:'s',name:'Dup',ats:'lever:example'}];
+  mocks.state.sources[0].ats=undefined;
+  await scan();await scan();
+  expect(mocks.state.sources.map(x=>x.id)).toEqual(['s','st1']);
+  expect(mocks.state.sources[0]).toMatchObject({group:'startups',ats:'lever:example',name:'Example'});
+  expect(mocks.state.sources[1]).toMatchObject({name:'Acme',group:'startups',enabled:true});
+ });
+ it('adds nothing without a startups file',async()=>{await scan();expect(mocks.state.sources).toHaveLength(1);expect(mocks.state.sources[0].group).toBeUndefined();});
+ it('rechecks startup sources no sooner than 60 minutes',async()=>{
+  mocks.state.sources[0].group='startups';
+  const start=Date.now();await scan();
+  expect(Date.parse(mocks.state.sources[0].nextCheck!)-start).toBeGreaterThanOrEqual(3600000);
  });
 });

@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Radio, RefreshCw, ArrowUpRight, Search, Play, Pause, Send, CheckCircle2 } from 'lucide-react';
 import { sourceIssue, issueLabels } from "@/lib/direct/issues";
-import { jobFlags } from "@/lib/direct/flags";
+import { filterJobs, startupIds } from "@/lib/direct/filter";
 import { DirectJobCards } from "./DirectJobCards";
 import { useNow } from '@/hooks/useNow';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,7 @@ export default function DirectTab(){
  const load=useCallback(async()=>{const id=++requestId.current;try{const r=await fetch('/api/direct',{cache:'no-store',signal:AbortSignal.timeout(15000)});const d=await r.json();if(!r.ok)throw new Error(d.error);if(id!==requestId.current)return;setData(previous=>{if(!previous)return d;return {...d,jobs:JSON.stringify(previous.jobs)===JSON.stringify(d.jobs)?previous.jobs:d.jobs,applications:JSON.stringify(previous.applications)===JSON.stringify(d.applications)?previous.applications:d.applications};});setCandidate(c=>c||d.candidate);}catch(e){setError(String(e instanceof Error?e.message:e));}},[]);
  useEffect(()=>{const initial=setTimeout(()=>void load(),0);const id=setInterval(()=>void load(),15000);return()=>{clearTimeout(initial);clearInterval(id);};},[load]);
  const action=useCallback(async (body:Record<string,unknown>)=>{setBusy(true);setError('');try{const r=await fetch('/api/direct',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error);await load();}catch(e){setError(String(e instanceof Error?e.message:e));}finally{setBusy(false);}},[load]);
- const jobs=useMemo(()=>data?.jobs.filter(j=>!j.closed&&(showReview||j.match.kind==='match')&&(!onlyNew||j.isNew)&&(!onlyRemote||j.remote==='remote')&&(!hideFlagged||jobFlags(j).length===0)&&(!uaEuOnly||!jobFlags(j).some(f=>f.kind==='location'))&&`${j.title} ${j.company} ${j.match.technologies.join(' ')}`.toLowerCase().includes(query.toLowerCase()))||[],[data?.jobs,showReview,onlyNew,onlyRemote,hideFlagged,uaEuOnly,query]);
+ const jobs=useMemo(()=>{if(!data)return [];const st=startupIds(data.sources);return filterJobs(data.jobs.filter(j=>!st.has(j.sourceId)),{query,showReview,onlyNew,onlyRemote,hideFlagged,uaEuOnly});},[data,showReview,onlyNew,onlyRemote,hideFlagged,uaEuOnly,query]);
  useEffect(()=>{
   if(!data)return;
   const fresh=data.jobs.filter(j=>j.isNew&&!j.viewed&&!j.closed&&j.match.kind==='match');
@@ -35,7 +35,8 @@ export default function DirectTab(){
  },[data,notifications]);
  if(!data)return <div className={panel} role="status">{error||'Завантажуємо прямі джерела…'}</div>;
  const running=!!data.workerHeartbeat&&now-Date.parse(data.workerHeartbeat)<300000;
- const sources=data.sources.filter(s=>`${s.name} ${s.url} ${s.ats||''} ${s.error||''}`.toLowerCase().includes(query.toLowerCase()));
+ const st=startupIds(data.sources);
+ const sources=data.sources.filter(s=>!st.has(s.id)&&`${s.name} ${s.url} ${s.ats||''} ${s.error||''}`.toLowerCase().includes(query.toLowerCase()));
  return <section className="space-y-5">
   <div className={`${panel} relative overflow-hidden border-t-4 border-t-(--accent-2)`}>
    <div className="flex flex-wrap items-start justify-between gap-5">

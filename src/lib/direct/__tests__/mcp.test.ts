@@ -80,3 +80,13 @@ describe("monitorStatus", () => {
     expect(monitorStatus(s, now + 600000).workerAlive).toBe(false);
   });
 });
+
+describe("searchJobs group filter", () => {
+  const s = state([job({ id: "a" }), job({ id: "b", sourceId: "t" })]);
+  s.sources[1].group = "startups";
+  it("separates startups from the Ukrainian catalog", () => {
+    expect(searchJobs(s, { group: "startups" }).jobs.map((j) => j.id)).toEqual(["b"]);
+    expect(searchJobs(s, { group: "ua" }).jobs.map((j) => j.id)).toEqual(["a"]);
+    expect(searchJobs(s, {}).total).toBe(2);
+  });
+});

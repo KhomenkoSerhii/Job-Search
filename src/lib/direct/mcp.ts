@@ -12,6 +12,7 @@ export interface JobQuery {
   includeClosed?: boolean;
   remoteOnly?: boolean;
   excludeFlagged?: boolean;
+  group?: "startups" | "ua"; // startups = startup boards, ua = the Ukrainian company catalog (sources without group)
   limit?: number;
 }
 
@@ -29,6 +30,7 @@ function summary(job: DirectJob) {
 
 export function searchJobs(state: DirectState, q: JobQuery) {
   const terms = (q.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const groups = new Map(state.sources.map((s) => [s.id, s.group]));
   const limit = Math.min(Math.max(Math.trunc(q.limit ?? 20), 1), 50);
   const found = state.jobs
     .filter((j) =>
@@ -38,6 +40,7 @@ export function searchJobs(state: DirectState, q: JobQuery) {
       (q.includeViewed || !j.viewed) &&
       (!q.onlyNew || j.isNew) &&
       (!q.remoteOnly || j.remote === "remote") &&
+      (!q.group || (q.group === "startups") === (groups.get(j.sourceId) === "startups")) &&
       (!q.excludeFlagged || jobFlags(j).length === 0) &&
       terms.every((t) => `${j.title} ${j.company} ${j.description} ${j.locations.join(" ")}`.toLowerCase().includes(t)))
     .sort((a, b) => b.match.score - a.match.score || Date.parse(b.firstSeen) - Date.parse(a.firstSeen));

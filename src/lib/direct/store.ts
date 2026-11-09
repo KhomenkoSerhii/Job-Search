@@ -13,6 +13,27 @@ async function readCatalog(): Promise<CatalogCompany[]> {
 }
 const catalogSources = (catalog: CatalogCompany[]) =>
   catalog.filter(c => c.website_status === "listed_on_source_not_live_verified").map(c => ({c, url: c.career_url || c.website}));
+/** Public board URL of an ATS source ("lever:slug"); SmartRecruiters is the fallback platform. */
+export const atsUrl = (ats: string) => {
+  const [platform, slug] = ats.split(":");
+  return platform === "lever" ? `https://jobs.lever.co/${slug}` : platform === "ashby" ? `https://jobs.ashbyhq.com/${slug}` : platform === "greenhouse" ? `https://job-boards.greenhouse.io/${slug}` : platform === "workable" ? `https://apply.workable.com/${slug}` : `https://careers.smartrecruiters.com/${slug}`;
+};
+export interface StartupEntry { id: string; name: string; ats: string; url: string }
+let startups: Promise<StartupEntry[]> | undefined;
+/** Startup boards from research/startups/startups.json; empty when the file is missing or invalid. */
+export function startupList(): Promise<StartupEntry[]> {
+  startups ??= readFile(path.join(process.cwd(), "research/startups/startups.json"), "utf8").then(raw => {
+    const list: unknown = JSON.parse(raw), out = new Map<string, StartupEntry>();
+    if (!Array.isArray(list)) return [];
+    for (const x of list) {
+      if (typeof x?.name !== "string" || typeof x?.ats !== "string" || !/^(lever|ashby|greenhouse|workable|smartrecruiters):[^:\s/]+$/.test(x.ats)) continue;
+      const url = atsUrl(x.ats), id = idFor(canonical(url));
+      if (!out.has(id)) out.set(id, {id, name: x.name, ats: x.ats, url});
+    }
+    return [...out.values()];
+  }).catch(() => { startups = undefined; return []; }); // not cached on failure: the file may appear later
+  return startups;
+}
 let slugs: Promise<Map<string,string>> | undefined;
 /** Source id → DOU slug, to backfill sources created before the DOU fallback existed. */
 export function douSlugs(): Promise<Map<string,string>> {
@@ -27,10 +48,10 @@ async function initial(): Promise<DirectState> {
   }
   const named: Record<string,string> = {ajax:"Ajax Systems", nix:"N-iX", "people-ai":"People.ai", devpro:"Dev-Pro", verygoodsecurity:"Very Good Security"};
   for (const ats of COMPANY_PACKS.filter(p => ["uaProduct","uaServices"].includes(p.id)).flatMap(p=>p.lines)) {
-    const [platform, slug] = ats.split(":");
+    const slug = ats.split(":")[1];
     const name = named[slug] || slug;
     const existing = sources.find(s => s.name.toLowerCase().replace(/[^a-z0-9]/g, "") === name.toLowerCase().replace(/[^a-z0-9]/g, ""));
-    const url = platform === "lever" ? `https://jobs.lever.co/${slug}` : platform === "ashby" ? `https://jobs.ashbyhq.com/${slug}` : platform === "greenhouse" ? `https://job-boards.greenhouse.io/${slug}` : platform === "workable" ? `https://apply.workable.com/${slug}` : `https://careers.smartrecruiters.com/${slug}`;
+    const url = atsUrl(ats);
     if (existing) existing.ats=ats;
     else sources.push({id:idFor(url), name, url, ats, enabled:true, status:"pending",known:{}});
   }

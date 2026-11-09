@@ -29,6 +29,7 @@ server.registerTool('search_jobs',{
   includeClosed:z.boolean().optional(),
   remoteOnly:z.boolean().optional(),
   excludeFlagged:z.boolean().optional().describe('Hide jobs with red flags (gambling, adult, residency outside Ukraine, unpaid)'),
+  group:z.enum(['startups','ua']).optional().describe('startups = startup boards (YC etc.), ua = Ukrainian companies; default both'),
   limit:z.number().int().min(1).max(50).optional().describe('Default 20'),
  },
  annotations:{readOnlyHint:true},
