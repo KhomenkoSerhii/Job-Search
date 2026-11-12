@@ -45,3 +45,6 @@ next-env.d.ts
 
 # Personal direct monitoring state, CV, worker credentials and logs
 /.direct/
+
+# Superpowers scratch (brainstorm mockups, SDD ledgers)
+/.superpowers/
