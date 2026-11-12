@@ -7,23 +7,31 @@
 @import "driver.js/dist/driver.css";
 
 :root {
-  --background: #f6f7fb;
+  --background: #eef2ff;
   --foreground: #1a1a2e;
-  --bg: #f6f7fb;
-  --card: #fff;
+  --bg: #eef2ff;
+  --bg-mesh:
+    radial-gradient(60rem 40rem at 0% 0%, #c7d2fe 0%, transparent 60%),
+    radial-gradient(55rem 40rem at 100% 100%, #99f6e4 0%, transparent 60%);
+  --card: rgba(255, 255, 255, 0.8);
+  --card-bg: var(--card);
   --fg: #1a1a2e;
-  --muted: #6b7280;
-  --border: #e3e6ef;
+  --muted: #565d70;
+  --border: #d9def0;
+  --panel: rgba(255, 255, 255, 0.6);
+  --panel-border: rgba(255, 255, 255, 0.9);
+  --panel-blur: 14px;
+  --panel-shadow: 0 10px 30px rgba(30, 27, 75, 0.08);
+  --glow: 0 22px 40px rgba(30, 27, 75, 0.22);
   --accent: #4338ca;
   --accent-fg: #fff;
-  /* Базовий радіус для shadcn-компонентів (≈ наші rounded-[9px]). */
-  --radius: 0.5rem;
-  /* Другий акцент — колір навігації-табок (UA/Світові), окремий від
-     індиго кнопок-дій, щоб перемикач не зливався з кнопкою Load. */
+  --accent-grad: var(--accent);
   --accent-2: #0d9488;
   --accent-2-fg: #fff;
-  --chip: #eef0f9;
+  --chip: #e4e8fb;
   --ok: #16a34a;
+  /* Базовий радіус для shadcn-компонентів (≈ наші rounded-[9px]). */
+  --radius: 0.5rem;
 }
 
 @theme inline {
@@ -75,18 +83,27 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0f1117;
+    --background: #0b0b12;
     --foreground: #e7e9f0;
-    --bg: #0f1117;
-    --card: #171a23;
+    --bg: #0b0b12;
+    --bg-mesh: none;
+    --card: #17172a;
+    --card-bg: linear-gradient(160deg, #1c1c30, #12121c);
     --fg: #e7e9f0;
     --muted: #9aa1b1;
-    --border: #262a36;
-    --accent: #7c83ff;
-    --accent-fg: #0f1117;
+    --border: #262a3d;
+    --panel: #14141f;
+    --panel-border: #23233a;
+    --panel-blur: 0px;
+    --panel-shadow: none;
+    --glow: 0 0 0 1px var(--accent), 0 18px 40px color-mix(in srgb, var(--accent) 18%, transparent);
+    --accent: #a3e635;
+    --accent-fg: #0b0b12;
+    --accent-grad: linear-gradient(90deg, var(--accent), #22d3ee);
     --accent-2: #2dd4bf;
-    --accent-2-fg: #0f1117;
-    --chip: #1e222d;
+    --accent-2-fg: #0b0b12;
+    --chip: #1e1e33;
+    --ok: #4ade80;
   }
 }
 
@@ -94,41 +111,85 @@
    either direction — "auto" leaves data-theme unset and falls back to the
    media query above. */
 :root[data-theme="dark"] {
-  --background: #0f1117;
+  --background: #0b0b12;
   --foreground: #e7e9f0;
-  --bg: #0f1117;
-  --card: #171a23;
+  --bg: #0b0b12;
+  --bg-mesh: none;
+  --card: #17172a;
+  --card-bg: linear-gradient(160deg, #1c1c30, #12121c);
   --fg: #e7e9f0;
   --muted: #9aa1b1;
-  --border: #262a36;
-  --accent: #7c83ff;
-  --accent-fg: #0f1117;
+  --border: #262a3d;
+  --panel: #14141f;
+  --panel-border: #23233a;
+  --panel-blur: 0px;
+  --panel-shadow: none;
+  --glow: 0 0 0 1px var(--accent), 0 18px 40px color-mix(in srgb, var(--accent) 18%, transparent);
+  --accent: #a3e635;
+  --accent-fg: #0b0b12;
+  --accent-grad: linear-gradient(90deg, var(--accent), #22d3ee);
   --accent-2: #2dd4bf;
-  --accent-2-fg: #0f1117;
-  --chip: #1e222d;
+  --accent-2-fg: #0b0b12;
+  --chip: #1e1e33;
+  --ok: #4ade80;
 }
 
 :root[data-theme="light"] {
-  --background: #f6f7fb;
+  --background: #eef2ff;
   --foreground: #1a1a2e;
-  --bg: #f6f7fb;
-  --card: #fff;
+  --bg: #eef2ff;
+  --bg-mesh:
+    radial-gradient(60rem 40rem at 0% 0%, #c7d2fe 0%, transparent 60%),
+    radial-gradient(55rem 40rem at 100% 100%, #99f6e4 0%, transparent 60%);
+  --card: rgba(255, 255, 255, 0.8);
+  --card-bg: var(--card);
   --fg: #1a1a2e;
-  --muted: #6b7280;
-  --border: #e3e6ef;
+  --muted: #565d70;
+  --border: #d9def0;
+  --panel: rgba(255, 255, 255, 0.6);
+  --panel-border: rgba(255, 255, 255, 0.9);
+  --panel-blur: 14px;
+  --panel-shadow: 0 10px 30px rgba(30, 27, 75, 0.08);
+  --glow: 0 22px 40px rgba(30, 27, 75, 0.22);
   --accent: #4338ca;
   --accent-fg: #fff;
+  --accent-grad: var(--accent);
   --accent-2: #0d9488;
   --accent-2-fg: #fff;
-  --chip: #eef0f9;
+  --chip: #e4e8fb;
   --ok: #16a34a;
 }
 
 body {
-  background: var(--background);
+  background: var(--bg-mesh), var(--bg);
+  background-attachment: fixed;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
   color: var(--foreground);
   font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
   line-height: 1.5;
+}
+
+@layer components {
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    box-shadow: var(--panel-shadow);
+    backdrop-filter: blur(var(--panel-blur));
+  }
+  .card-surface {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    transition:
+      box-shadow 0.2s,
+      transform 0.2s;
+  }
+  .card-surface:hover {
+    box-shadow: var(--glow);
+  }
 }
 
 /* ---- driver.js product tour (see ProductTour.tsx) ----

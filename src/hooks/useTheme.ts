@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 
 export type ThemeMode = "auto" | "light" | "dark";
@@ -12,9 +12,13 @@ export interface ThemeSettings {
 
 const KEY_THEME = "jobSearchBuilder.theme";
 
+export const NEON = "#a3e635";
+const INDIGO = "#4338ca";
+
+// accent "" means "theme default": indigo in light, neon in dark.
 export const DEFAULT_THEME: ThemeSettings = {
   mode: "auto",
-  accent: "#4338ca",
+  accent: "",
 };
 
 export const ACCENT_PRESETS: { id: string; label: string; value: string }[] = [
@@ -24,7 +28,13 @@ export const ACCENT_PRESETS: { id: string; label: string; value: string }[] = [
   { id: "orange", label: "Orange", value: "#d97706" },
   { id: "pink", label: "Pink", value: "#db2777" },
   { id: "red", label: "Red", value: "#dc2626" },
+  { id: "neon", label: "Neon", value: NEON },
 ];
+
+export function effectiveAccent(theme: ThemeSettings, resolved: "light" | "dark"): string {
+  if (theme.accent) return theme.accent;
+  return resolved === "dark" ? NEON : INDIGO;
+}
 
 // Simple relative-luminance check (WCAG-ish, no gamma correction) — good
 // enough to decide black vs white text on an arbitrary accent color.
@@ -105,45 +115,64 @@ function resolveMode(mode: ThemeMode): "light" | "dark" {
   return mode;
 }
 
-function apply(theme: ThemeSettings) {
-  if (typeof document === "undefined") return;
+function apply(theme: ThemeSettings): "light" | "dark" {
+  const resolved = resolveMode(theme.mode);
+  if (typeof document === "undefined") return resolved;
   const root = document.documentElement;
   if (theme.mode === "auto") {
     delete root.dataset.theme;
   } else {
-    root.dataset.theme = resolveMode(theme.mode);
+    root.dataset.theme = resolved;
   }
-  root.style.setProperty("--accent", theme.accent);
-  root.style.setProperty("--accent-fg", contrastFg(theme.accent));
-  const accent2 = deriveAccent2(theme.accent);
+  const accent = effectiveAccent(theme, resolved);
+  root.style.setProperty("--accent", accent);
+  root.style.setProperty("--accent-fg", contrastFg(accent));
+  const accent2 = deriveAccent2(accent);
   root.style.setProperty("--accent-2", accent2);
   root.style.setProperty("--accent-2-fg", contrastFg(accent2));
+  return resolved;
 }
 
-export function useTheme(): [ThemeSettings, (next: ThemeSettings | ((prev: ThemeSettings) => ThemeSettings)) => void] {
-  const [theme, setTheme] = useLocalStorage<ThemeSettings>(KEY_THEME, DEFAULT_THEME);
+function subscribeSystemDark(cb: () => void) {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
 
+function getSystemDark() {
+  return resolveMode("auto") === "dark";
+}
+
+type ThemeSetter = (next: ThemeSettings | ((prev: ThemeSettings) => ThemeSettings)) => void;
+
+export function useTheme(): [
+  ThemeSettings,
+  ThemeSetter,
+  { resolved: "light" | "dark"; toggleMode: () => void },
+] {
+  const [theme, setTheme] = useLocalStorage<ThemeSettings>(KEY_THEME, DEFAULT_THEME);
+  const systemDark = useSyncExternalStore(subscribeSystemDark, getSystemDark, () => false);
+  const resolved: "light" | "dark" = theme.mode === "auto" ? (systemDark ? "dark" : "light") : theme.mode;
+
+  // Re-applies on theme change and on OS scheme change (auto mode).
   useEffect(() => {
     apply(theme);
-  }, [theme]);
+  }, [theme, systemDark]);
 
-  // Auto mode should also react live to OS-level scheme changes.
-  useEffect(() => {
-    if (theme.mode !== "auto" || typeof window === "undefined" || !window.matchMedia) {
-      return;
-    }
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => apply(theme);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [theme]);
-
-  const update = useCallback(
-    (next: ThemeSettings | ((prev: ThemeSettings) => ThemeSettings)) => {
+  const update = useCallback<ThemeSetter>(
+    (next) => {
       setTheme(next);
     },
     [setTheme],
   );
 
-  return [theme, update];
+  const toggleMode = useCallback(() => {
+    setTheme((prev) => ({
+      ...prev,
+      mode: resolveMode(prev.mode) === "dark" ? "light" : "dark",
+    }));
+  }, [setTheme]);
+
+  return [theme, update, { resolved, toggleMode }];
 }

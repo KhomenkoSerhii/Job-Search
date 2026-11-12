@@ -16,6 +16,7 @@ import { BoardTab } from "@/components/BoardTab";
 import { ResourcesTab } from "@/components/ResourcesTab";
 import { ThreadsSearchTab } from "@/components/ThreadsSearchTab";
 import { SettingsModal } from "@/components/SettingsModal";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { ProductTour } from "@/components/ProductTour";
 
 const KEY_ACTIVE_TAB = "jobSearchBuilder.activeTab.v1";
@@ -118,6 +119,7 @@ export default function Home() {
                 <MessageSquare size={15} className="inline shrink-0" />
               </a>
             </Button>
+            <ThemeToggle />
             <Button
               data-tour="settings"
               variant="outline"

@@ -6,6 +6,8 @@ const uk: Record<string, string> = {
   "app.subtitle":
     "Вибери платформи й параметри — інструмент згенерує Google-запити й відкриє їх, або витягни вакансії напряму через API. Вибір зберігається в браузері.",
   "nav.settings": "Налаштування",
+  "theme.toggle.toLight": "Світла тема",
+  "theme.toggle.toDark": "Темна тема",
   "nav.feedback": "Повідомити про проблему",
   "nav.terms": "Умови",
   "nav.privacy": "Конфіденційність",

@@ -5,6 +5,8 @@ const en: Record<string, string> = {
   "app.subtitle":
     "Pick platforms and parameters — the tool generates Google searches and opens them, or pulls jobs directly via API. Your choices are saved in the browser.",
   "nav.settings": "Settings",
+  "theme.toggle.toLight": "Switch to light theme",
+  "theme.toggle.toDark": "Switch to dark theme",
   "nav.feedback": "Report an issue",
   "nav.terms": "Terms",
   "nav.privacy": "Privacy",
