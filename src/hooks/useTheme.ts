@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 
 export type ThemeMode = "auto" | "light" | "dark";
@@ -8,14 +8,32 @@ export type ThemeMode = "auto" | "light" | "dark";
 export interface ThemeSettings {
   mode: ThemeMode;
   accent: string;
+  /** Schema version: absent/<2 means a pre-Neon record (see migrateTheme). */
+  v?: number;
 }
 
 const KEY_THEME = "jobSearchBuilder.theme";
 
+export const NEON = "#a3e635";
+const INDIGO = "#4338ca";
+
+// accent "" means "theme default": indigo in light, neon in dark.
+export const THEME_VERSION = 2;
+
 export const DEFAULT_THEME: ThemeSettings = {
   mode: "auto",
-  accent: "#4338ca",
+  accent: "",
+  v: THEME_VERSION,
 };
+
+// One-time migration: before v2 the picker stored the old default indigo
+// explicitly, which pinned users out of the Neon dark default. Reset it to
+// "theme default" ("") and stamp the version.
+export function migrateTheme(stored: ThemeSettings): ThemeSettings {
+  if ((stored.v ?? 0) >= THEME_VERSION) return stored;
+  const accent = stored.accent?.toLowerCase() === INDIGO ? "" : stored.accent ?? "";
+  return { ...stored, accent, v: THEME_VERSION };
+}
 
 export const ACCENT_PRESETS: { id: string; label: string; value: string }[] = [
   { id: "indigo", label: "Indigo", value: "#4338ca" },
@@ -24,7 +42,13 @@ export const ACCENT_PRESETS: { id: string; label: string; value: string }[] = [
   { id: "orange", label: "Orange", value: "#d97706" },
   { id: "pink", label: "Pink", value: "#db2777" },
   { id: "red", label: "Red", value: "#dc2626" },
+  { id: "neon", label: "Neon", value: NEON },
 ];
+
+export function effectiveAccent(theme: ThemeSettings, resolved: "light" | "dark"): string {
+  if (theme.accent) return theme.accent;
+  return resolved === "dark" ? NEON : INDIGO;
+}
 
 // Simple relative-luminance check (WCAG-ish, no gamma correction) — good
 // enough to decide black vs white text on an arbitrary accent color.
@@ -95,6 +119,17 @@ export function deriveAccent2(accent: string): string {
   return hslToHex(h2, Math.min(1, Math.max(s, 0.5)), l);
 }
 
+// Accent as *text* colour: on dark it is the accent itself; on light, pale
+// accents (e.g. Neon lime) are darkened so they keep readable contrast.
+export function accentText(accent: string, resolved: "light" | "dark"): string {
+  if (resolved === "dark") return accent;
+  const rgb = hexToRgb(accent);
+  if (!rgb) return accent;
+  const [h, s, l] = rgbToHsl(...rgb);
+  const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+  return lum > 0.4 ? hslToHex(h, s, Math.min(l, 0.28)) : accent;
+}
+
 function resolveMode(mode: ThemeMode): "light" | "dark" {
   if (mode === "auto") {
     if (typeof window === "undefined" || !window.matchMedia) return "light";
@@ -105,45 +140,86 @@ function resolveMode(mode: ThemeMode): "light" | "dark" {
   return mode;
 }
 
-function apply(theme: ThemeSettings) {
-  if (typeof document === "undefined") return;
+export function apply(theme: ThemeSettings): "light" | "dark" {
+  const resolved = resolveMode(theme.mode);
+  if (typeof document === "undefined") return resolved;
   const root = document.documentElement;
   if (theme.mode === "auto") {
     delete root.dataset.theme;
   } else {
-    root.dataset.theme = resolveMode(theme.mode);
+    root.dataset.theme = resolved;
   }
-  root.style.setProperty("--accent", theme.accent);
-  root.style.setProperty("--accent-fg", contrastFg(theme.accent));
-  const accent2 = deriveAccent2(theme.accent);
+  const accent = effectiveAccent(theme, resolved);
+  root.style.setProperty("--accent", accent);
+  root.style.setProperty("--accent-fg", contrastFg(accent));
+  // Dark + default (Neon) accent: the derived hue shift turns orange and
+  // clashes, so use a fixed cyan instead.
+  const accent2 = resolved === "dark" && !theme.accent ? "#22d3ee" : deriveAccent2(accent);
   root.style.setProperty("--accent-2", accent2);
   root.style.setProperty("--accent-2-fg", contrastFg(accent2));
+  root.style.setProperty("--accent-text", accentText(accent, resolved));
+  // Dark gradient runs accent → accent-2 with one shared text colour. If the
+  // two ends need different text colours, fall back to a solid accent so the
+  // pill label never loses contrast on one end.
+  if (resolved === "dark") {
+    root.style.setProperty(
+      "--accent-grad",
+      contrastFg(accent) === contrastFg(accent2)
+        ? "linear-gradient(90deg, var(--accent), var(--accent-2))"
+        : "var(--accent)",
+    );
+  } else {
+    root.style.removeProperty("--accent-grad");
+  }
+  return resolved;
 }
 
-export function useTheme(): [ThemeSettings, (next: ThemeSettings | ((prev: ThemeSettings) => ThemeSettings)) => void] {
-  const [theme, setTheme] = useLocalStorage<ThemeSettings>(KEY_THEME, DEFAULT_THEME);
+function subscribeSystemDark(cb: () => void) {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
 
+function getSystemDark() {
+  return resolveMode("auto") === "dark";
+}
+
+type ThemeSetter = (next: ThemeSettings | ((prev: ThemeSettings) => ThemeSettings)) => void;
+
+export function useTheme(): [
+  ThemeSettings,
+  ThemeSetter,
+  { resolved: "light" | "dark"; toggleMode: () => void },
+] {
+  const [stored, setTheme] = useLocalStorage<ThemeSettings>(KEY_THEME, DEFAULT_THEME);
+  // Render with the migrated value immediately; persist it in an effect.
+  const theme = useMemo(() => migrateTheme(stored), [stored]);
+  const systemDark = useSyncExternalStore(subscribeSystemDark, getSystemDark, () => false);
+  const resolved: "light" | "dark" = theme.mode === "auto" ? (systemDark ? "dark" : "light") : theme.mode;
+
+  useEffect(() => {
+    if (theme !== stored) setTheme(theme);
+  }, [theme, stored, setTheme]);
+
+  // Re-applies on theme change and on OS scheme change (auto mode).
   useEffect(() => {
     apply(theme);
-  }, [theme]);
+  }, [theme, systemDark]);
 
-  // Auto mode should also react live to OS-level scheme changes.
-  useEffect(() => {
-    if (theme.mode !== "auto" || typeof window === "undefined" || !window.matchMedia) {
-      return;
-    }
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => apply(theme);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [theme]);
-
-  const update = useCallback(
-    (next: ThemeSettings | ((prev: ThemeSettings) => ThemeSettings)) => {
+  const update = useCallback<ThemeSetter>(
+    (next) => {
       setTheme(next);
     },
     [setTheme],
   );
 
-  return [theme, update];
+  const toggleMode = useCallback(() => {
+    setTheme((prev) => ({
+      ...prev,
+      mode: resolveMode(prev.mode) === "dark" ? "light" : "dark",
+    }));
+  }, [setTheme]);
+
+  return [theme, update, { resolved, toggleMode }];
 }

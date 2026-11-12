@@ -56,14 +56,6 @@ export interface AiScore {
   companyNote?: string; // якісна нотатка про репутацію компанії (AI, приблизно)
 }
 
-export interface ThreadsPost {
-  id: string;             // stable: `threads:${permalink}`
-  text: string;           // post text, plain, truncated
-  authorHandle: string;   // "@handle"
-  permalink: string;      // https://www.threads.net/@handle/post/xxxx
-  publishedAt: string | null; // ISO 8601
-}
-
 export interface SyncState {
   statuses: StatusMap;
   seen: string[];

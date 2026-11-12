@@ -1,0 +1,172 @@
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/direct/db', () => {
+  class DirectDbMissing extends Error {}
+  return {
+    DirectDbMissing,
+    revision: vi.fn(),
+    version: vi.fn(),
+    snapshot: vi.fn(),
+    getJob: vi.fn(),
+    getSettings: vi.fn(),
+    setViewed: vi.fn(),
+    updateSettings: vi.fn(),
+    updateCandidate: vi.fn(),
+    setSourceEnabled: vi.fn(),
+    prepareApplication: vi.fn(),
+    cancelApplication: vi.fn(),
+    saveAnswers: vi.fn(),
+    applyWorkerResult: vi.fn(),
+    setStartupsRefresh: vi.fn(),
+    uploadResume: vi.fn(),
+    resumeSignedUrl: vi.fn(),
+  };
+});
+vi.mock('@/lib/direct/monitor', () => ({
+  tick: vi.fn(),
+  scanSource: vi.fn(),
+  fullScanAction: vi.fn(),
+  claim: vi.fn(),
+}));
+
+import * as db from '@/lib/direct/db';
+import * as monitor from '@/lib/direct/monitor';
+import { OWNER_COOKIE, ownerToken } from '@/lib/direct/auth';
+import { GET, POST } from '../route';
+import * as tickRoute from '../tick/route';
+import * as loginRoute from '../login/route';
+
+const SECRET = 'owner-secret';
+const ownerHeaders = { cookie: `${OWNER_COOKIE}=${ownerToken(SECRET)}` };
+const post = (body: unknown, headers: Record<string, string> = {}) =>
+  new Request('http://localhost/api/direct', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  process.env.DIRECT_OWNER_SECRET = SECRET;
+  process.env.DIRECT_WORKER_TOKEN = 'worker-token';
+  process.env.DIRECT_CRON_SECRET = 'cron-secret';
+  process.env.GITHUB_DISPATCH_TOKEN = 'gh-token';
+  delete process.env.GITHUB_REPO;
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('/api/direct', () => {
+  it('rejects snapshot without owner cookie (401)', async () => {
+    const res = await GET(new Request('http://localhost/api/direct'));
+    expect(res.status).toBe(401);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(db.snapshot).not.toHaveBeenCalled();
+  });
+
+  it('returns the revision plus live heartbeat fields for the owner', async () => {
+    const v = { revision: 42, workerHeartbeat: '2026-11-12T10:00:00Z', lastScan: null };
+    vi.mocked(db.version).mockResolvedValue(v);
+    const res = await GET(new Request('http://localhost/api/direct?action=version', { headers: ownerHeaders }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(v);
+  });
+
+  it('manual scan uses a 30 s budget and an owner source', async () => {
+    vi.mocked(monitor.tick).mockResolvedValue([]);
+    const res = await POST(post({ action: 'scan' }, ownerHeaders));
+    expect(res.status).toBe(200);
+    expect(monitor.tick).toHaveBeenCalledWith(expect.objectContaining({ force: true, budgetMs: 30000, source: 'owner' }));
+  });
+
+  it('rejects resumes over 4 MB', async () => {
+    const form = new FormData();
+    form.append('resume', new File([new Uint8Array(4_000_001)], 'cv.pdf', { type: 'application/pdf' }));
+    const res = await POST(new Request('http://localhost/api/direct', { method: 'POST', headers: ownerHeaders, body: form }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('Потрібен PDF до 4 MB');
+  });
+
+  it('returns 503 when Supabase env is missing', async () => {
+    vi.mocked(db.snapshot).mockRejectedValue(new db.DirectDbMissing('no env'));
+    const res = await GET(new Request('http://localhost/api/direct', { headers: ownerHeaders }));
+    expect(res.status).toBe(503);
+  });
+
+  it('allows worker claim with bearer and refuses it for the owner (403)', async () => {
+    vi.mocked(monitor.claim).mockResolvedValue(null);
+    const ok = await POST(post({ action: 'claim' }, { authorization: 'Bearer worker-token' }));
+    expect(ok.status).toBe(200);
+    expect(monitor.claim).toHaveBeenCalledTimes(1);
+    const denied = await POST(post({ action: 'claim' }, ownerHeaders));
+    expect(denied.status).toBe(403);
+  });
+
+  it('startups_refresh dispatches the workflow and marks running', async () => {
+    vi.mocked(db.getSettings).mockResolvedValue({ startupsRefresh: undefined } as never);
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await POST(post({ action: 'startups_refresh' }, ownerHeaders));
+    expect(res.status).toBe(200);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://api.github.com/repos/KhomenkoSerhii/Job-Search/actions/workflows/startups-refresh.yml/dispatches');
+    expect(init.method).toBe('POST');
+    expect(init.headers.Authorization).toBe('Bearer gh-token');
+    expect(JSON.parse(init.body)).toEqual({ ref: 'main' });
+    expect(db.setStartupsRefresh).toHaveBeenCalledWith(expect.objectContaining({ status: 'running' }));
+  });
+
+  it('refuses a second startups refresh while one is running', async () => {
+    vi.mocked(db.getSettings).mockResolvedValue({
+      startupsRefresh: { status: 'running', startedAt: new Date().toISOString() },
+    } as never);
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await POST(post({ action: 'startups_refresh' }, ownerHeaders));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('Оновлення списку стартапів уже триває');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('/api/direct/tick', () => {
+  it('tick requires cron secret or owner', async () => {
+    vi.mocked(monitor.tick).mockResolvedValue([]);
+    const no = await tickRoute.POST(new Request('http://localhost/api/direct/tick', { method: 'POST' }));
+    expect(no.status).toBe(401);
+    const yes = await tickRoute.POST(
+      new Request('http://localhost/api/direct/tick', { method: 'POST', headers: { authorization: 'Bearer cron-secret' } }),
+    );
+    expect(yes.status).toBe(200);
+    expect(await yes.json()).toEqual({ lanes: [] });
+    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron' });
+  });
+
+  it('owner pump can ask for one lane; cron ignores the body', async () => {
+    vi.mocked(monitor.tick).mockResolvedValue([]);
+    const mk = (headers: Record<string, string>) =>
+      new Request('http://localhost/api/direct/tick', { method: 'POST', headers, body: JSON.stringify({ lane: 'startups' }) });
+    await tickRoute.POST(mk(ownerHeaders));
+    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'owner', lanes: ['startups'] });
+    await tickRoute.POST(mk({ authorization: 'Bearer cron-secret' }));
+    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron' });
+  });
+});
+
+describe('/api/direct/login', () => {
+  it('login sets an httpOnly cookie on the right secret and 401 otherwise', async () => {
+    const mk = (secret: string) =>
+      new Request('http://localhost/api/direct/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ secret }),
+      });
+    const ok = await loginRoute.POST(mk(SECRET));
+    expect(ok.status).toBe(200);
+    const cookie = ok.headers.get('set-cookie') ?? '';
+    expect(cookie).toContain(`${OWNER_COOKIE}=${ownerToken(SECRET)}`);
+    expect(cookie.toLowerCase()).toContain('httponly');
+    const bad = await loginRoute.POST(mk('wrong'));
+    expect(bad.status).toBe(401);
+    expect(bad.headers.get('set-cookie')).toBeNull();
+  });
+});

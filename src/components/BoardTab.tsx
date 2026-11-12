@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState, type ComponentType } from "react";
+import { createPortal } from "react-dom";
+import { useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import {
   DndContext,
   PointerSensor,
@@ -8,6 +9,8 @@ import {
   useSensors,
   useDraggable,
   useDroppable,
+  DragOverlay,
+  type DragStartEvent,
   type DragEndEvent,
 } from "@dnd-kit/core";
 import {
@@ -26,6 +29,9 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
 import { JobModal } from "@/components/JobModal";
 import { Button } from "@/components/ui/button";
+import { Panel, PanelFooter } from "@/components/layout/Panel";
+import { StatTiles } from "@/components/layout/StatTiles";
+import { TiltCard } from "@/components/layout/TiltCard";
 import type { JobStatus, JobStatusEntry, StatusMap } from "@/lib/types";
 
 // Same localStorage key JobsTab.tsx uses for statuses — kept as a literal
@@ -94,12 +100,17 @@ function AnalyticsStrip({ statusMap }: { statusMap: StatusMap }) {
       counts[e.status] += 1;
     });
     const totalApplied =
-      counts.applied + counts.screening + counts.interview + counts.offer + counts.rejected;
+      counts.applied +
+      counts.screening +
+      counts.interview +
+      counts.offer +
+      counts.rejected;
     const reachedScreening = counts.screening + counts.interview + counts.offer;
     const reachedInterview = counts.interview + counts.offer;
     const reachedOffer = counts.offer;
 
-    const pct = (num: number, den: number) => (den > 0 ? Math.round((num / den) * 100) : null);
+    const pct = (num: number, den: number) =>
+      den > 0 ? Math.round((num / den) * 100) : null;
 
     return {
       total,
@@ -113,21 +124,64 @@ function AnalyticsStrip({ statusMap }: { statusMap: StatusMap }) {
   const fmtPct = (p: number | null) => (p === null ? "—" : `${p}%`);
 
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-(--muted)">
-      <span className="rounded-full bg-(--chip) px-2.5 py-1 font-semibold text-(--fg)">
-        {t("board.stats.total", { n: stats.total })}
-      </span>
-      <span className="rounded-full bg-(--chip) px-2.5 py-1 font-semibold text-(--fg)">
-        {t("board.stats.appliedWeek", { n: stats.appliedThisWeek })}
-      </span>
-      <span className="rounded-full bg-(--chip) px-2.5 py-1">
-        {t("board.stats.conversion", {
-          screening: fmtPct(stats.pctScreening),
-          interview: fmtPct(stats.pctInterview),
-          offer: fmtPct(stats.pctOffer),
-        })}
-      </span>
-    </div>
+    <StatTiles
+      className="mb-3 sm:grid-cols-5"
+      items={[
+        { label: t("board.tile.total"), value: stats.total },
+        {
+          label: t("board.tile.appliedWeek"),
+          value: stats.appliedThisWeek,
+          tone: "accent",
+        },
+        { label: t("board.tile.screening"), value: fmtPct(stats.pctScreening) },
+        { label: t("board.tile.interview"), value: fmtPct(stats.pctInterview) },
+        {
+          label: t("board.tile.offer"),
+          value: fmtPct(stats.pctOffer),
+          tone: "ok",
+        },
+      ]}
+    />
+  );
+}
+
+function CardBody({
+  entry,
+  label,
+  locale,
+  tilt,
+  className = "",
+}: {
+  entry: JobStatusEntry;
+  label: string;
+  locale: string;
+  tilt: boolean;
+  className?: string;
+}) {
+  return (
+    <TiltCard
+      max={tilt ? undefined : 0}
+      lift={tilt ? undefined : 0}
+      className={"px-3 py-3 sm:py-2.5 " + className}
+    >
+      <div className="inline-flex flex-wrap items-center gap-1 font-semibold text-(--fg) wrap-break-word">
+        {label}
+        {entry.note ? (
+          <StickyNote size={12} className="inline shrink-0" />
+        ) : null}
+        {entry.manual ? (
+          <span title="manual" className="inline-flex items-center">
+            <Pencil size={12} className="inline shrink-0" />
+          </span>
+        ) : null}
+      </div>
+      {entry.company ? (
+        <div className="text-xs text-(--muted)">{entry.company}</div>
+      ) : null}
+      <div className="mt-1 text-[11px] text-(--muted)">
+        {fmtRelative(entry.ts, locale)}
+      </div>
+    </TiltCard>
   );
 }
 
@@ -144,23 +198,15 @@ function BoardCard({
   wasDraggedRef: React.RefObject<boolean>;
   onOpen: (urlKey: string) => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: urlKey,
   });
 
   const label = entry.title || entry.url || urlKey;
 
-  const style = transform
-    ? {
-        transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
-        zIndex: 10,
-      }
-    : undefined;
-
   return (
     <div
       ref={setNodeRef}
-      style={style}
       {...listeners}
       {...attributes}
       onClick={() => {
@@ -178,25 +224,16 @@ function BoardCard({
         }
       }}
       className={
-        "block cursor-grab touch-none rounded-[9px] border border-(--border) bg-(--bg) px-3 py-3 text-[13px] no-underline sm:py-2.5 " +
-        (isDragging ? "cursor-grabbing opacity-60 shadow-lg" : "")
+        "block cursor-grab touch-none rounded-[12px] text-[13px] no-underline " +
+        (isDragging ? "cursor-grabbing opacity-60" : "")
       }
     >
-      <div className="inline-flex flex-wrap items-center gap-1 font-semibold text-(--fg) wrap-break-word">
-        {label}
-        {entry.note ? (
-          <StickyNote size={12} className="inline shrink-0" />
-        ) : null}
-        {entry.manual ? (
-          <span title="manual" className="inline-flex items-center">
-            <Pencil size={12} className="inline shrink-0" />
-          </span>
-        ) : null}
-      </div>
-      {entry.company ? (
-        <div className="text-xs text-(--muted)">{entry.company}</div>
-      ) : null}
-      <div className="mt-1 text-[11px] text-(--muted)">{fmtRelative(entry.ts, locale)}</div>
+      <CardBody
+        entry={entry}
+        label={label}
+        locale={locale}
+        tilt={!isDragging}
+      />
     </div>
   );
 }
@@ -226,10 +263,8 @@ function BoardColumn({
     <div
       ref={setNodeRef}
       className={
-        "flex min-w-[280px] shrink-0 snap-start flex-1 flex-col rounded-[14px] border p-2.5 " +
-        (isOver
-          ? "border-(--accent) bg-[rgba(124,131,255,0.08)]"
-          : "border-(--border) bg-(--card)")
+        "panel backdrop-blur-none flex min-w-[280px] shrink-0 snap-start flex-1 flex-col rounded-[14px] p-2.5 " +
+        (isOver ? "outline-2 -outline-offset-2 outline-(--accent)" : "")
       }
     >
       <h3 className="mb-2.5 flex items-center justify-between px-1 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
@@ -242,7 +277,9 @@ function BoardColumn({
       </h3>
       <div className="flex min-h-[60px] flex-col gap-2">
         {cards.length === 0 ? (
-          <div className="px-1 text-xs text-(--muted)">{t("board.emptyColumn")}</div>
+          <div className="px-1 text-xs text-(--muted)">
+            {t("board.emptyColumn")}
+          </div>
         ) : (
           cards.map(([urlKey, entry]) => (
             <BoardCard
@@ -274,7 +311,9 @@ export function BoardTab() {
   const [statusMap, setStatusMap] = useLocalStorage<StatusMap>(KEY_STATUS, {});
   const wasDraggedRef = useRef(false);
   const [modalState, setModalState] = useState<
-    { mode: "create"; status: JobStatus } | { mode: "edit"; urlKey: string } | null
+    | { mode: "create"; status: JobStatus }
+    | { mode: "edit"; urlKey: string }
+    | null
   >(null);
 
   const sensors = useSensors(
@@ -308,11 +347,23 @@ export function BoardTab() {
     [byColumn],
   );
 
-  const handleDragStart = () => {
+  // false on the server and during hydration, true afterwards: the overlay
+  // portals into document.body, which must not be read during render.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const activeEntry = activeId ? statusMap[activeId] : undefined;
+
+  const handleDragStart = (e: DragStartEvent) => {
+    setActiveId(e.active.id as string);
     wasDraggedRef.current = true;
   };
 
   const handleDragEnd = (e: DragEndEvent) => {
+    setActiveId(null);
     // Reset after the click that follows pointerup has had a chance to see
     // the ref still set to true — see BoardCard's onClick guard.
     setTimeout(() => {
@@ -337,43 +388,87 @@ export function BoardTab() {
     });
   };
 
-  const handleOpen = (urlKey: string) => setModalState({ mode: "edit", urlKey });
-  const handleAdd = (status: JobStatus) => setModalState({ mode: "create", status });
+  const handleOpen = (urlKey: string) =>
+    setModalState({ mode: "edit", urlKey });
+  const handleAdd = (status: JobStatus) =>
+    setModalState({ mode: "create", status });
 
   const editingUrlKey = modalState?.mode === "edit" ? modalState.urlKey : null;
-  const editingEntry = editingUrlKey ? (statusMap[editingUrlKey] ?? null) : null;
-  const createStatus = modalState?.mode === "create" ? modalState.status : "star";
+  const editingEntry = editingUrlKey
+    ? (statusMap[editingUrlKey] ?? null)
+    : null;
+  const createStatus =
+    modalState?.mode === "create" ? modalState.status : "star";
 
   return (
     <div>
       <AnalyticsStrip statusMap={statusMap} />
-      <div className="mb-3 flex justify-end">
-        <Button onClick={() => handleAdd("star")}>
-          <Plus size={14} className="inline shrink-0" /> {t("board.addJob")}
-        </Button>
-      </div>
-      {totalVisible === 0 ? (
-        <div className="rounded-[14px] border border-(--border) bg-(--card) p-4.5 pb-5 text-center text-sm text-(--muted)">
-          {t("board.empty")}
-        </div>
-      ) : (
-        <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
-            {COLUMNS.map((c) => (
-              <BoardColumn
-                key={c.status}
-                status={c.status}
-                labelKey={c.labelKey}
-                cards={byColumn[c.status]}
-                locale={locale}
-                wasDraggedRef={wasDraggedRef}
-                onOpen={handleOpen}
-                onAdd={handleAdd}
-              />
-            ))}
+      <Panel
+        title={t("tabs.board")}
+        count={totalVisible}
+        footer={
+          <PanelFooter
+            end={
+              <Button onClick={() => handleAdd("star")}>
+                <Plus size={14} className="inline shrink-0" />{" "}
+                {t("board.addJob")}
+              </Button>
+            }
+          />
+        }
+      >
+        {totalVisible === 0 ? (
+          <div className="text-center text-sm text-(--muted)">
+            {t("board.empty")}
           </div>
-        </DndContext>
-      )}
+        ) : (
+          <DndContext
+            sensors={sensors}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onDragCancel={() => {
+              setActiveId(null);
+              setTimeout(() => {
+                wasDraggedRef.current = false;
+              }, 0);
+            }}
+          >
+            <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+              {COLUMNS.map((c) => (
+                <BoardColumn
+                  key={c.status}
+                  status={c.status}
+                  labelKey={c.labelKey}
+                  cards={byColumn[c.status]}
+                  locale={locale}
+                  wasDraggedRef={wasDraggedRef}
+                  onOpen={handleOpen}
+                  onAdd={handleAdd}
+                />
+              ))}
+            </div>
+            {/* Portaled to <body>: the outer Panel's backdrop-filter would
+                otherwise become the containing block for the overlay's
+                position:fixed and clip/offset it. */}
+            {mounted && createPortal(
+              <DragOverlay>
+                {activeId && activeEntry ? (
+                  <div className="pointer-events-none cursor-grabbing rounded-[12px] text-[13px] shadow-2xl">
+                    <CardBody
+                      entry={activeEntry}
+                      label={activeEntry.title || activeEntry.url || activeId}
+                      locale={locale}
+                      tilt={false}
+                      className="scale-[1.03]"
+                    />
+                  </div>
+                ) : null}
+              </DragOverlay>,
+              document.body,
+            )}
+          </DndContext>
+        )}
+      </Panel>
       {modalState ? (
         <JobModal
           urlKey={editingUrlKey}

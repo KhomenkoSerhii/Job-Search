@@ -6,8 +6,9 @@ import { useI18n } from "@/hooks/useI18n";
 import { loadJSON, saveJSON } from "@/hooks/useLocalStorage";
 import type { AiScore, StatusMap } from "@/lib/types";
 import { mergeFavourites, type FavouriteMap } from "@/lib/favourites";
+import { Panel, PanelFooter } from "@/components/layout/Panel";
 import { Button } from "@/components/ui/button";
-import { SectionHeading, SuccessMsg } from "@/components/settings/shared";
+import { SuccessMsg } from "@/components/settings/shared";
 import { loadProfile } from "@/components/settings/useProfile";
 
 const KEY_STATUS = "jobSearchBuilder.status.v1";
@@ -101,8 +102,26 @@ export function HelpSection({ onProfileImported }: { onProfileImported: (value: 
   };
 
   return (
-    <section className="md:col-span-2">
-      <SectionHeading>{t("settings.section.help")}</SectionHeading>
+    <Panel
+      headingLevel={3}
+      className="md:col-span-2"
+      title={t("settings.section.help")}
+      footer={
+        <PanelFooter
+          start={
+            <>
+              <Button variant="outline" onClick={handleExport}>
+                <Download size={14} className="inline shrink-0" /> {t("settings.help.export")}
+              </Button>
+              <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+                <Upload size={14} className="inline shrink-0" /> {t("settings.help.import")}
+              </Button>
+              {importMsg ? <span className="text-xs text-(--muted)">{importMsg}</span> : null}
+            </>
+          }
+        />
+      }
+    >
 
       {TIP_URL ? (
         <div className="mb-3 flex flex-wrap items-center gap-3 text-[13px]">
@@ -110,7 +129,7 @@ export function HelpSection({ onProfileImported }: { onProfileImported: (value: 
             href={TIP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-(--accent) hover:underline"
+            className="inline-flex items-center gap-1.5 text-(--accent-text) hover:underline"
           >
             <Coffee size={14} className="inline shrink-0" /> {t("settings.help.tipJar")}
           </a>
@@ -145,14 +164,7 @@ export function HelpSection({ onProfileImported }: { onProfileImported: (value: 
         </div>
       ) : null}
 
-      <div className="mb-3 flex flex-wrap items-center gap-2.5">
-        <Button variant="outline" onClick={handleExport}>
-          <Download size={14} className="inline shrink-0" /> {t("settings.help.export")}
-        </Button>
-        <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-          <Upload size={14} className="inline shrink-0" /> {t("settings.help.import")}
-        </Button>
-        <input
+      <input
           ref={fileInputRef}
           type="file"
           accept="application/json"
@@ -162,9 +174,7 @@ export function HelpSection({ onProfileImported }: { onProfileImported: (value: 
             if (file) handleImportFile(file);
             e.target.value = "";
           }}
-        />
-        {importMsg ? <span className="text-xs text-(--muted)">{importMsg}</span> : null}
-      </div>
-    </section>
+      />
+    </Panel>
   );
 }

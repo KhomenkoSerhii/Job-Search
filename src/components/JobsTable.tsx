@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AlarmClock, Building2, Eye, Pencil, Search, StickyNote } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import { useNow } from "@/hooks/useNow";
@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import { Stagger } from "@/components/layout/Stagger";
 import {
   Select,
   SelectContent,
@@ -140,7 +141,7 @@ export function CompanyReviewLinks({
         target="_blank"
         rel="noopener"
         title={t("jobs.reviews.gd")}
-        className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent)"
+        className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent-text)"
       >
         {t("jobs.reviews.gdShort")}
       </a>
@@ -149,7 +150,7 @@ export function CompanyReviewLinks({
         target="_blank"
         rel="noopener"
         title={t("jobs.reviews.levels")}
-        className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent)"
+        className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent-text)"
       >
         {t("jobs.reviews.levelsShort")}
       </a>
@@ -158,7 +159,7 @@ export function CompanyReviewLinks({
         target="_blank"
         rel="noopener"
         title={t("jobs.reviews.google")}
-        className="inline-flex items-center rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent)"
+        className="inline-flex items-center rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent-text)"
       >
         <Search size={10} className="inline shrink-0" />
       </a>
@@ -289,7 +290,7 @@ export function JobsTable({
           onClick={() => onSortChange("date")}
           className={
             "h-6 rounded-full px-2 text-xs font-normal " +
-            (sort.col === "date" ? "bg-(--chip) text-(--accent)" : "")
+            (sort.col === "date" ? "bg-(--chip) text-(--accent-text)" : "")
           }
         >
           {t("table.sortDate")}{arrow("date")}
@@ -300,14 +301,14 @@ export function JobsTable({
           onClick={() => onSortChange("relevance")}
           className={
             "h-6 rounded-full px-2 text-xs font-normal " +
-            (sort.col === "relevance" ? "bg-(--chip) text-(--accent)" : "")
+            (sort.col === "relevance" ? "bg-(--chip) text-(--accent-text)" : "")
           }
         >
           {t("table.sortRelevance")}{arrow("relevance")}
         </Button>
       </div>
-      <div className="hidden overflow-x-auto rounded-[10px] border border-(--border) md:block">
-      <table className="w-full min-w-[900px] border-collapse bg-(--bg) text-[13px]">
+      <div className="hidden overflow-x-auto rounded-xl border border-(--border) bg-(--card) md:block">
+      <table className="w-full min-w-[900px] border-collapse bg-transparent text-[13px]">
         <thead>
           <tr>
             <th className="sticky top-0 w-9 bg-(--card) px-3 py-2.5 text-left">
@@ -321,25 +322,25 @@ export function JobsTable({
             </th>
             <th
               onClick={() => onSortChange("date")}
-              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent)"
+              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent-text)"
             >
               {t("table.colDate")}{arrow("date")}
             </th>
             <th
               onClick={() => onSortChange("company")}
-              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent)"
+              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent-text)"
             >
               {t("table.colCompany")}{arrow("company")}
             </th>
             <th
               onClick={() => onSortChange("title")}
-              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent)"
+              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent-text)"
             >
               {t("table.colTitle")}{arrow("title")}
             </th>
             <th
               onClick={() => onSortChange("loc")}
-              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent)"
+              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent-text)"
             >
               {t("table.colLocations")}{arrow("loc")}
             </th>
@@ -357,8 +358,8 @@ export function JobsTable({
             </th>
           </tr>
         </thead>
-        <tbody>
-          {visible.map((j) => {
+        <Stagger as="tbody">
+          {visible.flatMap((j) => {
             const entry = statusMap[j.url];
             const st = entry?.status ?? "";
             const isNew = newUrls.has(j.url);
@@ -368,14 +369,22 @@ export function JobsTable({
             const followupPast = !!entry?.followupAt && entry.followupAt < now;
             const isExpanded = expandedUrl === j.url;
             return (
-              <Fragment key={j.id}>
+              [
                 <tr
+                  key={j.id}
                   className={
-                    "border-b border-(--border) last:border-b-0 " +
-                    (st === "star" ? "bg-[rgba(124,131,255,0.08)]" : "")
+                    "border-b border-(--border) transition-[translate,background-color] duration-150 last:border-b-0 hover:-translate-y-px " +
+                    (st === "star"
+                      ? "bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--accent)_14%,var(--chip))]"
+                      : "hover:bg-(--chip)")
                   }
                 >
-                  <td className="px-3 py-2.5 align-top">
+                  <td
+                    className={
+                      "px-3 py-2.5 align-top " +
+                      (st === "star" ? "shadow-[inset_3px_0_0_var(--accent)]" : "")
+                    }
+                  >
                     <Checkbox
                       checked={selectedUrls.has(j.url)}
                       onCheckedChange={() => onToggleSelect(j.url)}
@@ -389,7 +398,7 @@ export function JobsTable({
                   >
                     {fmtAge(j.published, now, t)}
                   </td>
-                  <td className="px-3 py-2.5 align-top text-xs font-bold whitespace-nowrap text-(--accent)">
+                  <td className="px-3 py-2.5 align-top text-xs font-bold whitespace-nowrap text-(--accent-text)">
                     {j.company}
                   </td>
                   <td className="px-3 py-2.5 align-top">
@@ -477,7 +486,7 @@ export function JobsTable({
                         size="icon"
                         title={t("table.noteTitle")}
                         onClick={() => openNotes(j.url)}
-                        className={"size-8 " + (isExpanded ? "text-(--accent)" : "")}
+                        className={"size-8 " + (isExpanded ? "text-(--accent-text)" : "")}
                       >
                         <Pencil />
                       </Button>
@@ -489,7 +498,7 @@ export function JobsTable({
                         href={j.url}
                         target="_blank"
                         rel="noopener"
-                        className="text-xs font-semibold text-(--accent) hover:underline"
+                        className="text-xs font-semibold text-(--accent-text) hover:underline"
                       >
                         {t("table.open")}
                       </a>
@@ -504,8 +513,8 @@ export function JobsTable({
                       </Button>
                     </div>
                   </td>
-                </tr>
-                {isExpanded ? (
+                </tr>,
+                isExpanded ? (
                   <tr key={j.id + ":notes"} className="border-b border-(--border) last:border-b-0">
                     <td colSpan={9} className="bg-(--card) px-3 py-3">
                       <div className="flex flex-wrap items-end gap-2.5">
@@ -537,17 +546,17 @@ export function JobsTable({
                       </div>
                     </td>
                   </tr>
-                ) : null}
-              </Fragment>
+                ) : null,
+              ]
             );
           })}
-        </tbody>
+        </Stagger>
       </table>
       </div>
 
       {/* Mobile card list — same handlers/snapshot contract as the table rows
           above (B2): one status select, notes (pencil), viewer (eye) per card. */}
-      <div className="flex flex-col gap-2.5 md:hidden">
+      <Stagger className="flex flex-col gap-2.5 md:hidden">
         {visible.map((j) => {
           const entry = statusMap[j.url];
           const st = entry?.status ?? "";
@@ -561,8 +570,8 @@ export function JobsTable({
             <div
               key={j.id}
               className={
-                "rounded-[10px] border border-(--border) bg-(--bg) p-3 " +
-                (st === "star" ? "bg-[rgba(124,131,255,0.08)]" : "")
+                "card-surface p-3 " +
+                (st === "star" ? "border-l-[3px] border-l-(--accent)" : "")
               }
             >
               <div className="mb-1 flex items-start justify-between gap-2">
@@ -629,7 +638,7 @@ export function JobsTable({
                   </Badge>
                 ) : null}
               </div>
-              <div className="mb-1 text-xs font-bold text-(--accent)">{j.company}</div>
+              <div className="mb-1 text-xs font-bold text-(--accent-text)">{j.company}</div>
               <div className="mb-1.5 text-xs text-(--muted)">
                 {fmtAge(j.published, now, t)}
                 {j.salary ? <> · {j.salary}</> : null}
@@ -656,7 +665,7 @@ export function JobsTable({
                   size="icon"
                   title={t("table.noteTitle")}
                   onClick={() => openNotes(j.url)}
-                  className={isExpanded ? "text-(--accent)" : undefined}
+                  className={isExpanded ? "text-(--accent-text)" : undefined}
                 >
                   <Pencil />
                 </Button>
@@ -668,7 +677,7 @@ export function JobsTable({
                 >
                   <Eye />
                 </Button>
-                <Button variant="outline" asChild className="text-(--accent)">
+                <Button variant="outline" asChild className="text-(--accent-text)">
                   <a href={j.url} target="_blank" rel="noopener">
                     {t("table.open")}
                   </a>
@@ -706,7 +715,7 @@ export function JobsTable({
             </div>
           );
         })}
-      </div>
+      </Stagger>
 
       {hiddenCount > 0 ? (
         <div className="mt-3 flex justify-center">

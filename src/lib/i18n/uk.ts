@@ -6,6 +6,10 @@ const uk: Record<string, string> = {
   "app.subtitle":
     "Вибери платформи й параметри — інструмент згенерує Google-запити й відкриє їх, або витягни вакансії напряму через API. Вибір зберігається в браузері.",
   "nav.settings": "Налаштування",
+  "theme.toggle.toLight": "Світла тема",
+  "theme.toggle.toDark": "Темна тема",
+  "panel.collapse": "Згорнути",
+  "panel.expand": "Розгорнути",
   "nav.feedback": "Повідомити про проблему",
   "nav.terms": "Умови",
   "nav.privacy": "Конфіденційність",
@@ -73,7 +77,7 @@ const uk: Record<string, string> = {
   "google.platformsTitle": "Платформи / ATS",
   "google.actionTitle": "Дія",
   "google.openAll": "Відкрити пошук (нова вкладка)",
-  "google.orClickBelow": "або клікни лінк нижче ↓",
+  "google.orClickBelow": "або клікни лінк вище ↑",
   "google.wordsWarning":
     "У запиті {n} слів — Google враховує лише ~32, хвіст буде проігноровано. Прибери частину платформ/ключових слів.",
   "google.weakIndexWarning":
@@ -234,6 +238,11 @@ const uk: Record<string, string> = {
   "board.stats.appliedWeek": "Відгуків цього тижня: {n}",
   "board.stats.conversion":
     "Конверсія: скринінг {screening} · інтерв'ю {interview} · офер {offer}",
+  "board.tile.total": "Відстежується",
+  "board.tile.appliedWeek": "Відгуків за тиждень",
+  "board.tile.screening": "До скринінгу",
+  "board.tile.interview": "До інтерв'ю",
+  "board.tile.offer": "До офера",
 
   // ---- JobModal ----
   "job.company": "Компанія",
@@ -399,11 +408,13 @@ const uk: Record<string, string> = {
 
   // ---- Threads search ----
   "threads.placeholder": "Ключові слова, напр. \"шукаємо frontend розробника\"",
-  "threads.search": "Шукати",
-  "threads.loading": "Шукаємо в Threads…",
-  "threads.empty": "Нічого не знайдено",
-  "threads.error": "Пошук у Threads тимчасово недоступний",
-  "threads.open": "Відкрити в Threads",
+  "threads.note": "Threads показує результати пошуку лише тим, хто залогінений, тому пошук відкривається у твоєму браузері, а не виконується тут. Google знаходить старіші пости й фільтрує за датою.",
+  "threads.presets": "Ідеї:",
+  "threads.openThreads": "Шукати в Threads",
+  "threads.openRecent": "Threads: найновіші",
+  "threads.googleDay": "Google: за добу",
+  "threads.googleWeek": "Google: за тиждень",
+  "threads.googleMonth": "Google: за місяць",
 };
 
 export default uk;

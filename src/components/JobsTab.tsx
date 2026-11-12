@@ -33,12 +33,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { Panel, PanelFooter } from "@/components/layout/Panel";
+import { cn } from "@/lib/utils";
 
 const KEY_API = "jobSearchBuilder.api.v1";
 const KEY_CACHE = "jobSearchBuilder.cache.v1";
@@ -163,6 +159,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   const [sort, setSort] = useState<SortState>({ col: "date", dir: -1 });
   const [syncLabel, setSyncLabel] = useState<"" | "cloud" | "local">("");
   const [pageSize, setPageSize] = useState(PAGE_SIZE_STEP);
+  const [probeSlot, setProbeSlot] = useState<HTMLElement | null>(null);
 
   const kvEnabledRef = useRef(false);
   const initializedRef = useRef(false);
@@ -583,17 +580,38 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
 
   return (
     <div>
-      <Accordion
-        type="single"
+      <Panel
         collapsible
-        defaultValue="companies"
-        className="mb-4.5 rounded-[14px] border border-(--border) bg-(--card) px-4.5"
+        defaultOpen
+        title={t("jobs.companiesTitle")}
+        className="mb-4.5"
+        footer={
+          <PanelFooter
+            start={
+              <>
+                {packsForWorkspace.map((pack) => (
+                  <Button
+                    key={pack.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => addPack(pack.lines)}
+                    className="text-xs"
+                  >
+                    + {t(pack.labelKey)}
+                  </Button>
+                ))}
+                <span ref={setProbeSlot} className="contents" />
+              </>
+            }
+            end={
+              <Button disabled={loading} onClick={load}>
+                <Zap /> {t("jobs.load")}
+              </Button>
+            }
+          />
+        }
       >
-        <AccordionItem value="companies" className="border-b-0">
-        <AccordionTrigger className="py-4 text-[13px] font-semibold tracking-wide text-(--muted) uppercase hover:no-underline">
-          {t("jobs.companiesTitle")}
-        </AccordionTrigger>
-        <AccordionContent className="pb-5">
         <div className="mb-3.5">
           <Label className="mb-1.5">{t("jobs.companiesLabel")}</Label>
           <Textarea
@@ -601,20 +619,6 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
             onChange={(e) => setState((s) => ({ ...s, companies: e.target.value }))}
             className="min-h-[110px] resize-y"
           />
-        </div>
-        <div className="mb-3.5 flex flex-wrap gap-2">
-          {packsForWorkspace.map((pack) => (
-            <Button
-              key={pack.id}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => addPack(pack.lines)}
-              className="text-xs"
-            >
-              + {t(pack.labelKey)}
-            </Button>
-          ))}
         </div>
         <div
           className="mb-3.5 text-xs text-(--muted)"
@@ -636,78 +640,78 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
           </div>
         </div>
 
-        <CompanyProbe onAdd={addCompany} />
-        </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+        <CompanyProbe onAdd={addCompany} actionTarget={probeSlot} />
+      </Panel>
 
       <div className="mb-4.5">
         <Filters value={state.filters} onChange={setFilters} />
       </div>
 
-      <div className="rounded-[14px] border border-(--border) bg-(--card) p-4.5 pb-5">
-        <h2 className="mb-3.5 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
-          {t("jobs.resultsTitle")}
-        </h2>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button disabled={loading} onClick={load}>
-            <Zap /> {t("jobs.load")}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={aiLoading || selectedCount === 0}
-            onClick={runAiScore}
-          >
-            <Sparkles />{" "}
-            {aiLoading
-              ? t("jobs.scoring")
-              : selectedCount
-                ? t("jobs.aiScoreSelected", { n: selectedCount })
-                : t("jobs.aiScoreButton")}
-          </Button>
-          {selectedCount ? (
-            <Button
-              variant="outline"
-              onClick={() => setSelectedUrls(new Set())}
-              className="text-(--muted)"
-            >
-              {t("jobs.clearSelection")}
-            </Button>
-          ) : null}
-          <Select
-            value={state.view}
-            onValueChange={(v) => setState((s) => ({ ...s, view: v as ViewMode }))}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("jobs.view.all")}</SelectItem>
-              <SelectItem value="new">{t("jobs.view.new")}</SelectItem>
-              <SelectItem value="star">{t("jobs.view.star")}</SelectItem>
-              <SelectItem value="applied">{t("jobs.view.applied")}</SelectItem>
-              <SelectItem value="hidden">{t("jobs.view.hidden")}</SelectItem>
-            </SelectContent>
-          </Select>
-          <span className="text-xs text-(--muted)">
-            {workspaceJobs.length
-              ? t("jobs.shown", { n: filteredJobs.length, m: workspaceJobs.length })
-              : ""}
-          </span>
-          {syncLabel ? (
-            <span className="inline-flex items-center gap-1 text-xs text-(--muted)">
-              {syncLabel === "cloud" ? (
-                <>
-                  <Cloud size={12} className="inline shrink-0" /> {t("jobs.syncCloud")}
-                </>
-              ) : (
-                t("jobs.syncLocal")
-              )}
-            </span>
-          ) : null}
-        </div>
+      <Panel
+        title={t("jobs.resultsTitle")}
+        stickyFooter
+        footer={
+          <PanelFooter
+            start={
+              <>
+                {selectedCount ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedUrls(new Set())}
+                    className="text-(--muted)"
+                  >
+                    {t("jobs.clearSelection")}
+                  </Button>
+                ) : null}
+                <Select
+                  value={state.view}
+                  onValueChange={(v) => setState((s) => ({ ...s, view: v as ViewMode }))}
+                >
+                  <SelectTrigger size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("jobs.view.all")}</SelectItem>
+                    <SelectItem value="new">{t("jobs.view.new")}</SelectItem>
+                    <SelectItem value="star">{t("jobs.view.star")}</SelectItem>
+                    <SelectItem value="applied">{t("jobs.view.applied")}</SelectItem>
+                    <SelectItem value="hidden">{t("jobs.view.hidden")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <span className="text-xs text-(--muted)">
+                  {workspaceJobs.length
+                    ? t("jobs.shown", { n: filteredJobs.length, m: workspaceJobs.length })
+                    : ""}
+                </span>
+                {syncLabel ? (
+                  <span className="inline-flex items-center gap-1 text-xs text-(--muted)">
+                    {syncLabel === "cloud" ? (
+                      <>
+                        <Cloud size={12} className="inline shrink-0" /> {t("jobs.syncCloud")}
+                      </>
+                    ) : (
+                      t("jobs.syncLocal")
+                    )}
+                  </span>
+                ) : null}
+              </>
+            }
+            end={
+              <Button disabled={aiLoading || selectedCount === 0} onClick={runAiScore}>
+                <Sparkles />{" "}
+                {aiLoading
+                  ? t("jobs.scoring")
+                  : selectedCount
+                    ? t("jobs.aiScoreSelected", { n: selectedCount })
+                    : t("jobs.aiScoreButton")}
+              </Button>
+            }
+          />
+        }
+      >
         {statusLine ? (
-          <div className="mt-3 text-[12.5px] whitespace-pre-wrap text-(--muted)">
+          <div className="text-[12.5px] whitespace-pre-wrap text-(--muted)">
             {statusLine}
           </div>
         ) : null}
@@ -731,7 +735,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
             onToggleSelectMany={toggleSelectMany}
           />
         )}
-      </div>
+      </Panel>
     </div>
   );
 }
@@ -748,22 +752,24 @@ export function JobsTab() {
 
   return (
     <div>
-      <div className="mb-4.5 inline-flex gap-1 rounded-[10px] border border-(--border) bg-(--card) p-1">
-        {WORKSPACES.map((id) => (
-          <Button
-            key={id}
-            variant="ghost"
-            size="sm"
-            onClick={() => setWs(id)}
-            className={
-              active === id
-                ? "bg-(--accent-2) text-(--accent-2-fg) hover:bg-(--accent-2)/90 hover:text-(--accent-2-fg)"
-                : "text-(--muted)"
-            }
-          >
-            {t(id === "ua" ? "jobs.ws.ua" : "jobs.ws.global")}
-          </Button>
-        ))}
+      <div className="mb-4.5 overflow-x-auto">
+        <div className="panel inline-flex gap-1 whitespace-nowrap rounded-full p-1">
+          {WORKSPACES.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={active === id}
+              onClick={() => setWs(id)}
+              className={cn(
+                "inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)",
+                active === id ? "text-(--accent-fg)" : "text-(--muted) hover:text-(--fg)",
+              )}
+              style={active === id ? { background: "var(--accent-grad)" } : undefined}
+            >
+              {t(id === "ua" ? "jobs.ws.ua" : "jobs.ws.global")}
+            </button>
+          ))}
+        </div>
       </div>
       <JobsWorkspace key={active} workspace={active} />
     </div>

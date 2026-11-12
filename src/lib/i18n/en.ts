@@ -5,6 +5,10 @@ const en: Record<string, string> = {
   "app.subtitle":
     "Pick platforms and parameters — the tool generates Google searches and opens them, or pulls jobs directly via API. Your choices are saved in the browser.",
   "nav.settings": "Settings",
+  "theme.toggle.toLight": "Switch to light theme",
+  "theme.toggle.toDark": "Switch to dark theme",
+  "panel.collapse": "Collapse",
+  "panel.expand": "Expand",
   "nav.feedback": "Report an issue",
   "nav.terms": "Terms",
   "nav.privacy": "Privacy",
@@ -72,7 +76,7 @@ const en: Record<string, string> = {
   "google.platformsTitle": "Platforms / ATS",
   "google.actionTitle": "Action",
   "google.openAll": "Open search (new tab)",
-  "google.orClickBelow": "or click a link below ↓",
+  "google.orClickBelow": "or click a link above ↑",
   "google.wordsWarning":
     "The query has {n} words — Google only considers ~32, the rest will be ignored. Remove some platforms/keywords.",
   "google.weakIndexWarning":
@@ -233,6 +237,11 @@ const en: Record<string, string> = {
   "board.stats.appliedWeek": "Applied this week: {n}",
   "board.stats.conversion":
     "Conversion: screening {screening} · interview {interview} · offer {offer}",
+  "board.tile.total": "Tracked",
+  "board.tile.appliedWeek": "Applied this week",
+  "board.tile.screening": "To screening",
+  "board.tile.interview": "To interview",
+  "board.tile.offer": "To offer",
 
   // ---- JobModal ----
   "job.company": "Company",
@@ -397,12 +406,14 @@ const en: Record<string, string> = {
     "DOU's recurring community salary survey by role and level in Ukrainian IT — a solid reference point for the local market specifically.",
 
   // ---- Threads search ----
-  "threads.placeholder": "Keywords, e.g. \"looking for a frontend engineer\"",
-  "threads.search": "Search",
-  "threads.loading": "Searching Threads…",
-  "threads.empty": "No results found",
-  "threads.error": "Search in Threads is temporarily unavailable",
-  "threads.open": "Open in Threads",
+  "threads.placeholder": "Keywords, e.g. \"hiring react developer\"",
+  "threads.note": "Threads shows search results only when you're signed in, so the search opens in your browser instead of running here. Google finds older posts and filters by date.",
+  "threads.presets": "Ideas:",
+  "threads.openThreads": "Search in Threads",
+  "threads.openRecent": "Threads: most recent",
+  "threads.googleDay": "Google: past 24 hours",
+  "threads.googleWeek": "Google: past week",
+  "threads.googleMonth": "Google: past month",
 };
 
 export default en;

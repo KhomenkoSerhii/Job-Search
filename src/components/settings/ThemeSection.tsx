@@ -1,19 +1,19 @@
 "use client";
 
 import { useI18n } from "@/hooks/useI18n";
-import { useTheme, ACCENT_PRESETS, type ThemeMode } from "@/hooks/useTheme";
+import { useTheme, effectiveAccent, ACCENT_PRESETS, type ThemeMode } from "@/hooks/useTheme";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { SectionHeading } from "@/components/settings/shared";
+import { Panel } from "@/components/layout/Panel";
 
 // Self-contained: theme lives in its own hook, so this panel needs no props.
 export function ThemeSection() {
   const { t } = useI18n();
-  const [theme, setTheme] = useTheme();
+  const [theme, setTheme, { resolved }] = useTheme();
+  const activeAccent = effectiveAccent(theme, resolved).toLowerCase();
 
   return (
-    <section className="mb-0">
-      <SectionHeading>{t("settings.section.theme")}</SectionHeading>
+    <Panel headingLevel={3} title={t("settings.section.theme")}>
 
       <div className="mb-3">
         <Label className="mb-1.5">{t("settings.theme.mode")}</Label>
@@ -55,7 +55,7 @@ export function ThemeSection() {
               style={{ background: preset.value }}
               className={
                 "h-7 w-7 cursor-pointer rounded-full border-2 " +
-                (theme.accent.toLowerCase() === preset.value.toLowerCase()
+                (activeAccent === preset.value.toLowerCase()
                   ? "border-(--fg)"
                   : "border-(--border)")
               }
@@ -64,12 +64,12 @@ export function ThemeSection() {
           <input
             type="color"
             title={t("settings.theme.customColor")}
-            value={theme.accent}
+            value={effectiveAccent(theme, resolved)}
             onChange={(e) => setTheme((prev) => ({ ...prev, accent: e.target.value }))}
             className="h-7 w-9 cursor-pointer rounded-[7px] border border-(--border) bg-(--bg) p-0.5"
           />
         </div>
       </div>
-    </section>
+    </Panel>
   );
 }

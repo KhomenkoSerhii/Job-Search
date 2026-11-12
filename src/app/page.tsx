@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe, AtSign } from "lucide-react";
+import dynamic from "next/dynamic";
+const DirectTab = dynamic(() => import("@/components/direct/DirectTab"));
+const StartupsTab = dynamic(() => import("@/components/direct/StartupsTab"));
+import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe, AtSign, Rocket } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
@@ -13,13 +16,14 @@ import { BoardTab } from "@/components/BoardTab";
 import { ResourcesTab } from "@/components/ResourcesTab";
 import { ThreadsSearchTab } from "@/components/ThreadsSearchTab";
 import { SettingsModal } from "@/components/SettingsModal";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { ProductTour } from "@/components/ProductTour";
 
 const KEY_ACTIVE_TAB = "jobSearchBuilder.activeTab.v1";
 
 // Stable, language-independent slugs — tab *labels* are localized via t(),
 // but the URL/localStorage value must stay the same regardless of `lang`.
-const TAB_IDS = ["google", "jobs", "board", "resources", "threads"] as const;
+const TAB_IDS = ["google", "jobs", "direct", "startups", "board", "resources", "threads"] as const;
 
 function isTabId(value: string | null): value is (typeof TAB_IDS)[number] {
   return !!value && (TAB_IDS as readonly string[]).includes(value);
@@ -74,13 +78,13 @@ export default function Home() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
-    <div className="bg-(--bg) px-4 py-7 text-(--fg)">
+    <div className="px-4 py-7 text-(--fg)">
       <div className="mx-auto max-w-[1440px]">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
           <h1 className="inline-flex items-center gap-1.5 text-[22px] font-semibold tracking-[-0.3px]">
             <Search size={20} className="inline shrink-0" /> {t("app.title")}
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="panel flex items-center gap-1 rounded-full p-1">
             <div
               data-tour="lang"
               className="inline-flex overflow-hidden rounded-full border border-(--border)"
@@ -100,7 +104,7 @@ export default function Home() {
                 </Button>
               ))}
             </div>
-            <Button variant="outline" size="icon" asChild className="rounded-full">
+            <Button variant="ghost" size="icon" asChild className="rounded-full">
               <a
                 data-tour="feedback"
                 href={
@@ -115,6 +119,7 @@ export default function Home() {
                 <MessageSquare size={15} className="inline shrink-0" />
               </a>
             </Button>
+            <ThemeToggle />
             <Button
               data-tour="settings"
               variant="outline"
@@ -152,6 +157,16 @@ export default function Home() {
                 </>
               ),
               content: <JobsTab />,
+            },
+            {
+              id: "direct",
+              label: <><Zap size={14} /> Прямі вакансії</>,
+              content: activeTab === "direct" ? <DirectTab /> : null,
+            },
+            {
+              id: "startups",
+              label: <><Rocket size={14} /> Стартапи</>,
+              content: activeTab === "startups" ? <StartupsTab /> : null,
             },
             {
               id: "board",

@@ -13,8 +13,8 @@ export function LegalPage({ slug }: { slug: LegalSlug }) {
   const doc = LEGAL_DOCS[slug][lang];
 
   return (
-    <div className="bg-(--bg) px-4 py-7 text-(--fg)">
-      <div className="mx-auto w-full max-w-[760px]">
+    <div className="px-4 py-7 text-(--fg)">
+      <div className="panel mx-auto w-full max-w-[760px] p-6 sm:p-8">
         <Link
           href="/"
           className="mb-5 inline-flex items-center gap-1.5 text-[13px] text-(--muted) no-underline hover:text-(--fg)"
