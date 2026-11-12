@@ -165,6 +165,12 @@ update direct_sources set full_scan='pending' where id='s1';
 update direct_sources set full_scan='ok' where id='s2';
 select direct_apply_source_result('{"source":{"id":"s2","status":"ok","error":null,"lastChecked":"2026-11-12T12:00:00Z","nextCheck":"2026-11-12T12:30:00Z","count":0,"ats":"ashby:st","url":"https://jobs.ashbyhq.com/st","baseline":true,"known":{},"fullScan":"ok"},"upsert":[],"close":[],"queue":[],"lane":"startups","lastScan":null}'::jsonb);
 select pg_temp.check((select full_scan->>'status' from direct_lanes where lane='startups')='completed','startups completes despite pending main');
+-- progress view
+update direct_sources set full_scan='ok' where id='s1';
+update direct_sources set full_scan='pending' where id='s2';
+select pg_temp.check((select (total,pending,ok,error,skipped)=(1,0,1,0,0) from direct_full_scan_progress where lane='main'),'progress main counts');
+select pg_temp.check((select (total,pending,ok,error,skipped)=(1,1,0,0,0) from direct_full_scan_progress where lane='startups'),'progress startups counts');
+do $$ begin set local role anon; perform * from direct_full_scan_progress; raise exception 'anon should not select'; exception when insufficient_privilege then null; end $$;
 update direct_sources set full_scan=null;
 
 -- resume with nothing pending completes (fix 4)

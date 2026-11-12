@@ -60,9 +60,11 @@ export interface DirectSettingsRow {
   lastScan: string | null; startupsRefresh: DirectState["startupsRefresh"] | null; totalCatalog: number;
 }
 export type SnapshotJob = Omit<DirectJob, "description">;
+export interface FullScanProgress { total: number; pending: number; ok: number; error: number; skipped: number }
 export interface DirectSnapshot extends DirectSettingsRow {
   sources: (Omit<DirectSource, "known"> & { trackedCount: number })[];
   jobs: SnapshotJob[]; applications: Application[];
   lanes: Record<Lane, FullScanMeta | null>;
+  progress: Record<Lane, FullScanProgress | null>;
   ticks: TickLogEntry[]; revision: number;
 }
