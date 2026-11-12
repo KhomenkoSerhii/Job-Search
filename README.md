@@ -14,7 +14,7 @@ light/dark/auto theme and configurable accent color.
 
 | Google search | Jobs | Board |
 |---|---|---|
-| ![Google search tab](docs/screenshots/google.png) | ![Jobs tab](docs/screenshots/jobs.png) | ![Board tab](docs/screenshots/board.png) |
+| ![Google search tab](docs/screenshots/google-light.png) | ![Jobs tab](docs/screenshots/jobs-light.png) | ![Board tab](docs/screenshots/board-light.png) |
 
 - 🔌 **13 sources** — 7 ATS platforms (Ashby, Lever, Greenhouse, Workable,
   SmartRecruiters, BambooHR, Workday) + 6 job boards (Remotive, RemoteOK,

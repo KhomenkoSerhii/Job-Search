@@ -1,17 +1,24 @@
 // Takes portfolio screenshots of the live deployment for the README hero
 // section. Run manually with:
 //
-//   npx playwright install chromium   (once)
+//   npx playwright install chromium   (once, or use PLAYWRIGHT_CHANNEL=chrome)
 //   node scripts/screenshots.mjs
 //
-// Saves docs/screenshots/{google,jobs,board}.png at 1440x900. Safe to re-run
-// any time the UI changes — just re-commit the updated PNGs.
+// Optional env:
+//   SCREENSHOT_URL      site to capture (default: the live Vercel deployment)
+//   PLAYWRIGHT_CHANNEL  browser channel, e.g. "chrome" to use installed Chrome
+//
+// Saves docs/screenshots/{google,jobs,board,direct}-{light,dark}.png at
+// 1440x900 (8 files). Each tab is opened via ?tab=<id> with the theme and
+// product-tour state seeded in localStorage. Safe to re-run any time the UI
+// changes — just re-commit the updated PNGs.
 import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const SITE_URL = process.env.SCREENSHOT_URL || "https://job-search-ruddy-ten.vercel.app/";
+const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || undefined;
 const OUT_DIR = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -19,28 +26,56 @@ const OUT_DIR = path.join(
   "screenshots",
 );
 
+const TABS = ["google", "jobs", "board", "direct"];
+const THEMES = {
+  light: { mode: "light", accent: "" },
+  dark: { mode: "dark", accent: "" },
+};
+const TOUR_KEY = "jobSearchBuilder.tour.v1";
+const THEME_KEY = "jobSearchBuilder.theme";
+// Let the tab transition finish before capturing.
+const TRANSITION_MS = 600;
+
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
 
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const browser = await chromium.launch({ channel: CHANNEL });
+  try {
+    for (const [themeName, theme] of Object.entries(THEMES)) {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      // Seed storage before any page script runs so the theme applies on first
+      // paint and the product tour stays closed.
+      await context.addInitScript(
+        ({ tourKey, themeKey, themeValue }) => {
+          try {
+            localStorage.setItem(tourKey, JSON.stringify({ completed: true }));
+            localStorage.setItem(themeKey, JSON.stringify(themeValue));
+          } catch {
+            // Storage unavailable: the page still renders, just without the seed.
+          }
+        },
+        { tourKey: TOUR_KEY, themeKey: THEME_KEY, themeValue: theme },
+      );
 
-  await page.goto(SITE_URL, { waitUntil: "networkidle" });
-  await page.screenshot({ path: path.join(OUT_DIR, "google.png") });
-  console.log("saved google.png");
+      const page = await context.newPage();
+      await page.emulateMedia({ reducedMotion: "reduce" });
 
-  // Tab buttons render with an emoji + label (e.g. "⚡ Jobs" / "⚡ Вакансії").
-  await page.getByRole("button", { name: /⚡/ }).click();
-  await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: path.join(OUT_DIR, "jobs.png") });
-  console.log("saved jobs.png");
+      for (const tab of TABS) {
+        const url = new URL(SITE_URL);
+        url.searchParams.set("tab", tab);
+        await page.goto(url.toString(), { waitUntil: "networkidle" });
+        await page.waitForTimeout(TRANSITION_MS);
 
-  await page.getByRole("button", { name: /🗂️/ }).click();
-  await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: path.join(OUT_DIR, "board.png") });
-  console.log("saved board.png");
+        const file = `${tab}-${themeName}.png`;
+        await page.screenshot({ path: path.join(OUT_DIR, file) });
+        console.log(`saved ${file}`);
+      }
 
-  await browser.close();
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
 }
 
 main().catch((err) => {
