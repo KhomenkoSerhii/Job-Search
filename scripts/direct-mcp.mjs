@@ -1,19 +1,12 @@
 // MCP server over the direct job monitor, for Claude Code and other MCP clients (stdio).
-// Reads .direct/state.json directly: the store writes it with an atomic rename, so a read
-// is always a whole snapshot and works without the app running. The one write, marking a
-// job viewed, goes through the app's API so it shares the UI's lock and validation.
-import { readFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// Reads and writes Supabase directly (SUPABASE_URL / SUPABASE_SERVICE_KEY from the env or .env),
+// so it works without the app running. The one write, marking a job viewed, updates the same row the UI does.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { jobDetails, monitorStatus, searchJobs } from '../src/lib/direct/mcp.ts';
-const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const dir=resolve(process.env.DIRECT_DATA_DIR||join(root,'.direct'));
-const base=process.env.DIRECT_APP_URL||'http://127.0.0.1:3000';
-if(!['localhost','127.0.0.1'].includes(new URL(base).hostname))throw new Error('MCP server expects a loopback application URL');
-const readState=async()=>{try{return JSON.parse(await readFile(join(dir,'state.json'),'utf8'));}catch(e){if(e.code==='ENOENT')throw new Error('No job data yet: open the app and start monitoring first');throw e;}};
+import { loadStateForMcp, setViewed } from '../src/lib/direct/db.ts';
+const readState=loadStateForMcp;
 const json=data=>({content:[{type:'text',text:JSON.stringify(data,null,2)}]});
 const fail=message=>({content:[{type:'text',text:message}],isError:true});
 const guard=fn=>async args=>{try{return await fn(args);}catch(e){return fail(e.message);}};
@@ -48,14 +41,11 @@ server.registerTool('monitor_status',{
 },guard(async()=>json(monitorStatus(await readState()))));
 server.registerTool('mark_viewed',{
  title:'Mark job viewed',
- description:'Mark a job as viewed (or not) so it drops out of the default search. Needs the app running locally.',
+ description:'Mark a job as viewed (or not) so it drops out of the default search.',
  inputSchema:{id:z.string(),viewed:z.boolean().optional().describe('Default true')},
  annotations:{idempotentHint:true},
 },guard(async({id,viewed=true})=>{
- const token=(await readFile(join(dir,'access.key'),'utf8')).trim();
- let r;try{r=await fetch(`${base}/api/direct`,{method:'POST',headers:{'Content-Type':'application/json','x-direct-token':token},body:JSON.stringify({action:'viewed',jobId:id,viewed}),signal:AbortSignal.timeout(15000)});}
- catch{return fail(`The app is not reachable at ${base}. Start it with "npm run dev" and try again.`);}
- const data=await r.json().catch(()=>({}));
- return r.ok?json({ok:true,id,viewed}):fail(data.error||`HTTP ${r.status}`);
+ await setViewed(id,viewed);
+ return json({ok:true,id,viewed});
 }));
 await server.connect(new StdioServerTransport());

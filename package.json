@@ -8,8 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "direct:worker": "node scripts/direct-worker.mjs",
-    "direct:mcp": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/direct-mcp.mjs",
+    "direct:worker": "node --env-file-if-exists=.env scripts/direct-worker.mjs",
+    "direct:mcp": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env scripts/direct-mcp.mjs",
     "direct:eval": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env scripts/direct/eval.mjs"
   },
   "dependencies": {
