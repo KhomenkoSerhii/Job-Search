@@ -560,7 +560,7 @@ export function loadStateForMcp(): Promise<DirectState>;   // full state incl. d
 Implementation rules:
 - Row mapping helpers `toSource(row)`, `toJob(row)`, `toApplication(row)` convert snake_case → camelCase; `grp` → `group` (omit when null); `full_scan` → `fullScan`; `match_kind` is not exposed.
 - `dueSources`: lane filter is `grp is null` for `main`, `grp = 'startups'` for `startups`. When `opts.fullScan`: `.eq('full_scan','pending')` ordered by `id`, limit. Otherwise: `.eq('enabled', true).or('next_check.is.null,next_check.lte.<iso now>')`, order `next_check` ascending `nullsFirst: true`, limit. Keep the old priority: of `limit`, at most 20 % may be sources with `baseline = false and status <> 'ok'` — do it with two queries (`limit*0.8` working, then fill from failing) to keep the "working sources are not starved by failing ones" behaviour (`monitor.test.ts` "checks working HTML sources even behind a backlog of failing ATS boards").
-- `snapshot()`: parallel queries — settings, lanes, revision, last 10 `direct_tick_log` (desc), sources (all columns except `known`, plus `trackedCount` computed by selecting `known` keys count: use `select('id,name,...,known')` is too big — instead add a generated column? No: compute in SQL with a view. **Add to `0001_direct.sql`** a view `direct_sources_view` = all source columns except `known` plus `(select count(*) from jsonb_object_keys(known)) as tracked_count`, `security_invoker = true`; add a SQL test asserting `tracked_count`), jobs (`select` every column except `description`, `.neq('match_kind','skip')`, and `.or('closed.eq.false,last_seen.gte.<now-30d>')`), applications. Jobs ordered with `sortSnapshotJobs`.
+- `snapshot()`: parallel queries — settings, lanes, revision, last 10 `direct_tick_log` (desc), sources from the view `direct_sources_view` (all source columns except `known`, plus `tracked_count`; see Step 1 — never select `known` for the snapshot, it is ~1 MB), jobs (`select` every column except `description`, `.neq('match_kind','skip')`, and `.or('closed.eq.false,last_seen.gte.<now-30d>')`), applications. Jobs ordered with `sortSnapshotJobs`.
 - Supabase returns at most 1000 rows per request: page through sources and jobs with `.range(from, from+999)` until a short page.
 - `prepareApplication`: existing application with status in `ready|needs_input|cancelled` → set `queued`, `dispatch`, `updated_at`; another status → throw `'Заявка вже обробляється або надіслана'`; none → insert `{id:'app-'+jobId, job_id, dispatch, status:'queued', message:'У черзі на перевірку форми'}` after checking the job exists and is not closed (`'Вакансія недоступна'`).
 - `cancelApplication`: only from `queued|ready|needs_input` (`.in('status',[...])`, throw `'Неможливо скасувати на цьому етапі'` when 0 rows updated — use `.select('id')` to count).
@@ -570,7 +570,7 @@ Implementation rules:
 - `uploadResume`: `storage.from('direct').upload('resume.pdf', pdf, {contentType:'application/pdf', upsert:true})`, then `update direct_settings set resume_name`.
 - `client()` throws `new DirectDbMissing('Supabase не налаштовано: задай SUPABASE_URL і SUPABASE_SERVICE_ROLE_KEY')` when env missing.
 
-- [ ] **Step 1:** Add `direct_sources_view` (+ grant select to `service_role`, revoke from anon/authenticated) to `0001_direct.sql` and a test to `supabase/tests/direct.sql`: `select pg_temp.check((select tracked_count from direct_sources_view where id='s1')=0,'tracked count');` (after the full-scan reset, `known` is `{}`). Run `scripts/direct/test-sql.sh` — PASS.
+- [ ] **Step 1:** Add to `0001_direct.sql` a view `direct_sources_view` with `security_invoker = true`: every `direct_sources` column except `known`, plus `(select count(*) from jsonb_object_keys(known))::int as tracked_count`; grant select to `service_role`, revoke from anon/authenticated. Add a test to `supabase/tests/direct.sql`: `select pg_temp.check((select tracked_count from direct_sources_view where id='s1')=0,'tracked count');` (after the full-scan reset, `known` is `{}`). Run `scripts/direct/test-sql.sh` — PASS.
 - [ ] **Step 2:** Install the dependency and write `db.ts`.
 - [ ] **Step 3:** `npx tsc --noEmit -p .` limited check: run `npx tsc --noEmit` and fix errors **only in `db.ts`** (other files still reference the old store until Task 5).
 - [ ] **Step 4: Commit** — `Add Supabase repository for Direct`
@@ -598,7 +598,7 @@ Behaviour:
   1. `settings = await db.getSettings()`, `laneRow = await db.getLane(lane)`; `running = laneRow.fullScan?.status === 'running'`. If `!settings.settings.monitoring && !force && !running` → log and return `{skipped:'off'}`.
   2. `leaseId = randomUUID()`; `if (!(await db.claimLease(lane, leaseId, TICK.leaseSeconds)))` → return `{skipped:'lease'}` (no tick log row for lease skips).
   3. `sources = await db.dueSources(lane, {fullScan: running, limit: TICK.limit, now: new Date(now())})`.
-  4. Process with a worker pool of `TICK.concurrency`: each worker takes the next source while `now() - started < TICK.budgetMs`. Per source: `old = await db.oldJobs(id)`; `result = await Promise.allSettled([source.enabled ? withSourceDeadline(() => fetchSource(source), TICK.sourceDeadlineMs) : Promise.resolve(null)])`; `apps = await db.applicationJobIds(old.map(o=>o.id).concat(...))` — simpler: pass `hasApplication` backed by one `db.applicationJobIds` query over the ids produced (call `applyResult` with `hasApplication: () => false` first, then filter `payload.queue` through `applicationJobIds`); `await db.applySourceResult(payload)`. A thrown `applySourceResult` counts as an error and is not retried in this tick.
+  4. Process with a worker pool of `TICK.concurrency`: each worker takes the next source while `now() - started < TICK.budgetMs`. Per source: `old = await db.oldJobs(id)`; `[result] = await Promise.allSettled([source.enabled ? withSourceDeadline(() => fetchSource(source), TICK.sourceDeadlineMs) : Promise.resolve(null)])`; `{payload, newJobs} = applyResult({..., hasApplication: () => false})`; if `payload.queue.length`, `existing = await db.applicationJobIds(payload.queue)` and `payload.queue = payload.queue.filter(id => !existing.has(id))`; `await db.applySourceResult(payload)`. (The SQL insert is `on conflict do nothing` anyway; the filter keeps `newJobs`/logs honest.) A thrown `applySourceResult` counts as an error and is not retried in this tick.
   5. `finally`: `db.releaseLease(lane, leaseId)` and `db.logTick({lane, checked, errors, newJobs, durationMs, note})` (note: `'full scan'` when running).
 - `scanSource(id)`: validate `typeof id === 'string' && id` (`'Невалідне джерело'`), `getSource` (`'Джерело не знайдено'`), `enabled` (`'Джерело призупинено'`), claim lease of its lane (`'Перевірка вже триває'` when false), fetch, `applyResult({... manual:true, queueApplications:false, fullScanRunning:false})`, but keep the source's existing `fullScan` value (pass `source.fullScan ?? null` through), apply, release.
 - `fullScanAction` → `db.fullScan(lane ?? 'main', action)`.
@@ -693,7 +693,7 @@ export function useDirectData(): {
 ```
 
 Rules:
-- On mount: load snapshot. Every 15 s: `GET ?action=version`; reload the snapshot only when `revision` differs from the last snapshot's `revision`. Skip polling while `document.hidden`.
+- On mount: load snapshot. Every 15 s: `GET ?action=version`; reload the snapshot only when `revision` differs from the last snapshot's `revision`, and at most once per 60 s (a snapshot is ~1 MB of Supabase egress; ticks bump the revision constantly during a full scan). `action()` and `reload()` bypass the 60 s throttle. Skip polling while `document.hidden`.
 - Keep the existing reference-equality optimisation (do not replace `jobs`/`applications` arrays when JSON-equal).
 - `401` from any call → `needsLogin = true`, polling stops until `login` succeeds.
 - Both `DirectTab` and `StartupsTab` use the hook (removes their duplicated `load` / `action`). Types change from `ViewState` to `DirectSnapshot`; `fullScan` comes from `data.lanes.main` / `data.lanes.startups`.
@@ -759,11 +759,10 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    defaults: { run: { working-directory: job-search-next } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "24", cache: npm, cache-dependency-path: job-search-next/package-lock.json }
+        with: { node-version: "24", cache: npm }
       - run: npm ci
       - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON research/startups/collect.mjs --supabase
         env:
@@ -771,7 +770,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 ```
 
-Before writing `working-directory`, check whether the git root is `job-search-next/` itself (`git rev-parse --show-toplevel`). It is — so drop `defaults.run.working-directory` and use `cache-dependency-path: package-lock.json`. Node 24 supports type stripping by default.
+The git root is `job-search-next/` itself, so no `working-directory` is needed. Node 24 strips TypeScript types by default, so `collect.mjs` can import `db.ts`.
 - [ ] **Commit** — `Refresh startups from GitHub Actions into Supabase`
 
 ---
@@ -781,7 +780,7 @@ Before writing `working-directory`, check whether the git root is `job-search-ne
 **Model:** Sonnet for the script, Haiku for docs. **Files:** create `scripts/direct/migrate-to-supabase.mjs`, `supabase/migrations/0002_cron.sql`; modify `next.config.ts`, `.env.example`, `README.md`, `docs/direct-monitoring.md`, `package.json` (`"direct:migrate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env scripts/direct/migrate-to-supabase.mjs"`, `"test:sql": "scripts/direct/test-sql.sh"`).
 
 Migration script (uses supabase-js directly via `client()` from `db.ts`):
-- If `.direct/state.json` exists: read it. Else build the initial state with the old `initial()` logic from `src/lib/direct/store.ts` (recover it from git: `git show HEAD~4:src/lib/direct/store.ts` — copy `initial()` + `catalogSources` + `douSlug` usage into the script) plus startups from `research/startups/startups.json`.
+- If `.direct/state.json` exists: read it. Else build the initial state with the old `initial()` logic from `src/lib/direct/store.ts` (deleted in Task 5; recover it with `git show 3f7d498:src/lib/direct/store.ts` and copy `initial()` + `catalogSources` + `douSlug` usage into the script) plus startups from `research/startups/startups.json`.
 - Backfill `dou` for sources missing it from `research/ua-companies/companies.json` (old `douSlugs()` logic).
 - Upsert in batches of 500: sources (`grp` from `group`, `full_scan` from the main/startups `fullScan.completed` map when that scan is not completed: `pending` for ids in `sourceIds` without a completed entry, else the completed value), jobs (`match_kind` from `match.kind`; skip jobs whose `sourceId` is unknown), applications (keep their ids), settings singleton (`intervalMinutes` raised to ≥ 10, set to 30 if it was 10 — print a note), lanes (`full_scan` meta from `fullScan`/`startupsScan.fullScan` without `sourceIds/completed`), `total_catalog`.
 - Upload `.direct/resume.pdf` when present.
