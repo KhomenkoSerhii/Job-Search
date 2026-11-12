@@ -3,21 +3,22 @@
 import { memo, useCallback, useRef, useEffect, useState, type PointerEvent } from 'react';
 import { ArrowUpRight, MapPin, FileText, Send, Radio } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { DirectJob, Application } from '@/lib/direct/types';
+import type { DirectJob, SnapshotJob, Application } from '@/lib/direct/types';
 import { jobFlags, FLAG_LABELS } from '@/lib/direct/flags';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 interface Props {
-  jobs: DirectJob[];
+  jobs: SnapshotJob[];
   applications: Application[];
   busy: boolean;
   statusLabels: Record<Application['status'], string>;
-  onAction: (action: Record<string, unknown>) => Promise<void>;
+  onAction: (action: Record<string, unknown>) => Promise<unknown>;
+  loadJob: (id: string) => Promise<DirectJob>;
   onApplications: () => void;
 }
 const date = (value: string) => new Date(value).toLocaleString('uk-UA');
 
-function JobActions({job, applications, busy, statusLabels, onAction, onApplications}: Props & {job: DirectJob}) {
+function JobActions({job, applications, busy, statusLabels, onAction, onApplications}: Omit<Props, "loadJob"> & {job: SnapshotJob}) {
     const app = applications.find(a => a.jobId === job.id);
     return app ? <Button size="sm" variant="outline" onClick={onApplications}>{statusLabels[app.status]}</Button> : <>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => onAction({ action: 'prepare', jobId: job.id })}><FileText size={14} />Підготувати</Button>
@@ -25,7 +26,7 @@ function JobActions({job, applications, busy, statusLabels, onAction, onApplicat
     </>;
   }
 
-const JobGrid = memo(function JobGrid({ jobs, applications, busy, statusLabels, onAction, onApplications, onOpen }: Props & { onOpen: (job: DirectJob) => void }) {
+const JobGrid = memo(function JobGrid({ jobs, applications, busy, statusLabels, onAction, onApplications, onOpen }: Omit<Props, 'loadJob'> & { onOpen: (job: SnapshotJob) => void }) {
   const [limit, setLimit] = useState(100);
   const grid = useRef<HTMLDivElement>(null);
   const frame = useRef<number | null>(null);
@@ -90,12 +91,23 @@ export function DirectJobCards(props: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const selected = props.jobs.find(job => job.id === selectedId);
-  const onOpen = useCallback((job: DirectJob) => { setSelectedId(job.id); setOpen(true); }, []);
+  const { loadJob } = props;
+  const [loaded, setLoaded] = useState<{ id: string; description: string } | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open || !selectedId) return;
+    let cancelled = false;
+    loadJob(selectedId).then(job => { if (!cancelled) setLoaded({ id: job.id, description: job.description }); }).catch(() => { if (!cancelled) setFailedId(selectedId); });
+    return () => { cancelled = true; };
+  }, [open, selectedId, loadJob]);
+  const description = loaded?.id === selectedId ? loaded.description : null;
+  const failed = failedId === selectedId;
+  const onOpen = useCallback((job: SnapshotJob) => { setSelectedId(job.id); setOpen(true); }, []);
   return <>
-    <JobGrid {...props} onOpen={onOpen} />
+    <JobGrid jobs={props.jobs} applications={props.applications} busy={props.busy} statusLabels={props.statusLabels} onAction={props.onAction} onApplications={props.onApplications} onOpen={onOpen} />
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl data-[state=open]:duration-150 data-[state=closed]:duration-100 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100">
-        {selected ? <><p className="text-sm text-(--muted)">{selected.company} · {selected.remote === 'unknown' ? 'Формат не вказано' : selected.remote}</p><DialogTitle className="text-xl leading-snug">{selected.title}</DialogTitle><p className="text-xs text-(--muted)">Знайдено: {date(selected.firstSeen)}</p><div className="flex flex-wrap gap-2">{selected.match.technologies.map(t => <span className="direct-job-tech" key={t}>{t}</span>)}</div>{jobFlags(selected).map(f => <p key={f.kind} className="text-sm"><span className="direct-job-flag">{FLAG_LABELS[f.kind]}</span> <span className="text-(--muted)">{f.evidence}</span></p>)}<p className="text-sm font-medium">{selected.match.reason}</p>{selected.match.evidence.map((e, i) => <blockquote key={i} className="border-l-2 border-emerald-400 pl-3 text-sm text-(--muted)">{e}</blockquote>)}<p className="whitespace-pre-wrap text-sm leading-relaxed">{selected.description || 'Повний опис не отримано — перевір за посиланням.'}</p><div className="flex flex-wrap gap-2"><JobActions {...props} job={selected}/><Button size="sm" variant="ghost" asChild><a href={selected.url} target="_blank" rel="noreferrer">Сайт компанії<ArrowUpRight size={14} /></a></Button></div></> : <DialogTitle className="sr-only">Вакансія</DialogTitle>}
+        {selected ? <><p className="text-sm text-(--muted)">{selected.company} · {selected.remote === 'unknown' ? 'Формат не вказано' : selected.remote}</p><DialogTitle className="text-xl leading-snug">{selected.title}</DialogTitle><p className="text-xs text-(--muted)">Знайдено: {date(selected.firstSeen)}</p><div className="flex flex-wrap gap-2">{selected.match.technologies.map(t => <span className="direct-job-tech" key={t}>{t}</span>)}</div>{jobFlags({ ...selected, description: description ?? '' }).map(f => <p key={f.kind} className="text-sm"><span className="direct-job-flag">{FLAG_LABELS[f.kind]}</span> <span className="text-(--muted)">{f.evidence}</span></p>)}<p className="text-sm font-medium">{selected.match.reason}</p>{selected.match.evidence.map((e, i) => <blockquote key={i} className="border-l-2 border-emerald-400 pl-3 text-sm text-(--muted)">{e}</blockquote>)}<p className="whitespace-pre-wrap text-sm leading-relaxed">{description !== null ? (description || 'Повний опис не отримано — перевір за посиланням.') : failed ? 'Не вдалося завантажити опис — перевір за посиланням.' : 'Завантажуємо опис…'}</p><div className="flex flex-wrap gap-2"><JobActions {...props} job={selected}/><Button size="sm" variant="ghost" asChild><a href={selected.url} target="_blank" rel="noreferrer">Сайт компанії<ArrowUpRight size={14} /></a></Button></div></> : <DialogTitle className="sr-only">Вакансія</DialogTitle>}
       </DialogContent>
     </Dialog>
   </>;

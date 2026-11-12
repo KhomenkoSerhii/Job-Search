@@ -61,8 +61,8 @@ function sentenceAround(text: string, start: number, end: number): string {
   return text.slice(from, to).replace(/\s+/g, " ").trim();
 }
 
-export function jobFlags(job: Pick<DirectJob, "title" | "company" | "description"> & { locations?: string[] }): JobFlag[] {
-  const text = `${job.title}\n${job.company}\n${job.description}`;
+export function jobFlags(job: Pick<DirectJob, "title" | "company"> & { description?: string; locations?: string[] }): JobFlag[] {
+  const text = `${job.title}\n${job.company}\n${job.description ?? ""}`;
   const flags: JobFlag[] = [];
   for (const { kind, re } of RULES) {
     const m = re.exec(text);
