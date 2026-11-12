@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DirectJob, DirectSnapshot } from "@/lib/direct/types";
+import type { DirectJob, DirectSnapshot, Lane } from "@/lib/direct/types";
 
 const POLL_MS = 15_000;
 const MIN_RELOAD_MS = 60_000;
@@ -73,6 +73,14 @@ export function useDirectData() {
       if (r.status === 401) throw new UnauthorizedError();
       const d = await readJson(r);
       if (!r.ok) throw new Error(String(d.error ?? r.status));
+      // Heartbeat and last scan do not bump the revision, so merge them without reloading the snapshot.
+      const workerHeartbeat = (d.workerHeartbeat as string | null | undefined) ?? null;
+      const lastScan = (d.lastScan as string | null | undefined) ?? null;
+      setData((previous) =>
+        previous && (previous.workerHeartbeat !== workerHeartbeat || previous.lastScan !== lastScan)
+          ? { ...previous, workerHeartbeat, lastScan }
+          : previous,
+      );
       if (d.revision !== revision.current && Date.now() - loadedAt.current >= MIN_RELOAD_MS) await load();
     } catch (e) {
       if (e instanceof UnauthorizedError) lock();
@@ -155,4 +163,24 @@ export function useDirectData() {
   }, [lock]);
 
   return { data, error, busy, needsLogin, reload: load, action, login, logout, loadJob };
+}
+
+/** While a full scan runs, nudges the server to tick the given lanes every 15 s (only visible tabs, only running lanes). */
+export function useScanPump(lanes: Lane[]) {
+  const key = lanes.join(",");
+  useEffect(() => {
+    if (!key) return;
+    const running = key.split(",") as Lane[];
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      for (const lane of running) {
+        void fetch("/api/direct/tick", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lane }),
+        }).catch(() => {});
+      }
+    }, 15000);
+    return () => clearInterval(id);
+  }, [key]);
 }

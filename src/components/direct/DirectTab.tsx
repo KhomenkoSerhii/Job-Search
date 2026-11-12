@@ -8,7 +8,7 @@ import { FullScanPanel } from "./FullScanPanel";
 import { useNow } from '@/hooks/useNow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useDirectData } from './useDirectData';
+import { useDirectData, useScanPump } from './useDirectData';
 import { DirectLogin } from './DirectLogin';
 import { TickLog } from './TickLog';
 import type { ApplicationStatus, Candidate } from '@/lib/direct/types';
@@ -25,8 +25,8 @@ export default function DirectTab(){
  const notified=useRef<Set<string>|null>(null);
  const [notifications,setNotifications]=useState(false);
  const onApplications=useCallback(()=>setView('applications'),[]);
- const scanning=data?.lanes.main?.status==='running'||data?.lanes.startups?.status==='running';
- useEffect(()=>{if(!scanning)return;const id=setInterval(()=>{if(!document.hidden)void fetch('/api/direct/tick',{method:'POST'}).catch(()=>{});},15000);return()=>clearInterval(id);},[scanning]);
+ const runningLanes=(['main','startups'] as const).filter(l=>data?.lanes[l]?.status==='running');
+ useScanPump(runningLanes);
  const jobs=useMemo(()=>{if(!data)return [];const st=startupIds(data.sources);return filterJobs(data.jobs.filter(j=>!st.has(j.sourceId)),{query,showReview,onlyNew,onlyRemote,hideFlagged,uaEuOnly});},[data,showReview,onlyNew,onlyRemote,hideFlagged,uaEuOnly,query]);
  useEffect(()=>{
   if(!data)return;
@@ -50,7 +50,7 @@ export default function DirectTab(){
    </div>
    <div className="mt-6 grid grid-cols-2 gap-5 border-t border-(--border) pt-5 md:grid-cols-4">{[[data.sources.filter(s=>s.status==='ok').length,'джерел успішно читаються'],[data.jobs.filter(j=>j.isNew&&!j.closed&&j.match.kind==='match').length,'нових збігів'],[data.applications.filter(a=>a.status==='submitted').length,'заявок підтверджено'],[data.sources.length,'сайтів у базі']].map(([n,l])=><div key={l}><div className="font-mono text-2xl font-semibold">{n}</div><div className="mt-1 text-xs text-(--muted)">{l}</div></div>)}</div>
   </div>
-  <FullScanPanel scan={data.lanes.main} busy={busy} title="Повний обхід бази" description="Старі вакансії видаляються, усі ввімкнені компанії скануються заново партіями по 10. Стартапи не зачіпаються. Подача заявок на паузі." startLabel="Просканувати всю базу" onAction={a=>void action({action:a})}/>
+  <FullScanPanel scan={data.lanes.main} busy={busy} title="Повний обхід бази" description="Старі вакансії видаляються, усі ввімкнені компанії скануються заново партіями до 40. Стартапи не зачіпаються. Подача заявок на паузі." startLabel="Просканувати всю базу" onAction={a=>void action({action:a})}/>
   <div className={panel}>
    <p className="text-sm">Перевірки працюють на сервері кожні ~10 хв, навіть коли вкладка закрита. ATS-джерела — раз на {data.settings.intervalMinutes} хв, сайти компаній — раз на 12 год.</p>
    <TickLog ticks={data.ticks}/>

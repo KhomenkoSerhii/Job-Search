@@ -8,7 +8,7 @@ import { useDirectData } from "../useDirectData";
 
 function Probe() {
   const { data, needsLogin } = useDirectData();
-  return createElement("div", { id: "out" }, `${data?.revision ?? "none"}|${needsLogin}`);
+  return createElement("div", { id: "out" }, `${data?.revision ?? "none"}|${needsLogin}|${data?.workerHeartbeat ?? "-"}`);
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -18,6 +18,7 @@ let container: HTMLDivElement;
 let root: Root;
 let revision = 1;
 let unauthorized = false;
+let heartbeat: string | null = null;
 let fetchMock: ReturnType<typeof vi.fn>;
 
 const out = () => container.querySelector("#out")!.textContent;
@@ -29,9 +30,10 @@ beforeEach(async () => {
   vi.useFakeTimers();
   revision = 1;
   unauthorized = false;
+  heartbeat = null;
   fetchMock = vi.fn(async (url: string) => {
     if (unauthorized) return json({ error: "Потрібен вхід" }, 401);
-    if (String(url).includes("action=version")) return json({ revision });
+    if (String(url).includes("action=version")) return json({ revision, workerHeartbeat: heartbeat, lastScan: null });
     return json(snapshot(revision));
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -51,7 +53,7 @@ afterEach(() => {
 
 describe("useDirectData", () => {
   it("loads the snapshot once on mount", () => {
-    expect(out()).toBe("1|false");
+    expect(out()).toBe("1|false|-");
     expect(snapshotCalls()).toBe(1);
   });
 
@@ -61,19 +63,26 @@ describe("useDirectData", () => {
     expect(snapshotCalls()).toBe(1);
   });
 
+  it("merges heartbeat changes without reloading the snapshot", async () => {
+    heartbeat = "2026-11-12T10:00:00Z";
+    await advance(15_000);
+    expect(out()).toBe("1|false|2026-11-12T10:00:00Z");
+    expect(snapshotCalls()).toBe(1);
+  });
+
   it("reloads when the revision changes, but not more than once per 60 s", async () => {
     revision = 2;
     await advance(15_000);
     expect(snapshotCalls()).toBe(1);
     await advance(45_000);
     expect(snapshotCalls()).toBe(2);
-    expect(out()).toBe("2|false");
+    expect(out()).toBe("2|false|-");
   });
 
   it("asks for login on 401 and stops polling", async () => {
     unauthorized = true;
     await advance(15_000);
-    expect(out()).toBe("1|true");
+    expect(out()).toBe("1|true|-");
     const before = fetchMock.mock.calls.length;
     await advance(60_000);
     expect(fetchMock.mock.calls.length).toBe(before);

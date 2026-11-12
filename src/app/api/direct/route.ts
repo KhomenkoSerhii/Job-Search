@@ -35,7 +35,7 @@ export function GET(request: Request): Promise<NextResponse> {
       return json({ url: await db.resumeSignedUrl(60) });
     }
     requireOwner(request);
-    if (action === 'version') return json({ revision: await db.revision() });
+    if (action === 'version') return json(await db.version());
     if (action === 'job') {
       const job = await db.getJob(params.get('id') ?? '');
       if (!job) throw new HttpError(404, 'Вакансію не знайдено');
@@ -67,7 +67,7 @@ async function dispatchStartupsRefresh(): Promise<void> {
 async function uploadResume(request: Request): Promise<NextResponse> {
   const form = await request.formData();
   const file = form.get('resume');
-  if (!(file instanceof File) || file.size > 5_000_000) throw new Error('Потрібен PDF до 5 MB');
+  if (!(file instanceof File) || file.size > 4_000_000) throw new Error('Потрібен PDF до 4 MB');
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (Buffer.from(bytes.subarray(0, 5)).toString() !== '%PDF-') throw new Error('Файл має бути PDF');
   await db.uploadResume(file.name.replace(/[\r\n]/g, '').slice(0, 150), bytes);
@@ -80,7 +80,8 @@ type Body = Record<string, any>;
 async function ownerAction(body: Body): Promise<NextResponse> {
   switch (body.action) {
     case 'scan':
-      return json({ lanes: await tick({ force: true }) });
+      // Manual scans run under maxDuration 60, so use a shorter budget than the cron tick.
+      return json({ lanes: await tick({ force: true, budgetMs: 30000, source: 'owner' }) });
     case 'scan_source':
       if (typeof body.id !== 'string') throw new Error('Невалідне джерело');
       await scanSource(body.id);
@@ -155,7 +156,7 @@ async function ownerAction(body: Body): Promise<NextResponse> {
 
 export function POST(request: Request): Promise<NextResponse> {
   return handle(async () => {
-    if (Number(request.headers.get('content-length')) > 6_000_000) throw new Error('Запит завеликий');
+    if (Number(request.headers.get('content-length')) > 4_500_000) throw new Error('Запит завеликий');
     if (request.headers.get('content-type')?.startsWith('multipart/form-data')) {
       requireOwner(request);
       return uploadResume(request);

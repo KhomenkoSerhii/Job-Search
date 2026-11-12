@@ -5,6 +5,7 @@ vi.mock('@/lib/direct/db', () => {
   return {
     DirectDbMissing,
     revision: vi.fn(),
+    version: vi.fn(),
     snapshot: vi.fn(),
     getJob: vi.fn(),
     getSettings: vi.fn(),
@@ -62,11 +63,27 @@ describe('/api/direct', () => {
     expect(db.snapshot).not.toHaveBeenCalled();
   });
 
-  it('returns the revision for the owner', async () => {
-    vi.mocked(db.revision).mockResolvedValue(42);
+  it('returns the revision plus live heartbeat fields for the owner', async () => {
+    const v = { revision: 42, workerHeartbeat: '2026-11-12T10:00:00Z', lastScan: null };
+    vi.mocked(db.version).mockResolvedValue(v);
     const res = await GET(new Request('http://localhost/api/direct?action=version', { headers: ownerHeaders }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ revision: 42 });
+    expect(await res.json()).toEqual(v);
+  });
+
+  it('manual scan uses a 30 s budget and an owner source', async () => {
+    vi.mocked(monitor.tick).mockResolvedValue([]);
+    const res = await POST(post({ action: 'scan' }, ownerHeaders));
+    expect(res.status).toBe(200);
+    expect(monitor.tick).toHaveBeenCalledWith(expect.objectContaining({ force: true, budgetMs: 30000, source: 'owner' }));
+  });
+
+  it('rejects resumes over 4 MB', async () => {
+    const form = new FormData();
+    form.append('resume', new File([new Uint8Array(4_000_001)], 'cv.pdf', { type: 'application/pdf' }));
+    const res = await POST(new Request('http://localhost/api/direct', { method: 'POST', headers: ownerHeaders, body: form }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('Потрібен PDF до 4 MB');
   });
 
   it('returns 503 when Supabase env is missing', async () => {
@@ -121,6 +138,17 @@ describe('/api/direct/tick', () => {
     );
     expect(yes.status).toBe(200);
     expect(await yes.json()).toEqual({ lanes: [] });
+    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron' });
+  });
+
+  it('owner pump can ask for one lane; cron ignores the body', async () => {
+    vi.mocked(monitor.tick).mockResolvedValue([]);
+    const mk = (headers: Record<string, string>) =>
+      new Request('http://localhost/api/direct/tick', { method: 'POST', headers, body: JSON.stringify({ lane: 'startups' }) });
+    await tickRoute.POST(mk(ownerHeaders));
+    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'owner', lanes: ['startups'] });
+    await tickRoute.POST(mk({ authorization: 'Bearer cron-secret' }));
+    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron' });
   });
 });
 
