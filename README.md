@@ -287,6 +287,33 @@ proxy is a no-op. On Vercel, **Deployment Protection** (Project
 Settings → Deployment Protection) is an alternative or addition. Note: do not
 enable basic auth if you are sharing the deployment with testers.
 
+## Direct на Vercel + Supabase
+
+Вкладка Direct (моніторинг вакансій компаній) працює повністю на Vercel + Supabase: комп'ютер вмикати не потрібно. Тіки запускає pg_cron у Supabase, дані та CV лежать у Supabase, список стартапів оновлює GitHub Actions. Детальніше: [`docs/direct-monitoring.md`](docs/direct-monitoring.md).
+
+Налаштування:
+
+1. Створи проєкт на [supabase.com](https://supabase.com) і візьми `SUPABASE_URL` та `service_role`-ключ (Project Settings → API).
+2. У SQL editor виконай `supabase/migrations/0001_direct.sql`.
+3. У Vercel (Project Settings → Environment Variables) задай `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DIRECT_CRON_SECRET`, `DIRECT_OWNER_SECRET`, `DIRECT_WORKER_TOKEN`, `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPO` (опис у `.env.example`).
+4. Задеплой застосунок.
+5. Локально, з тими самими Supabase-змінними в `.env`, виконай `npm run direct:migrate`: він переносить `.direct/state.json` і `.direct/resume.pdf` у Supabase (ідемпотентно; `--dry-run` лише друкує кількості). Якщо `.direct/` немає, база наповнюється з `research/`.
+6. У SQL editor створи Vault-секрети й виконай `supabase/migrations/0002_cron.sql`:
+   ```sql
+   select vault.create_secret('https://<твій-застосунок>.vercel.app', 'direct_app_url');
+   select vault.create_secret('<DIRECT_CRON_SECRET>', 'direct_cron_secret');
+   ```
+7. У GitHub repo secrets додай `SUPABASE_URL` і `SUPABASE_SERVICE_ROLE_KEY` (їх використовує `.github/workflows/startups-refresh.yml`). Воркфлоу має існувати в гілці `main`, інакше кнопка «Оновити список стартапів» у UI не зможе його запустити.
+8. Відкрий вкладку Direct і увійди з `DIRECT_OWNER_SECRET`.
+
+Автоподача працює лише через локальний worker: `DIRECT_APP_URL` і `DIRECT_WORKER_TOKEN` у `.env`, потім `npm run direct:worker`.
+
+Бюджет безкоштовних планів:
+
+- Vercel Hobby: 360 GB-год пам'яті та 4 год CPU на місяць. Тік іде кожні 10 хвилин і обмежений 80 секундами роботи (`maxDuration = 120`). ATS і стартап-джерела перевіряються кожні `intervalMinutes` (за замовчуванням 30, дозволено 10..1440), HTML-сторінки та DOU-фолбек раз на 12 годин.
+- Supabase Free: 500 MB бази та 5 GB egress. Вкладка кожні 15 с питає лише лічильник ревізії і завантажує знімок (без описів вакансій) тільки коли ревізія змінилась; повний опис вантажиться при відкритті вакансії.
+- SQL-тести схеми: `npm run test:sql` (потрібен локальний PostgreSQL; `0002_cron.sql` тестами не застосовується).
+
 ## Adding a company / platform
 
 - A company on an already supported ATS: just add a `platform:slug` line to
