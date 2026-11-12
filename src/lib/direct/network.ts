@@ -1,10 +1,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 const deadlines = new AsyncLocalStorage<AbortSignal>();
-export function withSourceDeadline<T>(work: () => Promise<T>): Promise<T> {
- const signal = AbortSignal.timeout(90000);
+export function withSourceDeadline<T>(work: () => Promise<T>, ms = 25000): Promise<T> {
+ const signal = AbortSignal.timeout(ms);
  return deadlines.run(signal, async () => {
   let abort: () => void = () => {};
-  const timeout = new Promise<never>((_, reject) => { abort = () => reject(new Error('Source timeout (90s)')); signal.addEventListener('abort', abort, {once:true}); });
+  const timeout = new Promise<never>((_, reject) => { abort = () => reject(new Error(`Source timeout (${ms/1000}s)`)); signal.addEventListener('abort', abort, {once:true}); });
   try { return await Promise.race([work(), timeout]); } finally { signal.removeEventListener('abort', abort); }
  });
 }
