@@ -21,8 +21,10 @@ keys' meaning, `?tab=` URL sync, localStorage keys and product-tour anchors
 - Tab transition: **depth** — the old tab recedes (translateZ ≈ −260 px,
   rotateX ≈ 18°, blur 4 px, fade out) while the new one approaches from
   translateZ ≈ +220 px to rest; ~450 ms, ease `cubic-bezier(.6,0,.2,1)`.
-- **3D card tilt** under the pointer: on job cards, board cards, Direct job
-  cards and resource cards.
+- **3D card tilt** under the pointer: on board cards, Direct/Startups job
+  cards and resource cards. The Jobs tab is a table on desktop: rows get a
+  hover highlight and lift, not tilt (its mobile cards are touch-only, where
+  tilt is off anyway).
 - Animation library: **`motion`** (`motion@^14.12.0`, formerly framer-motion),
   loaded with `LazyMotion` + `domAnimation` features and the `m.*` components to
   keep the bundle small.
@@ -71,8 +73,14 @@ keys' meaning, `?tab=` URL sync, localStorage keys and product-tour anchors
   ±`max`°, translateZ `lift` px, spring back on leave. No-op when
   `prefers-reduced-motion: reduce` or `(hover: none)`; tilt applies only while
   hovered (no idle transforms).
-- `TabStage` — wraps the active tab content; on tab change runs the depth
-  transition with `AnimatePresence mode="popLayout"` keyed by tab id.
+- `TabStage` — renders every tab's content and keeps all of them mounted
+  (today `Tabs` hides inactive tabs with `hidden`, which preserves loaded jobs,
+  form state and scroll; that must not regress). On tab change it animates the
+  outgoing and incoming wrappers with motion (`animate` on `m.div`, not
+  mount/unmount): both are visible and stacked during the ~450 ms transition,
+  then the outgoing one gets `hidden`. Rapid clicks cancel the running
+  transition and start from the current state. Direct/Startups keep their
+  existing "mount only when active" behaviour.
 - `MotionProvider` — `LazyMotion features={domAnimation}` +
   `MotionConfig reducedMotion="user"`, mounted once in `src/app/layout.tsx`.
 
@@ -108,8 +116,10 @@ changes. Per-item actions (star, applied, hide, open, delete…) stay on the ite
 - Lists: the first 12 cards of a list fade-up with a 30 ms stagger on mount;
   later rows and re-renders don't animate (no per-row motion components beyond
   12, so the 700-line JobsTable stays fast).
-- Modals: open from depth (scale .96 → 1, translateZ −80 → 0, fade); close
-  reversed.
+- Modals: open from depth (scale .96 → 1, translateY 8 px → 0, fade, 220 ms);
+  close reversed. Radix dialogs keep their `data-state` CSS animations
+  (tw-animate-css) — the depth effect is new keyframes in `globals.css`
+  applied to `DialogContent`, not motion components.
 - Hover: buttons lift 1 px; cards tilt (`TiltCard`); dark theme cards gain
   `--glow` on hover.
 - Theme toggle: icon rotates/morphs; colours change with a 200 ms
