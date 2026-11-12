@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowLeftRight, Check, Copy, ExternalLink, Globe, TriangleAlert, Zap } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Check,
+  Copy,
+  ExternalLink,
+  Globe,
+  TriangleAlert,
+  Zap,
+} from "lucide-react";
 import { useLocalStorage, loadJSON } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
 import {
@@ -13,6 +21,7 @@ import {
   countWords,
   effectiveDate,
 } from "@/lib/google-query";
+import { Panel, PanelFooter } from "@/components/layout/Panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,7 +73,10 @@ function openedLabel(
   const today = d.toDateString() === new Date().toDateString();
   const when = today
     ? t("google.openedToday", {
-        time: d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
+        time: d.toLocaleTimeString(locale, {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
       })
     : d.toLocaleDateString(locale);
   return when;
@@ -93,7 +105,7 @@ function LinkRow({
   const locale = lang === "uk" ? "uk" : "en-GB";
 
   return (
-    <div className="flex items-center gap-2.5 rounded-[9px] border border-(--border) bg-(--bg) px-3 py-2.5">
+    <div className="flex items-center gap-2.5 rounded-[9px] card-surface px-3 py-2.5">
       <span
         className={
           "inline-flex min-w-[82px] items-center gap-1 text-[11px] font-bold " +
@@ -113,7 +125,8 @@ function LinkRow({
       </a>
       {openedAt ? (
         <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] text-(--ok)">
-          <Check size={12} className="inline shrink-0" /> {openedLabel(openedAt, t, locale)}
+          <Check size={12} className="inline shrink-0" />{" "}
+          {openedLabel(openedAt, t, locale)}
         </span>
       ) : null}
       {engines ? (
@@ -221,7 +234,10 @@ export function GoogleTab() {
     }
     selectedPlatforms.forEach((p) => {
       const ed = effectiveDate(p.idx, state.date);
-      window.open(ENGINES.google(buildQuery([p.site], buildOpts(ed.chosen))), "_blank");
+      window.open(
+        ENGINES.google(buildQuery([p.site], buildOpts(ed.chosen))),
+        "_blank",
+      );
       markOpened("pf:" + p.id);
     });
   };
@@ -235,7 +251,9 @@ export function GoogleTab() {
       .filter(Boolean);
     if (!terms.length) return;
     const keywords = terms
-      .map((term) => (term.includes(" ") || term.includes(".") ? `"${term}"` : term))
+      .map((term) =>
+        term.includes(" ") || term.includes(".") ? `"${term}"` : term,
+      )
       .join(" OR ");
     setState((prev) => ({ ...prev, keywords }));
   };
@@ -250,10 +268,7 @@ export function GoogleTab() {
 
   return (
     <div>
-      <div className="mb-4.5 rounded-[14px] border border-(--border) bg-(--card) p-4.5 pb-5">
-        <h2 className="mb-3.5 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
-          {t("google.paramsTitle")}
-        </h2>
+      <Panel title={t("google.paramsTitle")} className="mb-4.5">
         <div className="mb-3.5">
           <Label className="mb-1.5">
             {t("google.keywordsLabel")}
@@ -264,12 +279,15 @@ export function GoogleTab() {
               title={t("google.syncFromFiltersTitle")}
               className="ml-2 h-7 text-xs"
             >
-              <ArrowLeftRight size={12} className="inline shrink-0" /> {t("google.syncFromFilters")}
+              <ArrowLeftRight size={12} className="inline shrink-0" />{" "}
+              {t("google.syncFromFilters")}
             </Button>
           </Label>
           <Textarea
             value={state.keywords}
-            onChange={(e) => setState((s) => ({ ...s, keywords: e.target.value }))}
+            onChange={(e) =>
+              setState((s) => ({ ...s, keywords: e.target.value }))
+            }
             className="min-h-[54px] resize-y"
           />
         </div>
@@ -279,7 +297,9 @@ export function GoogleTab() {
             <Input
               type="text"
               value={state.exclude}
-              onChange={(e) => setState((s) => ({ ...s, exclude: e.target.value }))}
+              onChange={(e) =>
+                setState((s) => ({ ...s, exclude: e.target.value }))
+              }
               placeholder='-intern -staff -"qa engineer"'
             />
           </div>
@@ -288,17 +308,23 @@ export function GoogleTab() {
             <Input
               type="text"
               value={state.location}
-              onChange={(e) => setState((s) => ({ ...s, location: e.target.value }))}
+              onChange={(e) =>
+                setState((s) => ({ ...s, location: e.target.value }))
+              }
             />
           </div>
           <div className="min-w-[200px] flex-1">
             <Label className="mb-1.5">{t("google.dateLabel")}</Label>
             <Select
               value={state.date || "any"}
-              onValueChange={(v) => setState((s) => ({ ...s, date: v === "any" ? "" : v }))}
+              onValueChange={(v) =>
+                setState((s) => ({ ...s, date: v === "any" ? "" : v }))
+              }
             >
               <SelectTrigger className="w-full">
-                <SelectValue>{DATE_OPTIONS.find((o) => o.value === state.date)?.label}</SelectValue>
+                <SelectValue>
+                  {DATE_OPTIONS.find((o) => o.value === state.date)?.label}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {DATE_OPTIONS.map((o) => (
@@ -314,42 +340,46 @@ export function GoogleTab() {
           <Label className="cursor-pointer font-semibold">
             <Checkbox
               checked={state.intitle}
-              onCheckedChange={(c) => setState((s) => ({ ...s, intitle: c === true }))}
+              onCheckedChange={(c) =>
+                setState((s) => ({ ...s, intitle: c === true }))
+              }
             />
             {t("google.intitleLabel")}
           </Label>
           <Label className="cursor-pointer font-semibold">
             <Checkbox
               checked={state.expandLoc}
-              onCheckedChange={(c) => setState((s) => ({ ...s, expandLoc: c === true }))}
+              onCheckedChange={(c) =>
+                setState((s) => ({ ...s, expandLoc: c === true }))
+              }
             />
             {t("google.expandLocLabel")}
           </Label>
           <Label className="cursor-pointer font-semibold">
             <Checkbox
               checked={state.combined}
-              onCheckedChange={(c) => setState((s) => ({ ...s, combined: c === true }))}
+              onCheckedChange={(c) =>
+                setState((s) => ({ ...s, combined: c === true }))
+              }
             />
             {t("google.combinedLabel")}
           </Label>
         </div>
         <div className="mt-2.5 inline-flex flex-wrap items-center gap-1 text-xs text-(--muted)">
-          {t("google.dateNotePrefix")} <b>after:</b> {t("google.dateNoteSuffix")}{" "}
+          {t("google.dateNotePrefix")} <b>after:</b>{" "}
+          {t("google.dateNoteSuffix")}{" "}
           <Zap size={12} className="inline shrink-0" /> {t("tabs.jobs")}.
         </div>
-      </div>
+      </Panel>
 
-      <div className="mb-4.5 rounded-[14px] border border-(--border) bg-(--card) p-4.5 pb-5">
-        <h2 className="mb-3.5 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
-          {t("google.platformsTitle")}
-        </h2>
+      <Panel title={t("google.platformsTitle")} className="mb-4.5">
         <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-2">
           {PLATFORMS.map((p) => {
             const on = state.selected.includes(p.id);
             return (
               <label
                 key={p.id}
-                className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-(--border) bg-(--bg) px-3 py-2.5 hover:border-(--accent)"
+                className="flex cursor-pointer items-start gap-2.5 card-surface rounded-[10px] px-3 py-2.5 hover:border-(--accent)"
               >
                 <Checkbox
                   checked={on}
@@ -357,7 +387,9 @@ export function GoogleTab() {
                   className="mt-0.5"
                 />
                 <span>
-                  <span className="block text-[13.5px] font-semibold">{p.name}</span>
+                  <span className="block text-[13.5px] font-semibold">
+                    {p.name}
+                  </span>
                   <span className="block text-[11px] text-(--muted)">
                     site:{p.site}
                   </span>
@@ -374,20 +406,28 @@ export function GoogleTab() {
             );
           })}
         </div>
-      </div>
+      </Panel>
 
-      <div className="mb-4.5 rounded-[14px] border border-(--border) bg-(--card) p-4.5 pb-5">
-        <h2 className="mb-3.5 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
-          {t("google.actionTitle")}
-        </h2>
-        <div className="mt-1 flex flex-wrap items-center gap-2.5">
-          <Button onClick={openAll}>
-            <ExternalLink size={14} className="inline shrink-0" /> {t("google.openAll")}
-          </Button>
-          <span className="text-xs text-(--muted)">{t("google.orClickBelow")}</span>
-        </div>
-
-        <div className="mt-4 flex flex-col gap-2">
+      <Panel
+        title={t("google.actionTitle")}
+        className="mb-4.5"
+        footer={
+          <PanelFooter
+            start={
+              <span className="text-xs text-(--muted)">
+                {t("google.orClickBelow")}
+              </span>
+            }
+            end={
+              <Button onClick={openAll}>
+                <ExternalLink size={14} className="inline shrink-0" />{" "}
+                {t("google.openAll")}
+              </Button>
+            }
+          />
+        }
+      >
+        <div className="flex flex-col gap-2">
           {selectedPlatforms.length === 0 ? null : (
             <>
               {combined ? (
@@ -395,7 +435,8 @@ export function GoogleTab() {
                   <LinkRow
                     tag={
                       <>
-                        <Globe size={12} className="inline shrink-0" /> {t("google.combinedLabel")}
+                        <Globe size={12} className="inline shrink-0" />{" "}
+                        {t("google.combinedLabel")}
                       </>
                     }
                     query={combinedQuery}
@@ -406,7 +447,9 @@ export function GoogleTab() {
                   {countWords(combinedQuery) > 32 ? (
                     <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
                       <TriangleAlert size={13} className="inline shrink-0" />{" "}
-                      {t("google.wordsWarning", { n: countWords(combinedQuery) })}
+                      {t("google.wordsWarning", {
+                        n: countWords(combinedQuery),
+                      })}
                     </div>
                   ) : null}
                 </>
@@ -427,7 +470,10 @@ export function GoogleTab() {
                     {ed.relaxed && !combined ? (
                       <>
                         <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
-                          <TriangleAlert size={13} className="inline shrink-0" />{" "}
+                          <TriangleAlert
+                            size={13}
+                            className="inline shrink-0"
+                          />{" "}
                           {t("google.weakIndexWarning", {
                             name: p.name,
                             date: DATE_LABEL[ed.chosen],
@@ -462,16 +508,14 @@ export function GoogleTab() {
             </>
           )}
         </div>
-      </div>
+      </Panel>
 
-      <div className="mb-4.5 rounded-[14px] border border-(--border) bg-(--card) p-4.5 pb-5">
-        <h2 className="mb-3.5 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
-          {t("google.apiTitle")}
-        </h2>
+      <Panel title={t("google.apiTitle")} className="mb-4.5">
         <div className="text-[13px] leading-relaxed text-(--muted)">
-          {t("google.apiTextPrefix")} <b>{t("tabs.jobs")}</b> — {t("google.apiTextSuffix")}
+          {t("google.apiTextPrefix")} <b>{t("tabs.jobs")}</b> —{" "}
+          {t("google.apiTextSuffix")}
         </div>
-      </div>
+      </Panel>
     </div>
   );
 }

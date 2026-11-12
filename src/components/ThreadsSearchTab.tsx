@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import { Button } from "@/components/ui/button";
+import { Panel, PanelFooter } from "@/components/layout/Panel";
 import { Input } from "@/components/ui/input";
 import { THREADS_PRESETS, threadsGoogleUrl, threadsSearchUrl } from "@/lib/threadsLinks";
 
@@ -20,8 +21,31 @@ export function ThreadsSearchTab() {
     { key: "month", href: threadsGoogleUrl(q, "qdr:m"), label: t("threads.googleMonth") },
   ];
 
+  const renderLink = (link: (typeof links)[number], primary: boolean) =>
+    q ? (
+      <Button key={link.key} asChild variant={primary ? "default" : "outline"}>
+        <a href={link.href} target="_blank" rel="noopener noreferrer">
+          <ExternalLink size={14} className="inline shrink-0" />
+          {link.label}
+        </a>
+      </Button>
+    ) : (
+      <Button key={link.key} variant={primary ? "default" : "outline"} disabled>
+        <ExternalLink size={14} className="inline shrink-0" />
+        {link.label}
+      </Button>
+    );
+
   return (
-    <div>
+    <Panel
+      title={t("tabs.threads")}
+      footer={
+        <PanelFooter
+          start={links.slice(1).map((l) => renderLink(l, false))}
+          end={renderLink(links[0], true)}
+        />
+      }
+    >
       <p className="mb-3 max-w-[640px] text-[12.5px] text-(--muted)">{t("threads.note")}</p>
 
       <Input
@@ -31,37 +55,19 @@ export function ThreadsSearchTab() {
         className="mb-2 max-w-[420px]"
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[11.5px] text-(--muted)">{t("threads.presets")}</span>
         {THREADS_PRESETS.map((preset) => (
           <button
             key={preset}
             type="button"
             onClick={() => setQuery(preset)}
-            className="cursor-pointer rounded-full border border-(--border) bg-(--bg) px-2.5 py-0.5 text-[11.5px] text-(--fg) hover:border-(--accent)"
+            className="card-surface cursor-pointer rounded-full px-2.5 py-0.5 text-[11.5px] text-(--fg) hover:border-(--accent)"
           >
             {preset}
           </button>
         ))}
       </div>
-
-      <div className="flex flex-wrap gap-2">
-        {links.map((link, i) =>
-          q ? (
-            <Button key={link.key} asChild variant={i === 0 ? "default" : "outline"}>
-              <a href={link.href} target="_blank" rel="noopener noreferrer">
-                <ExternalLink size={14} className="inline shrink-0" />
-                {link.label}
-              </a>
-            </Button>
-          ) : (
-            <Button key={link.key} variant={i === 0 ? "default" : "outline"} disabled>
-              <ExternalLink size={14} className="inline shrink-0" />
-              {link.label}
-            </Button>
-          ),
-        )}
-      </div>
-    </div>
+    </Panel>
   );
 }
