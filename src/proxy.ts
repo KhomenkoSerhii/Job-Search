@@ -2,15 +2,20 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 // Базова basic-auth для захисту дев/preview-деплоїв. env BASIC_AUTH формату
-// "user:pass"; якщо не задано — пропускаємо все. /api/cron і /api/telegram
-// мають власні секрети (CRON_SECRET / TELEGRAM_WEBHOOK_SECRET) — завжди
-// пропускаємо їх тут, щоб не заважати Vercel Cron і Telegram-вебхуку.
+// "user:pass"; якщо не задано — пропускаємо все. /api/cron, /api/telegram і
+// /api/direct мають власні секрети (CRON_SECRET / TELEGRAM_WEBHOOK_SECRET /
+// Direct owner/worker/cron auth) — завжди пропускаємо їх тут, щоб не заважати
+// Vercel Cron, Telegram-вебхуку і Direct-монітору.
 export function proxy(request: NextRequest): Response {
   const basicAuth = process.env.BASIC_AUTH;
   if (!basicAuth) return NextResponse.next();
 
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith("/api/cron") || pathname.startsWith("/api/telegram")) {
+  if (
+    pathname.startsWith("/api/cron") ||
+    pathname.startsWith("/api/telegram") ||
+    pathname.startsWith("/api/direct")
+  ) {
     return NextResponse.next();
   }
 
