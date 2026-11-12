@@ -7,6 +7,7 @@ import type {
   DirectJob,
   DirectSettingsRow,
   DirectSnapshot,
+  FullScan,
   DirectState,
   FullScanMeta,
   Lane,
@@ -479,12 +480,34 @@ export async function resumeSignedUrl(seconds: number): Promise<string> {
 /** Full state for the MCP bridge: descriptions included, candidate personal data blanked. */
 export async function loadStateForMcp(): Promise<DirectState> {
   const db = client();
-  const [settingsRow, sourceRows, jobRows, appRows] = await Promise.all([
+  const [settingsRow, sourceRows, jobRows, appRows, laneRows, rawSettings] = await Promise.all([
     getSettings(),
     pageAll((from, to) => db.from("direct_sources_view").select(SOURCE_VIEW_COLS).order("id").range(from, to)),
     pageAll((from, to) => db.from("direct_jobs").select(JOB_COLS).order("id").range(from, to)),
     pageAll((from, to) => db.from("direct_applications").select(APP_COLS).order("id").range(from, to)),
+    db.from("direct_lanes").select("*").then(check),
+    db.from("direct_settings").select("worker_mode").eq("id", 1).single().then(check),
   ]);
+  // Legacy FullScan shape: sourceIds and completed come from the per-source full_scan column.
+  const legacyScan = (lane: Lane): FullScan | undefined => {
+    const meta = (laneRows as Row[]).find((r) => r.lane === lane)?.full_scan;
+    if (!meta) return undefined;
+    const scoped = sourceRows.filter((r) => (lane === "main" ? !r.grp : r.grp === "startups") && r.full_scan);
+    const completed: FullScan["completed"] = {};
+    for (const r of scoped) {
+      if (r.full_scan !== "pending") completed[r.id] = r.full_scan;
+    }
+    return {
+      id: meta.id,
+      status: meta.status,
+      startedAt: meta.startedAt,
+      ...(meta.finishedAt ? { finishedAt: meta.finishedAt } : {}),
+      sourceIds: scoped.map((r) => r.id as string),
+      completed,
+    };
+  };
+  const mainScan = legacyScan("main");
+  const startupsFull = legacyScan("startups");
   return {
     version: 1,
     sources: sourceRows.map((r) => ({ ...baseSource(r), known: {} })) as DirectState["sources"],
@@ -496,5 +519,8 @@ export async function loadStateForMcp(): Promise<DirectState> {
     lastScan: settingsRow.lastScan ?? undefined,
     startupsRefresh: settingsRow.startupsRefresh ?? undefined,
     totalCatalog: settingsRow.totalCatalog,
+    workerMode: rawSettings.worker_mode ?? undefined,
+    ...(mainScan ? { fullScan: mainScan } : {}),
+    ...(startupsFull ? { startupsScan: { fullScan: startupsFull } } : {}),
   } as DirectState;
 }
