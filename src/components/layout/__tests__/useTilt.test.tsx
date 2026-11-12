@@ -62,7 +62,28 @@ describe("useTilt", () => {
     await act(async () => {
       el.dispatchEvent(new Event("pointerleave"));
     });
-    expect(el.style.transform).not.toContain("rotateX(");
+    expect(el.style.transform).toBe("");
+    expect(el.style.willChange).toBe("transform");
+    await act(async () => {
+      const ev = new Event("transitionend");
+      Object.assign(ev, { propertyName: "transform" });
+      el.dispatchEvent(ev);
+    });
+    expect(el.style.transform).toBe("");
+    expect(el.style.transition).toBe("");
+    expect(el.style.willChange).toBe("");
+  });
+  it("clears will-change after leave via timeout fallback", async () => {
+    stub(false, true);
+    const el = await move();
+    vi.useFakeTimers();
+    await act(async () => {
+      el.dispatchEvent(new Event("pointerleave"));
+      vi.advanceTimersByTime(500);
+    });
+    vi.useRealTimers();
+    expect(el.style.willChange).toBe("");
+    expect(el.style.transition).toBe("");
   });
   it("does nothing under reduced motion", async () => {
     stub(true, true);

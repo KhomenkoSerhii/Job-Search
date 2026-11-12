@@ -94,7 +94,7 @@ function ResourceCard({
         <Star
           size={15}
           className={
-            "inline shrink-0" + (isFavourite ? " text-(--accent)" : "")
+            "inline shrink-0" + (isFavourite ? " text-(--accent-text)" : "")
           }
           fill={isFavourite ? "currentColor" : "none"}
         />
@@ -173,7 +173,7 @@ export function ResourcesTab() {
             icon={
               <Star
                 size={13}
-                className="inline shrink-0 text-(--accent)"
+                className="inline shrink-0 text-(--accent-text)"
                 fill="currentColor"
               />
             }

@@ -109,7 +109,7 @@ export function JobViewModal({
               {job.title}
             </a>
           </DialogTitle>
-          <div className="text-[13px] font-semibold text-(--accent)">{job.company}</div>
+          <div className="text-[13px] font-semibold text-(--accent-text)">{job.company}</div>
         </DialogHeader>
 
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-(--muted)">

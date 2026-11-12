@@ -132,7 +132,7 @@ export function JobModal({
               href={href}
               target="_blank"
               rel="noopener"
-              className="text-[13px] font-semibold text-(--accent) hover:underline"
+              className="text-[13px] font-semibold text-(--accent-text) hover:underline"
             >
               {t("job.open")} ↗
             </a>

@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/hooks/useI18n";
-import { apply, effectiveAccent, NEON } from "@/hooks/useTheme";
+import { accentText, apply, effectiveAccent, migrateTheme, NEON } from "@/hooks/useTheme";
 import { MotionProvider } from "../MotionProvider";
 import { ThemeToggle } from "../ThemeToggle";
 
@@ -87,5 +87,38 @@ describe("apply --accent-2", () => {
     expect(acc2()).not.toBe("#22d3ee");
     apply({ mode: "dark", accent: "#db2777" });
     expect(acc2()).not.toBe("#22d3ee");
+  });
+});
+
+describe("migrateTheme", () => {
+  it("resets the legacy explicit indigo to the theme default and stamps v2", () => {
+    expect(migrateTheme({ mode: "dark", accent: "#4338ca" })).toEqual({ mode: "dark", accent: "", v: 2 });
+  });
+  it("keeps custom accents, only stamping the version", () => {
+    expect(migrateTheme({ mode: "light", accent: "#db2777" })).toEqual({ mode: "light", accent: "#db2777", v: 2 });
+  });
+  it("leaves v2 records untouched (explicit indigo is a real choice)", () => {
+    const t = { mode: "dark" as const, accent: "#4338ca", v: 2 };
+    expect(migrateTheme(t)).toBe(t);
+  });
+});
+
+describe("apply gradient and accent-text", () => {
+  const css = (n: string) => document.documentElement.style.getPropertyValue(n);
+  it("dark default: gradient ends in accent-2, text is neon", () => {
+    apply({ mode: "dark", accent: "" });
+    expect(css("--accent-grad")).toContain("var(--accent-2)");
+    expect(css("--accent-2")).toBe("#22d3ee");
+    expect(css("--accent-text")).toBe(NEON);
+  });
+  it("dark custom accent with mismatched foregrounds falls back to solid accent", () => {
+    apply({ mode: "dark", accent: "#4338ca" });
+    expect(css("--accent-grad")).toBe("var(--accent)");
+  });
+  it("light: gradient left to CSS, neon text is darkened", () => {
+    apply({ mode: "light", accent: NEON });
+    expect(css("--accent-grad")).toBe("");
+    expect(accentText(NEON, "light")).not.toBe(NEON);
+    expect(css("--accent-text")).toBe(accentText(NEON, "light"));
   });
 });

@@ -128,7 +128,7 @@ export function HelpSection({ onProfileImported }: { onProfileImported: (value: 
             href={TIP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-(--accent) hover:underline"
+            className="inline-flex items-center gap-1.5 text-(--accent-text) hover:underline"
           >
             <Coffee size={14} className="inline shrink-0" /> {t("settings.help.tipJar")}
           </a>

@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils";
 
 const TONE: Record<string, string> = {
   default: "text-foreground",
-  accent: "text-[var(--accent)]",
-  ok: "text-[var(--ok)]",
+  accent: "text-(--accent-text)",
+  ok: "text-(--ok-strong)",
   warn: "text-amber-500",
 };
 

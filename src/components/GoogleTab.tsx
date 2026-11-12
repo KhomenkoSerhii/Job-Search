@@ -109,7 +109,7 @@ function LinkRow({
       <span
         className={
           "inline-flex min-w-[82px] items-center gap-1 text-[11px] font-bold " +
-          (muted ? "text-(--muted)" : "text-(--accent)")
+          (muted ? "text-(--muted)" : "text-(--accent-text)")
         }
       >
         {tag}

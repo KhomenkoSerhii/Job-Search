@@ -141,7 +141,7 @@ export function CompanyReviewLinks({
         target="_blank"
         rel="noopener"
         title={t("jobs.reviews.gd")}
-        className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent)"
+        className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent-text)"
       >
         {t("jobs.reviews.gdShort")}
       </a>
@@ -150,7 +150,7 @@ export function CompanyReviewLinks({
         target="_blank"
         rel="noopener"
         title={t("jobs.reviews.levels")}
-        className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent)"
+        className="rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent-text)"
       >
         {t("jobs.reviews.levelsShort")}
       </a>
@@ -159,7 +159,7 @@ export function CompanyReviewLinks({
         target="_blank"
         rel="noopener"
         title={t("jobs.reviews.google")}
-        className="inline-flex items-center rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent)"
+        className="inline-flex items-center rounded-full bg-(--chip) px-1.5 py-0.5 text-[10px] font-bold text-(--muted) hover:text-(--accent-text)"
       >
         <Search size={10} className="inline shrink-0" />
       </a>
@@ -290,7 +290,7 @@ export function JobsTable({
           onClick={() => onSortChange("date")}
           className={
             "h-6 rounded-full px-2 text-xs font-normal " +
-            (sort.col === "date" ? "bg-(--chip) text-(--accent)" : "")
+            (sort.col === "date" ? "bg-(--chip) text-(--accent-text)" : "")
           }
         >
           {t("table.sortDate")}{arrow("date")}
@@ -301,7 +301,7 @@ export function JobsTable({
           onClick={() => onSortChange("relevance")}
           className={
             "h-6 rounded-full px-2 text-xs font-normal " +
-            (sort.col === "relevance" ? "bg-(--chip) text-(--accent)" : "")
+            (sort.col === "relevance" ? "bg-(--chip) text-(--accent-text)" : "")
           }
         >
           {t("table.sortRelevance")}{arrow("relevance")}
@@ -322,25 +322,25 @@ export function JobsTable({
             </th>
             <th
               onClick={() => onSortChange("date")}
-              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent)"
+              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent-text)"
             >
               {t("table.colDate")}{arrow("date")}
             </th>
             <th
               onClick={() => onSortChange("company")}
-              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent)"
+              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent-text)"
             >
               {t("table.colCompany")}{arrow("company")}
             </th>
             <th
               onClick={() => onSortChange("title")}
-              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent)"
+              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent-text)"
             >
               {t("table.colTitle")}{arrow("title")}
             </th>
             <th
               onClick={() => onSortChange("loc")}
-              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent)"
+              className="sticky top-0 cursor-pointer bg-(--card) px-3 py-2.5 text-left text-[11px] font-normal tracking-wide text-(--muted) uppercase select-none hover:text-(--accent-text)"
             >
               {t("table.colLocations")}{arrow("loc")}
             </th>
@@ -391,7 +391,7 @@ export function JobsTable({
                   >
                     {fmtAge(j.published, now, t)}
                   </td>
-                  <td className="px-3 py-2.5 align-top text-xs font-bold whitespace-nowrap text-(--accent)">
+                  <td className="px-3 py-2.5 align-top text-xs font-bold whitespace-nowrap text-(--accent-text)">
                     {j.company}
                   </td>
                   <td className="px-3 py-2.5 align-top">
@@ -479,7 +479,7 @@ export function JobsTable({
                         size="icon"
                         title={t("table.noteTitle")}
                         onClick={() => openNotes(j.url)}
-                        className={"size-8 " + (isExpanded ? "text-(--accent)" : "")}
+                        className={"size-8 " + (isExpanded ? "text-(--accent-text)" : "")}
                       >
                         <Pencil />
                       </Button>
@@ -491,7 +491,7 @@ export function JobsTable({
                         href={j.url}
                         target="_blank"
                         rel="noopener"
-                        className="text-xs font-semibold text-(--accent) hover:underline"
+                        className="text-xs font-semibold text-(--accent-text) hover:underline"
                       >
                         {t("table.open")}
                       </a>
@@ -631,7 +631,7 @@ export function JobsTable({
                   </Badge>
                 ) : null}
               </div>
-              <div className="mb-1 text-xs font-bold text-(--accent)">{j.company}</div>
+              <div className="mb-1 text-xs font-bold text-(--accent-text)">{j.company}</div>
               <div className="mb-1.5 text-xs text-(--muted)">
                 {fmtAge(j.published, now, t)}
                 {j.salary ? <> · {j.salary}</> : null}
@@ -658,7 +658,7 @@ export function JobsTable({
                   size="icon"
                   title={t("table.noteTitle")}
                   onClick={() => openNotes(j.url)}
-                  className={isExpanded ? "text-(--accent)" : undefined}
+                  className={isExpanded ? "text-(--accent-text)" : undefined}
                 >
                   <Pencil />
                 </Button>
@@ -670,7 +670,7 @@ export function JobsTable({
                 >
                   <Eye />
                 </Button>
-                <Button variant="outline" asChild className="text-(--accent)">
+                <Button variant="outline" asChild className="text-(--accent-text)">
                   <a href={j.url} target="_blank" rel="noopener">
                     {t("table.open")}
                   </a>

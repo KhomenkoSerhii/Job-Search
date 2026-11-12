@@ -12,5 +12,5 @@ export function TiltCard({
 }: React.HTMLAttributes<HTMLDivElement> & { max?: number; lift?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   useTilt(ref, { max, lift });
-  return <div ref={ref} className={cn("card-surface will-change-transform", className)} {...props} />;
+  return <div ref={ref} className={cn("card-surface", className)} {...props} />;
 }
