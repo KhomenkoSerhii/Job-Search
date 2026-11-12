@@ -34,8 +34,9 @@ async function downloadResume(path) {
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+  if (!data.url) throw new Error('Не вдалося отримати CV: немає посилання');
   const file = await fetch(data.url, { signal: AbortSignal.timeout(60000) });
-  if (!file.ok) throw new Error(`Resume download failed: HTTP ${file.status}`);
+  if (!file.ok) throw new Error(`Не вдалося завантажити CV: HTTP ${file.status}`);
   await writeFile(path, Buffer.from(await file.arrayBuffer()), { mode: 0o600 });
 }
 
@@ -45,16 +46,36 @@ async function sleep(seconds) {
 
 async function runTask(task) {
   const resumePath = join(tmpdir(), `direct-resume-${process.pid}.pdf`);
+  let reported = false;
   try {
     await downloadResume(resumePath);
     await withBrowser(async (context) => {
       const page = await context.newPage();
       await applyInPage(page, task, {
         resumePath,
-        report: (status, message, fields = [], proof = '') =>
-          api({ action: 'result', id: task.application.id, status, message, fields, proof }),
+        report: (status, message, fields = [], proof = '') => {
+          reported = true;
+          return api({ action: 'result', id: task.application.id, status, message, fields, proof });
+        },
       });
     });
+  } catch (e) {
+    // Failed before applyInPage reported anything: release the application instead of leaving it processing.
+    if (!reported) {
+      try {
+        await api({
+          action: 'result',
+          id: task.application.id,
+          status: 'needs_input',
+          message: String(e.message || e).slice(0, 500),
+          fields: [],
+          proof: '',
+        });
+      } catch (e2) {
+        console.error(new Date().toISOString(), `result failed: ${e2.message}`);
+      }
+    }
+    throw e;
   } finally {
     await rm(resumePath, { force: true });
   }
