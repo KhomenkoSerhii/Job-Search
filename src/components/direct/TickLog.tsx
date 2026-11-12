@@ -1,5 +1,6 @@
 "use client";
 
+import { Panel } from "@/components/layout/Panel";
 import type { TickLogEntry } from "@/lib/direct/types";
 
 const laneLabel = { main: "Компанії", startups: "Стартапи" } as const;
@@ -7,7 +8,8 @@ const laneLabel = { main: "Компанії", startups: "Стартапи" } as 
 export function TickLog({ ticks }: { ticks: TickLogEntry[] }) {
   if (!ticks.length) return null;
   return (
-    <div className="mt-4 overflow-x-auto">
+    <Panel title="Журнал перевірок" collapsible defaultOpen={false} count={ticks.length}>
+    <div className="overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead className="text-(--muted)">
           <tr>
@@ -33,5 +35,6 @@ export function TickLog({ ticks }: { ticks: TickLogEntry[] }) {
         </tbody>
       </table>
     </div>
+    </Panel>
   );
 }

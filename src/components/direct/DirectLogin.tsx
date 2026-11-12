@@ -2,9 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Panel, PanelFooter } from "@/components/layout/Panel";
 import { Input } from "@/components/ui/input";
-
-const panel = "rounded-xl border border-(--border) bg-(--card) p-5";
 
 export function DirectLogin({ onLogin, error }: { onLogin: (secret: string) => Promise<boolean>; error: string }) {
   const [secret, setSecret] = useState("");
@@ -21,14 +20,15 @@ export function DirectLogin({ onLogin, error }: { onLogin: (secret: string) => P
   }
 
   return (
-    <form className={`${panel} mx-auto max-w-md space-y-3`} onSubmit={submit}>
-      <label className="block text-sm">
-        Секрет власника
-        <Input className="mt-1" type="password" autoComplete="current-password" value={secret} onChange={(e) => setSecret(e.target.value)} />
-      </label>
-      {error ? <p className="text-sm text-red-500" role="alert">{error}</p> : null}
-      <Button type="submit" disabled={pending || !secret}>Увійти</Button>
-      <p className="text-xs text-(--muted)">Задається змінною DIRECT_OWNER_SECRET на Vercel.</p>
+    <form className="mx-auto max-w-md" onSubmit={submit}>
+      <Panel title="DIRECT WATCH" footer={<PanelFooter end={<Button type="submit" disabled={pending || !secret}>Увійти</Button>} />} bodyClassName="space-y-3">
+        <label className="block text-sm">
+          Секрет власника
+          <Input className="mt-1" type="password" autoComplete="current-password" value={secret} onChange={(e) => setSecret(e.target.value)} />
+        </label>
+        {error ? <p className="text-sm text-red-500" role="alert">{error}</p> : null}
+        <p className="text-xs text-(--muted)">Задається змінною DIRECT_OWNER_SECRET на Vercel.</p>
+      </Panel>
     </form>
   );
 }

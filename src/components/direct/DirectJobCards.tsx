@@ -1,7 +1,9 @@
 "use client";
 
-import { memo, useCallback, useRef, useEffect, useState, type PointerEvent } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight, MapPin, FileText, Send, Radio } from 'lucide-react';
+import { TiltCard } from '@/components/layout/TiltCard';
+import { Stagger } from '@/components/layout/Stagger';
 import { Button } from '@/components/ui/button';
 import type { DirectJob, SnapshotJob, Application } from '@/lib/direct/types';
 import { flagsOf, FLAG_LABELS } from '@/lib/direct/flags';
@@ -28,50 +30,10 @@ function JobActions({job, applications, busy, statusLabels, onAction, onApplicat
 
 const JobGrid = memo(function JobGrid({ jobs, applications, busy, statusLabels, onAction, onApplications, onOpen }: Omit<Props, 'loadJob'> & { onOpen: (job: SnapshotJob) => void }) {
   const [limit, setLimit] = useState(100);
-  const grid = useRef<HTMLDivElement>(null);
-  const frame = useRef<number | null>(null);
-  const active = useRef(new Set<HTMLElement>());
-  const geometry = useRef<{card: HTMLElement; x: number; y: number; width: number; height: number}[]>([]);
-  useEffect(() => {
-    const node = grid.current;
-    if (!node) return;
-    const measure = () => { geometry.current = [...node.querySelectorAll<HTMLElement>('.direct-job-card')].map(card => ({card, x: card.offsetLeft, y: card.offsetTop, width: card.offsetWidth, height: card.offsetHeight})); };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => { observer.disconnect(); if (frame.current !== null) cancelAnimationFrame(frame.current); };
-  }, [jobs, limit]);
-  function move(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType === 'touch') return;
-    const { clientX, clientY } = event;
-    if (frame.current !== null) cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(() => {
-      frame.current = null;
-      const rect = grid.current?.getBoundingClientRect();
-      if (!rect) return;
-      const x = clientX - rect.left, y = clientY - rect.top;
-      const next = new Set<HTMLElement>();
-      for (const item of geometry.current) {
-        if (x < item.x - 300 || x > item.x + item.width + 300 || y < item.y - 260 || y > item.y + item.height + 260) continue;
-        item.card.style.setProperty('--glow-x', `${x - item.x}px`);
-        item.card.style.setProperty('--glow-y', `${y - item.y}px`);
-        item.card.style.setProperty('--glow-opacity', '1');
-        next.add(item.card);
-      }
-      for (const card of active.current) if (!next.has(card)) card.style.setProperty('--glow-opacity', '0');
-      active.current = next;
-    });
-  }
-  function leave() {
-    if (frame.current !== null) cancelAnimationFrame(frame.current);
-    frame.current = null;
-    for (const card of active.current) card.style.setProperty('--glow-opacity', '0');
-    active.current.clear();
-  }
   return <>
-    {jobs.length === 0 ? <div className="rounded-xl border border-(--border) bg-(--card) py-12 text-center"><Radio className="mx-auto mb-3 text-(--accent-2)" /><h3 className="font-semibold">Тут з’являться відповідні вакансії</h3><p className="mt-2 text-sm text-(--muted)">Запусти перевірку джерел або зміни фільтри.</p></div> : null}
-    <div ref={grid} className="direct-job-grid grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" onPointerMove={move} onPointerLeave={leave}>
-      {jobs.slice(0, limit).map(job => <article key={job.id} className="direct-job-card" data-viewed={!!job.viewed}>
+    {jobs.length === 0 ? <div className="card-surface py-12 text-center"><Radio className="mx-auto mb-3 text-(--accent-2)" /><h3 className="font-semibold">Тут з’являться відповідні вакансії</h3><p className="mt-2 text-sm text-(--muted)">Запусти перевірку джерел або зміни фільтри.</p></div> : null}
+    <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {jobs.slice(0, limit).map(job => <TiltCard key={job.id} role="article" className="direct-job-card" data-viewed={!!job.viewed} data-new={!!job.isNew}>
         <div className="direct-job-card-content">
           <div className="flex items-center justify-between gap-3 text-sm text-(--muted)"><span className="truncate">{job.company}</span><div className="flex shrink-0 items-center gap-2">{flagsOf(job).map(f => <span key={f.kind} className="direct-job-flag" title={f.evidence}>{FLAG_LABELS[f.kind]}</span>)}{job.isNew ? <span className="direct-job-new">Нова</span> : null}<label className="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-xs hover:bg-(--card)/60" title={job.viewed?'Зняти позначку перегляду':'Позначити як переглянуту'}><input type="checkbox" className="h-4 w-4 cursor-pointer accent-emerald-600" aria-label={`Переглянуто: ${job.title}`} checked={!!job.viewed} disabled={busy} onChange={e=>onAction({action:'viewed',jobId:job.id,viewed:e.target.checked})}/><span>{job.viewed?'Переглянуто':'Глянув'}</span></label></div></div>
           <button className="mt-2 cursor-pointer text-left text-xl font-semibold leading-snug tracking-tight outline-none hover:underline focus-visible:underline" onClick={() => onOpen(job)}>{job.title}</button>
@@ -81,8 +43,8 @@ const JobGrid = memo(function JobGrid({ jobs, applications, busy, statusLabels, 
             <div className="mt-5 flex flex-wrap gap-2 border-t border-(--border)/60 pt-4"><JobActions job={job} jobs={jobs} applications={applications} busy={busy} statusLabels={statusLabels} onAction={onAction} onApplications={onApplications}/></div>
           </div>
         </div>
-      </article>)}
-    </div>
+      </TiltCard>)}
+    </Stagger>
     {jobs.length > limit ? <Button variant="outline" onClick={()=>setLimit(n=>n+100)}>Показати ще · {jobs.length-limit}</Button> : null}
   </>;
 });
