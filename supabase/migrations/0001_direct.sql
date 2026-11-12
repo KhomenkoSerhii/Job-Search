@@ -237,4 +237,11 @@ grant execute on function direct_claim_lease(text, uuid, int), direct_release_le
   direct_apply_source_result(jsonb), direct_full_scan(text, text), direct_claim_application(),
   direct_log_tick(jsonb) to service_role;
 
+create view direct_sources_view with (security_invoker = true) as
+  select id, name, url, ats, enabled, status, grp, dou, last_checked, next_check, error, count, baseline, full_scan,
+         (select count(*) from jsonb_object_keys(known))::int as tracked_count
+  from direct_sources;
+revoke all on direct_sources_view from anon, authenticated;
+grant select on direct_sources_view to service_role;
+
 insert into storage.buckets (id, name, public) values ('direct', 'direct', false) on conflict do nothing;

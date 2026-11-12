@@ -56,6 +56,7 @@ select pg_temp.check(exists(select 1 from direct_jobs where id='j1'),'job with a
 select pg_temp.check(exists(select 1 from direct_jobs where id='j3'),'viewed job kept');
 select pg_temp.check(exists(select 1 from direct_jobs where id='j4'),'startup job untouched');
 select pg_temp.check((select full_scan from direct_sources where id='s1')='pending' and (select known from direct_sources where id='s1')='{}'::jsonb and not (select baseline from direct_sources where id='s1'),'main source reset');
+select pg_temp.check((select tracked_count from direct_sources_view where id='s1')=0,'tracked count');
 select pg_temp.check((select full_scan from direct_sources where id='s2') is null,'startup source untouched');
 select pg_temp.check((select full_scan->>'status' from direct_lanes where lane='main')='running','lane running');
 do $$ begin perform direct_full_scan('main','start'); raise exception 'should have failed'; exception when others then

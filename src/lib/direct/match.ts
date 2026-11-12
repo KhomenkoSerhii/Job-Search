@@ -1,5 +1,5 @@
-import profile from "../../../research/ua-companies/matching-profile.json";
-import type { DirectMatch } from "./types";
+import profile from "../../../research/ua-companies/matching-profile.json" with { type: "json" };
+import type { DirectMatch } from "./types.ts";
 const escape = (s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 const groups = Object.values(profile.technologies).flat();
 const aliases:Record<string,string[]> = profile.technology_aliases;
