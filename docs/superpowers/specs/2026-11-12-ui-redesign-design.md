@@ -42,7 +42,7 @@ keys' meaning, `?tab=` URL sync, localStorage keys and product-tour anchors
 | `--panel-border` | `rgba(255,255,255,.9)` | `#23233a` |
 | `--panel-blur` | `14px` | `0` |
 | `--panel-shadow` | `0 10px 30px rgba(30,27,75,.08)` | `none` |
-| `--card` (solid colour, used by existing `bg-(--card)`) | `rgba(255,255,255,.8)` | `#17172a` |
+| `--card` (opaque; used by existing `bg-(--card)`, popovers, sticky headers) | `#ffffff` | `#17172a` |
 | `--card-bg` (background shorthand for cards) | `var(--card)` | `linear-gradient(160deg,#1c1c30,#12121c)` |
 | `--glow` | `0 22px 40px rgba(30,27,75,.22)` | `0 0 0 1px var(--accent), 0 18px 40px color-mix(in srgb, var(--accent) 18%, transparent)` |
 | `--accent` default | `#4338ca` | `#a3e635` (lime; the "neon" preset) |
