@@ -35,11 +35,3 @@ export function StatusRow({ label, ok }: { label: string; ok: boolean }) {
     </div>
   );
 }
-
-export function SectionHeading({ children }: { children: ReactNode }) {
-  return (
-    <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
-      {children}
-    </h3>
-  );
-}

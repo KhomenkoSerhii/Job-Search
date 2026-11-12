@@ -103,6 +103,7 @@ export function HelpSection({ onProfileImported }: { onProfileImported: (value: 
 
   return (
     <Panel
+      headingLevel={3}
       className="md:col-span-2"
       title={t("settings.section.help")}
       footer={

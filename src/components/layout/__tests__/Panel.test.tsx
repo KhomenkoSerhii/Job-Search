@@ -82,6 +82,24 @@ describe("Panel a11y", () => {
   });
 });
 
+describe("Panel heading level and collapse name", () => {
+  it("defaults to h2 and supports h3", async () => {
+    await render(<Panel title="A">x</Panel>);
+    expect(container.querySelector("h2")).not.toBeNull();
+    await render(<Panel title="B" headingLevel={3}>x</Panel>);
+    expect(container.querySelector("h2")).toBeNull();
+    expect(container.querySelector("h3")!.textContent).toBe("B");
+  });
+  it("collapse button is labelled by itself plus the panel title", async () => {
+    await render(<Panel title="Profile" collapsible>x</Panel>);
+    const btn = container.querySelector("button")!;
+    const ids = btn.getAttribute("aria-labelledby")!.split(" ");
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(btn.id);
+    expect(document.getElementById(ids[1])!.textContent).toBe("Profile");
+  });
+});
+
 describe("StatTiles", () => {
   it("renders label and value", async () => {
     await render(<StatTiles items={[{ label: "Total", value: 7, tone: "ok" }]} />);

@@ -151,6 +151,7 @@ export function TelegramSection({
   return (
     <div className="flex flex-col gap-5">
     <Panel
+      headingLevel={3}
       title={t("settings.section.telegram")}
       footer={
         <PanelFooter
@@ -296,6 +297,7 @@ export function TelegramSection({
     </Panel>
 
     <Panel
+      headingLevel={3}
       title={t("settings.telegram.digestLabel")}
       footer={
         <PanelFooter

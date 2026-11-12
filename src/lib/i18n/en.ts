@@ -76,7 +76,7 @@ const en: Record<string, string> = {
   "google.platformsTitle": "Platforms / ATS",
   "google.actionTitle": "Action",
   "google.openAll": "Open search (new tab)",
-  "google.orClickBelow": "or click a link below ↓",
+  "google.orClickBelow": "or click a link above ↑",
   "google.wordsWarning":
     "The query has {n} words — Google only considers ~32, the rest will be ignored. Remove some platforms/keywords.",
   "google.weakIndexWarning":

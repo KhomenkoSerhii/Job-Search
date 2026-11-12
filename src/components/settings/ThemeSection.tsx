@@ -13,7 +13,7 @@ export function ThemeSection() {
   const activeAccent = effectiveAccent(theme, resolved).toLowerCase();
 
   return (
-    <Panel title={t("settings.section.theme")}>
+    <Panel headingLevel={3} title={t("settings.section.theme")}>
 
       <div className="mb-3">
         <Label className="mb-1.5">{t("settings.theme.mode")}</Label>

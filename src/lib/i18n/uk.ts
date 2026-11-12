@@ -77,7 +77,7 @@ const uk: Record<string, string> = {
   "google.platformsTitle": "Платформи / ATS",
   "google.actionTitle": "Дія",
   "google.openAll": "Відкрити пошук (нова вкладка)",
-  "google.orClickBelow": "або клікни лінк нижче ↓",
+  "google.orClickBelow": "або клікни лінк вище ↑",
   "google.wordsWarning":
     "У запиті {n} слів — Google враховує лише ~32, хвіст буде проігноровано. Прибери частину платформ/ключових слів.",
   "google.weakIndexWarning":

@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useMemo, useRef, useState, type ComponentType } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import {
   DndContext,
   PointerSensor,
@@ -347,6 +347,13 @@ export function BoardTab() {
     [byColumn],
   );
 
+  // false on the server and during hydration, true afterwards: the overlay
+  // portals into document.body, which must not be read during render.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeEntry = activeId ? statusMap[activeId] : undefined;
 
@@ -443,10 +450,10 @@ export function BoardTab() {
             {/* Portaled to <body>: the outer Panel's backdrop-filter would
                 otherwise become the containing block for the overlay's
                 position:fixed and clip/offset it. */}
-            {createPortal(
+            {mounted && createPortal(
               <DragOverlay>
                 {activeId && activeEntry ? (
-                  <div className="cursor-grabbing rounded-[12px] text-[13px] shadow-2xl">
+                  <div className="pointer-events-none cursor-grabbing rounded-[12px] text-[13px] shadow-2xl">
                     <CardBody
                       entry={activeEntry}
                       label={activeEntry.title || activeEntry.url || activeId}

@@ -307,7 +307,7 @@ export function JobsTable({
           {t("table.sortRelevance")}{arrow("relevance")}
         </Button>
       </div>
-      <div className="hidden overflow-x-auto card-surface md:block">
+      <div className="hidden overflow-x-auto rounded-xl border border-(--border) bg-(--card) md:block">
       <table className="w-full min-w-[900px] border-collapse bg-transparent text-[13px]">
         <thead>
           <tr>
@@ -373,11 +373,18 @@ export function JobsTable({
                 <tr
                   key={j.id}
                   className={
-                    "border-b border-(--border) transition-[translate,background-color] duration-150 last:border-b-0 hover:-translate-y-px hover:bg-(--chip) " +
-                    (st === "star" ? "bg-[rgba(124,131,255,0.08)]" : "")
+                    "border-b border-(--border) transition-[translate,background-color] duration-150 last:border-b-0 hover:-translate-y-px " +
+                    (st === "star"
+                      ? "bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--accent)_14%,var(--chip))]"
+                      : "hover:bg-(--chip)")
                   }
                 >
-                  <td className="px-3 py-2.5 align-top">
+                  <td
+                    className={
+                      "px-3 py-2.5 align-top " +
+                      (st === "star" ? "shadow-[inset_3px_0_0_var(--accent)]" : "")
+                    }
+                  >
                     <Checkbox
                       checked={selectedUrls.has(j.url)}
                       onCheckedChange={() => onToggleSelect(j.url)}
@@ -564,7 +571,7 @@ export function JobsTable({
               key={j.id}
               className={
                 "card-surface p-3 " +
-                (st === "star" ? "bg-[rgba(124,131,255,0.08)]" : "")
+                (st === "star" ? "border-l-[3px] border-l-(--accent)" : "")
               }
             >
               <div className="mb-1 flex items-start justify-between gap-2">

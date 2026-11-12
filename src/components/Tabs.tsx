@@ -60,6 +60,7 @@ export function Tabs({
               data-tour-tab={t.id}
               aria-pressed={active === t.id}
               onClick={() => onChange(t.id)}
+              style={active === t.id && !pill ? { background: "var(--accent-grad)" } : undefined}
               className={cn(
                 "relative z-1 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)",
                 active === t.id ? "text-(--accent-fg)" : "text-(--muted) hover:text-(--fg)",

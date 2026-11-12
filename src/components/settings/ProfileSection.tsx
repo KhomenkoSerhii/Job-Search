@@ -41,6 +41,7 @@ export function ProfileSection({
 
   return (
     <Panel
+      headingLevel={3}
       title={t("settings.section.profile")}
       footer={
         <PanelFooter

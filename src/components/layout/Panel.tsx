@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 export function Panel({
   title,
+  headingLevel = 2,
   icon,
   count,
   collapsible = false,
@@ -25,6 +26,7 @@ export function Panel({
   "data-tour": dataTour,
 }: {
   title: React.ReactNode;
+  headingLevel?: 2 | 3;
   icon?: React.ReactNode;
   count?: number | string;
   collapsible?: boolean;
@@ -41,6 +43,9 @@ export function Panel({
 }) {
   const { t } = useI18n();
   const autoId = useId();
+  const titleId = id ? `${id}-title` : `panel-title-${autoId}`;
+  const toggleId = id ? `${id}-toggle` : `panel-toggle-${autoId}`;
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   const bodyId = id ? `${id}-body` : `panel-body-${autoId}`;
   const [inner, setInner] = useState(defaultOpen);
   const open = openProp ?? inner;
@@ -56,13 +61,15 @@ export function Panel({
     <section id={id} data-tour={dataTour} className={cn("panel overflow-clip", className)}>
       <header className="flex items-center gap-2 px-4 pt-3">
         {icon ? <span className="text-muted-foreground inline-flex">{icon}</span> : null}
-        <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
+        <Heading id={titleId} className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</Heading>
         {count !== undefined ? <Badge variant="muted">{count}</Badge> : null}
         {collapsible ? (
           <button
             type="button"
             aria-expanded={open}
             aria-controls={bodyId}
+            id={toggleId}
+            aria-labelledby={`${toggleId} ${titleId}`}
             aria-label={open ? t("panel.collapse") : t("panel.expand")}
             onClick={toggle}
             className="ml-auto inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
