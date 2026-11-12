@@ -31,7 +31,6 @@ import { JobModal } from "@/components/JobModal";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelFooter } from "@/components/layout/Panel";
 import { StatTiles } from "@/components/layout/StatTiles";
-import { TiltCard } from "@/components/layout/TiltCard";
 import type { JobStatus, JobStatusEntry, StatusMap } from "@/lib/types";
 
 // Same localStorage key JobsTab.tsx uses for statuses — kept as a literal
@@ -149,20 +148,18 @@ function CardBody({
   entry,
   label,
   locale,
-  tilt,
   className = "",
 }: {
   entry: JobStatusEntry;
   label: string;
   locale: string;
-  tilt: boolean;
   className?: string;
 }) {
   return (
-    <TiltCard
-      max={tilt ? undefined : 0}
-      lift={tilt ? undefined : 0}
-      className={"px-3 py-3 sm:py-2.5 " + className}
+    <div
+      className={
+        "card-surface px-3 py-3 hover:border-(--accent) sm:py-2.5 " + className
+      }
     >
       <div className="inline-flex flex-wrap items-center gap-1 font-semibold text-(--fg) wrap-break-word">
         {label}
@@ -181,7 +178,7 @@ function CardBody({
       <div className="mt-1 text-[11px] text-(--muted)">
         {fmtRelative(entry.ts, locale)}
       </div>
-    </TiltCard>
+    </div>
   );
 }
 
@@ -232,7 +229,6 @@ function BoardCard({
         entry={entry}
         label={label}
         locale={locale}
-        tilt={!isDragging}
       />
     </div>
   );
@@ -458,7 +454,6 @@ export function BoardTab() {
                       entry={activeEntry}
                       label={activeEntry.title || activeEntry.url || activeId}
                       locale={locale}
-                      tilt={false}
                       className="scale-[1.03]"
                     />
                   </div>

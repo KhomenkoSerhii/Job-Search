@@ -7,7 +7,6 @@ import { useFavourites } from "@/hooks/useFavourites";
 import { RESOURCE_CATEGORIES, type JobResource } from "@/lib/resources";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/layout/Panel";
-import { TiltCard } from "@/components/layout/TiltCard";
 
 // Full set of tags actually present across RESOURCE_CATEGORIES, in a stable
 // display order — computed once at module load since the data is static.
@@ -45,7 +44,7 @@ function ResourceCard({
   // so a row's cards share one height regardless of description length; the tag
   // row is pushed to the bottom with mt-auto so those line up across cards too.
   return (
-    <TiltCard className="group relative h-full">
+    <div className="card-surface group relative h-full hover:border-(--accent)">
       <a
         href={resource.url}
         target="_blank"
@@ -99,7 +98,7 @@ function ResourceCard({
           fill={isFavourite ? "currentColor" : "none"}
         />
       </button>
-    </TiltCard>
+    </div>
   );
 }
 
