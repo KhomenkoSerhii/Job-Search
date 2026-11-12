@@ -7,6 +7,8 @@ const en: Record<string, string> = {
   "nav.settings": "Settings",
   "theme.toggle.toLight": "Switch to light theme",
   "theme.toggle.toDark": "Switch to dark theme",
+  "panel.collapse": "Collapse",
+  "panel.expand": "Expand",
   "nav.feedback": "Report an issue",
   "nav.terms": "Terms",
   "nav.privacy": "Privacy",

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/hooks/useI18n";
 import { cn } from "@/lib/utils";
 
 export function Panel({
@@ -38,6 +39,9 @@ export function Panel({
   "data-tour"?: string;
   id?: string;
 }) {
+  const { t } = useI18n();
+  const autoId = useId();
+  const bodyId = id ? `${id}-body` : `panel-body-${autoId}`;
   const [inner, setInner] = useState(defaultOpen);
   const open = openProp ?? inner;
   const toggle = () => {
@@ -46,7 +50,7 @@ export function Panel({
     onOpenChange?.(next);
   };
 
-  const body = <div className={cn("p-4", bodyClassName)}>{children}</div>;
+  const body = <div id={bodyId} className={cn("p-4", bodyClassName)}>{children}</div>;
 
   return (
     <section id={id} data-tour={dataTour} className={cn("panel overflow-clip", className)}>
@@ -58,8 +62,10 @@ export function Panel({
           <button
             type="button"
             aria-expanded={open}
+            aria-controls={bodyId}
+            aria-label={open ? t("panel.collapse") : t("panel.expand")}
             onClick={toggle}
-            className="ml-auto inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary"
+            className="ml-auto inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             <ChevronDown size={16} className={cn("transition-transform", open ? "" : "-rotate-90")} />
           </button>

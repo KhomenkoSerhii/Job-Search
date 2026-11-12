@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "@/hooks/useI18n";
 import { MotionProvider } from "../MotionProvider";
 import { Panel, PanelFooter } from "../Panel";
 import { StatTiles } from "../StatTiles";
@@ -23,7 +24,7 @@ afterEach(() => {
 
 const render = (el: React.ReactElement) =>
   act(async () => {
-    root.render(<MotionProvider>{el}</MotionProvider>);
+    root.render(<I18nProvider><MotionProvider>{el}</MotionProvider></I18nProvider>);
   });
 
 describe("Panel", () => {
@@ -59,9 +60,25 @@ describe("Panel", () => {
     const btn = () => container.querySelector("button")!;
     expect(btn().getAttribute("aria-expanded")).toBe("true");
     expect(container.textContent).toContain("body-text");
+    expect(btn().getAttribute("aria-label")).toBeTruthy();
+    const controls = btn().getAttribute("aria-controls")!;
+    expect(controls).toBeTruthy();
+    expect(document.getElementById(controls)?.textContent).toContain("body-text");
     await act(async () => btn().click());
     expect(btn().getAttribute("aria-expanded")).toBe("false");
     await vi.waitFor(() => expect(container.textContent).not.toContain("body-text"));
+  });
+});
+
+describe("Panel a11y", () => {
+  it("derives the body id from id", async () => {
+    await render(
+      <Panel title="T" collapsible id="abc">
+        <p>x</p>
+      </Panel>,
+    );
+    expect(container.querySelector("button")!.getAttribute("aria-controls")).toBe("abc-body");
+    expect(document.getElementById("abc-body")).not.toBeNull();
   });
 });
 

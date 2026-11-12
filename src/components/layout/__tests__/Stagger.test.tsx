@@ -31,10 +31,28 @@ describe("Stagger", () => {
     expect(container.textContent).toContain("item-4");
     expect(container.querySelectorAll("[data-stagger]").length).toBe(3);
   });
-  it("supports ul with li wrappers", async () => {
-    await render(<Stagger as="ul" limit={2}>{items(3)}</Stagger>);
+  it("ul mode animates li children without nesting", async () => {
+    const lis = [0, 1, 2].map((i) => <li key={i}>row-{i}</li>);
+    await render(<Stagger as="ul" limit={2}>{lis}</Stagger>);
     expect(container.querySelectorAll("ul > li").length).toBe(3);
     expect(container.querySelectorAll("li[data-stagger]").length).toBe(2);
+    expect(container.querySelector("li li")).toBeNull();
+  });
+  it("tbody mode animates tr children without nesting", async () => {
+    const trs = [0, 1, 2].map((i) => (
+      <tr key={i}>
+        <td>cell-{i}</td>
+      </tr>
+    ));
+    await render(
+      <table>
+        <Stagger as="tbody" limit={2}>{trs}</Stagger>
+      </table>,
+    );
+    expect(container.querySelectorAll("tbody > tr").length).toBe(3);
+    expect(container.querySelectorAll("tbody > tr[data-stagger]").length).toBe(2);
+    expect(container.querySelector("tr tr")).toBeNull();
+    expect(container.textContent).toContain("cell-2");
   });
   it("items added after mount do not get initial opacity 0", async () => {
     await render(<Stagger limit={12}>{items(1)}</Stagger>);

@@ -8,6 +8,8 @@ const uk: Record<string, string> = {
   "nav.settings": "Налаштування",
   "theme.toggle.toLight": "Світла тема",
   "theme.toggle.toDark": "Темна тема",
+  "panel.collapse": "Згорнути",
+  "panel.expand": "Розгорнути",
   "nav.feedback": "Повідомити про проблему",
   "nav.terms": "Умови",
   "nav.privacy": "Конфіденційність",
