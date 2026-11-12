@@ -42,7 +42,7 @@ export type SourceScanState = "pending" | "ok" | "error" | "skipped";
 export type ScanSource = Omit<DirectSource, "known"> & { known: Record<string, string>; fullScan?: SourceScanState | null };
 export interface FullScanMeta { id: string; status: "running" | "paused" | "completed"; startedAt: string; finishedAt?: string }
 export interface LaneRow { lane: Lane; leaseId: string | null; leaseUntil: string | null; fullScan: FullScanMeta | null }
-export type OldJob = Pick<DirectJob, "id" | "firstSeen" | "updatedAt" | "isNew" | "viewed">;
+export type OldJob = Pick<DirectJob, "id" | "sourceId" | "firstSeen" | "updatedAt" | "isNew" | "viewed">;
 export interface SourceResultPayload {
   lane: Lane;
   lastScan: string | null;

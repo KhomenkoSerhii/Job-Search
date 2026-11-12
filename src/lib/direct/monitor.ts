@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import * as db from './db.ts';
-import { applyResult } from './scan-core.ts';
+import { applyResult, errorNextCheck, jobIdsOf } from './scan-core.ts';
 import { fetchSource } from './sources.ts';
 import { withSourceDeadline } from './network.ts';
-import type { DirectSource, Lane, ScanSource } from './types.ts';
+import type { DirectSource, Lane, ScanSource, SourceResultPayload } from './types.ts';
 
 export const LANES: Lane[] = ['main', 'startups'];
 export const TICK = { leaseSeconds: 150, budgetMs: 80000, limit: 40, concurrency: 6, sourceDeadlineMs: 25000 };
@@ -11,12 +11,60 @@ export interface LaneReport { lane: Lane; checked: number; errors: number; newJo
 
 export const laneOf = (source: Pick<DirectSource, 'group'>): Lane => (source.group === 'startups' ? 'startups' : 'main');
 
-async function scanLane(lane: Lane, force: boolean, now: () => number): Promise<LaneReport> {
+export interface TickOpts {
+  force?: boolean;
+  now?: () => number;
+  /** Time budget for starting new sources; defaults to TICK.budgetMs. */
+  budgetMs?: number;
+  /** Lanes to scan; defaults to all. */
+  lanes?: Lane[];
+  /** 'owner' ticks (UI pump, manual scan) do not log idle 'off' rows. */
+  source?: 'owner' | 'cron';
+}
+type LaneOpts = Required<Omit<TickOpts, 'lanes'>>;
+
+const errorText = (error: unknown) => String(error instanceof Error ? error.message : error).slice(0, 200);
+
+/** Fetches the feed first, then looks up previous rows by the ids it produced (any source), so marks are fresh. */
+async function fetchAndApply(
+  lane: Lane, source: ScanSource, running: boolean, settings: Awaited<ReturnType<typeof db.getSettings>>,
+  now: () => number, manual: boolean,
+) {
+  const [result] = await Promise.allSettled([
+    source.enabled ? withSourceDeadline(() => fetchSource(source), TICK.sourceDeadlineMs) : Promise.resolve(null),
+  ]);
+  const ids = result.status === 'fulfilled' && result.value ? jobIdsOf(result.value.jobs) : [];
+  const old = await db.oldJobs(source.id, ids);
+  const applied = applyResult({
+    lane, source, old, result, settings: settings.settings, fullScanRunning: running,
+    queueApplications: !manual, hasApplication: () => false, now: now(), manual,
+  });
+  return { result, applied };
+}
+
+/** Minimal write for a source whose scan blew up locally, so it does not stay due or pending forever. */
+function failurePayload(lane: Lane, source: ScanSource, running: boolean, message: string, nowMs: number): SourceResultPayload {
+  const nowIso = new Date(nowMs).toISOString();
+  const error = message.slice(0, 300);
+  return {
+    lane,
+    lastScan: null,
+    source: {
+      id: source.id, status: 'error', error, lastChecked: nowIso, nextCheck: errorNextCheck(error, nowMs),
+      count: source.count ?? null, ats: source.ats ?? null, url: source.url, baseline: !!source.baseline,
+      known: source.known, fullScan: running ? 'error' : null,
+    },
+    upsert: [], close: [], queue: [],
+  };
+}
+
+async function scanLane(lane: Lane, force: boolean, now: () => number, o: LaneOpts): Promise<LaneReport> {
   const started = now();
   const settings = await db.getSettings();
   const laneRow = await db.getLane(lane);
   const running = laneRow.fullScan?.status === 'running';
   if (!settings.settings.monitoring && !force && !running) {
+    if (o.source === 'owner') return { lane, checked: 0, errors: 0, newJobs: 0, skipped: 'off' };
     await db.logTick({ lane, checked: 0, errors: 0, newJobs: 0, durationMs: now() - started, note: 'off' });
     return { lane, checked: 0, errors: 0, newJobs: 0, skipped: 'off' };
   }
@@ -32,19 +80,12 @@ async function scanLane(lane: Lane, force: boolean, now: () => number): Promise<
     const sources = await db.dueSources(lane, { fullScan: running, limit: TICK.limit, now: new Date(now()) });
     let next = 0;
     const worker = async () => {
-      while (next < sources.length && now() - started < TICK.budgetMs) {
+      while (next < sources.length && now() - started < o.budgetMs) {
         const source = sources[next++];
         checked++;
         try {
-          const old = await db.oldJobs(source.id);
-          const [result] = await Promise.allSettled([
-            source.enabled ? withSourceDeadline(() => fetchSource(source), TICK.sourceDeadlineMs) : Promise.resolve(null),
-          ]);
+          const { result, applied } = await fetchAndApply(lane, source, running, settings, now, false);
           if (result.status === 'rejected') errors++;
-          const applied = applyResult({
-            lane, source, old, result, settings: settings.settings, fullScanRunning: running,
-            queueApplications: true, hasApplication: () => false, now: now(), manual: false,
-          });
           const { payload } = applied;
           if (payload.queue.length) {
             const existing = await db.applicationJobIds(payload.queue);
@@ -53,8 +94,11 @@ async function scanLane(lane: Lane, force: boolean, now: () => number): Promise<
           await db.applySourceResult(payload);
           // Count only after the write so a failed write does not report phantom new jobs.
           newJobs += applied.newJobs;
-        } catch {
+        } catch (error) {
           errors++;
+          const message = errorText(error);
+          console.error('[direct tick]', lane, source.id, message);
+          await db.applySourceResult(failurePayload(lane, source, running, message, now())).catch(() => {});
         }
       }
     };
@@ -69,21 +113,20 @@ async function scanLane(lane: Lane, force: boolean, now: () => number): Promise<
   return { lane, checked, errors, newJobs };
 }
 
-const errorText = (error: unknown) => String(error instanceof Error ? error.message : error).slice(0, 200);
-
 /** Never rejects, so one failing lane cannot hide the other lane's report. */
-async function runLane(lane: Lane, force: boolean, now: () => number): Promise<LaneReport> {
+async function runLane(lane: Lane, force: boolean, now: () => number, o: LaneOpts): Promise<LaneReport> {
   try {
-    return await scanLane(lane, force, now);
-  } catch {
+    return await scanLane(lane, force, now, o);
+  } catch (error) {
+    console.error('[direct tick]', lane, errorText(error));
     return { lane, checked: 0, errors: 1, newJobs: 0 };
   }
 }
 
 /** One cron tick: scans both lanes in parallel, each within its own lease and the shared time budget. */
-export function tick(opts: { force?: boolean; now?: () => number } = {}): Promise<LaneReport[]> {
-  const { force = false, now = Date.now } = opts;
-  return Promise.all(LANES.map((lane) => runLane(lane, force, now)));
+export function tick(opts: TickOpts = {}): Promise<LaneReport[]> {
+  const { force = false, now = Date.now, budgetMs = TICK.budgetMs, lanes = LANES, source = 'cron' } = opts;
+  return Promise.all(lanes.map((lane) => runLane(lane, force, now, { force, now, budgetMs, source })));
 }
 
 export async function scanSource(sourceId: string): Promise<void> {
@@ -96,12 +139,8 @@ export async function scanSource(sourceId: string): Promise<void> {
   if (!(await db.claimLease(lane, leaseId, TICK.leaseSeconds))) throw new Error('Перевірка вже триває');
   try {
     const settings = await db.getSettings();
-    const old = await db.oldJobs(source.id);
-    const [result] = await Promise.allSettled([withSourceDeadline(() => fetchSource(source), TICK.sourceDeadlineMs)]);
-    const { payload } = applyResult({
-      lane, source, old, result, settings: settings.settings, fullScanRunning: false,
-      queueApplications: false, hasApplication: () => false, now: Date.now(), manual: true,
-    });
+    const { applied } = await fetchAndApply(lane, source, false, settings, Date.now, true);
+    const { payload } = applied;
     // A manual check must not disturb full-scan progress.
     payload.source.fullScan = source.fullScan ?? null;
     await db.applySourceResult(payload);

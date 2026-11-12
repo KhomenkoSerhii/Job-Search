@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyResult, nextCheckFor, errorNextCheck, sortSnapshotJobs, HTML_RECHECK_MINUTES } from "../scan-core";
+import { jobIdsOf, applyResult, nextCheckFor, errorNextCheck, sortSnapshotJobs, HTML_RECHECK_MINUTES } from "../scan-core";
 import { idFor } from "../ids";
 import type { ScanSource, DirectState } from "../types";
 const NOW = Date.parse("2026-11-12T10:00:00Z");
@@ -8,6 +8,22 @@ const raw = { title: "Frontend Engineer", url: "https://jobs.example.com/1", app
 const source = (over: Partial<ScanSource> = {}): ScanSource => ({ id: "s", name: "Example", url: "https://example.com", ats: "lever:example", enabled: true, status: "pending", known: {}, ...over });
 const ok = (jobs = [raw], complete = true) => ({ status: "fulfilled" as const, value: { jobs, url: "https://example.com", ats: "lever:example", complete } });
 const base = { lane: "main" as const, old: [], settings, fullScanRunning: false, queueApplications: true, hasApplication: () => false, now: NOW, manual: false };
+
+describe("cross-source jobs", () => {
+  const id = idFor("https://jobs.example.com/1");
+  const other = { id, sourceId: "other", firstSeen: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z", isNew: true, viewed: true };
+  it("jobIdsOf returns canonical ids", () => {
+    expect(jobIdsOf([raw])).toEqual([id]);
+  });
+  it("finds previous marks on another source's row, never treats it as fresh, and closes only own jobs", () => {
+    const own = { ...other, id: "own-gone", sourceId: "s" };
+    const r = applyResult({ ...base, source: source({ baseline: true, known: { x: "y" } }), old: [other, own], result: ok() });
+    expect(r.payload.queue).toEqual([]);
+    expect(r.newJobs).toBe(0);
+    expect(r.payload.upsert[0]).toMatchObject({ id, isNew: true, viewed: true, firstSeen: other.firstSeen });
+    expect(r.payload.close).toEqual(["own-gone"]);
+  });
+});
 
 describe("applyResult", () => {
   it("baselines without queueing on the first pass", () => {

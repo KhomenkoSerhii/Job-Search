@@ -16,6 +16,8 @@ interface Fake {
   sources: ScanSource[];
   laneThrows?: Lane;
   dueThrows?: boolean;
+  oldCalls: { sourceId: string; ids: string[] }[];
+  failFirstWrite?: boolean;
 }
 const mocks = vi.hoisted(() => ({
   fetch: (async () => null) as (...a: unknown[]) => Promise<unknown>,
@@ -40,10 +42,11 @@ vi.mock("../db", () => ({
     return mocks.fake.sources.filter((s: ScanSource) => (s.group === "startups" ? "startups" : "main") === lane).slice(0, opts.limit);
   },
   getSource: async (id: string) => mocks.fake.sources.find((s: ScanSource) => s.id === id) ?? null,
-  oldJobs: async () => [],
+  oldJobs: async (sourceId: string, ids: string[] = []) => { mocks.fake.oldCalls.push({ sourceId, ids }); return []; },
   applicationJobIds: async (ids: string[]) => new Set(ids.filter((id) => mocks.fake.applications.has(id))),
   applySourceResult: async (p: SourceResultPayload) => {
     if (mocks.fake.failWrite) throw new Error("db down");
+    if (mocks.fake.failFirstWrite) { mocks.fake.failFirstWrite = false; throw new Error("bad row"); }
     mocks.fake.applied.push(p);
   },
   logTick: async (e: TickLogEntry) => { mocks.fake.logs.push(e); },
@@ -62,7 +65,7 @@ function reset(sources: ScanSource[], over: Record<string, unknown> = {}) {
   mocks.fake = {
     settings: { monitoring: true, autoApply: true, intervalMinutes: 30, dailyLimit: 10 },
     fullScan: {}, held: new Set(), leases: {}, released: [], dueOpts: [], applied: [], logs: [], applications: new Set(),
-    fullScanCalls: [], failWrite: false, sources, ...over,
+    fullScanCalls: [], failWrite: false, sources, oldCalls: [], ...over,
   };
   mocks.fetch = async () => feed();
 }
@@ -97,9 +100,49 @@ describe("tick", () => {
     // Six workers start at once, so the budget only gates sources beyond the first wave.
     reset(Array.from({ length: 12 }, (_, i) => src(String(i))));
     let t = 0;
-    mocks.fetch = async () => { t += 81000; return feed(); };
+    mocks.fetch = async () => { await Promise.resolve(); t += 81000; return feed(); };
     const [main] = await tick({ now: () => t });
     expect(main.checked).toBe(TICK.concurrency);
+  });
+
+  it("honours a custom time budget", async () => {
+    reset(Array.from({ length: 12 }, (_, i) => src(String(i))));
+    let t = 0;
+    mocks.fetch = async () => { await Promise.resolve(); t += 11000; return feed(); };
+    const [main] = await tick({ now: () => t, budgetMs: 10000, lanes: ["main"] });
+    expect(main.checked).toBe(TICK.concurrency);
+    reset(Array.from({ length: 12 }, (_, i) => src(String(i))));
+    t = 0;
+    const [full] = await tick({ now: () => t, lanes: ["main"] });
+    expect(full.checked).toBe(12);
+  });
+
+  it("scans only the requested lanes and keeps owner ticks out of the log when monitoring is off", async () => {
+    reset([src("a"), src("b", { group: "startups" })]);
+    mocks.fake.settings.monitoring = false;
+    const report = await tick({ source: "owner", lanes: ["startups"] });
+    expect(report).toEqual([{ lane: "startups", checked: 0, errors: 0, newJobs: 0, skipped: "off" }]);
+    expect(mocks.fake.logs).toHaveLength(0);
+    expect(mocks.fake.dueOpts).toHaveLength(0);
+  });
+
+  it("looks up previous rows by the ids the feed produced", async () => {
+    reset([src("a")]);
+    await tick({ lanes: ["main"] });
+    const { idFor } = await import("../ids");
+    expect(mocks.fake.oldCalls).toEqual([{ sourceId: "a", ids: [idFor("https://jobs.example.com/1")] }]);
+  });
+
+  it("writes an error result when applying a source throws, so a full scan can finish", async () => {
+    reset([src("a", { baseline: true, known: { k: "v" }, count: 3, fullScan: "pending" })], { failFirstWrite: true });
+    mocks.fake.fullScan.main = { id: "f", status: "running", startedAt: "x" };
+    const [main] = await tick({ lanes: ["main"] });
+    expect(main).toMatchObject({ checked: 1, errors: 1 });
+    expect(mocks.fake.applied).toHaveLength(1);
+    const p = mocks.fake.applied[0];
+    expect(p.source).toMatchObject({ id: "a", status: "error", error: "bad row", fullScan: "error", baseline: true, known: { k: "v" }, count: 3 });
+    expect(p.source.nextCheck).toBeTruthy();
+    expect([p.upsert, p.close, p.queue]).toEqual([[], [], []]);
   });
 
   it("limits concurrency to 6", async () => {

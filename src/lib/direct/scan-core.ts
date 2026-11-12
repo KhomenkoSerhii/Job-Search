@@ -28,6 +28,11 @@ export function errorNextCheck(error: string, now: number): string {
   return iso(now + hours * 3600000);
 }
 
+/** Ids a feed will produce, so callers can look up previous rows (any source) before applyResult. */
+export function jobIdsOf(raw: { url: string }[]): string[] {
+  return raw.map((job) => idFor(canonical(job.url)));
+}
+
 export function applyResult(input: {
   lane: Lane;
   source: ScanSource;
@@ -121,7 +126,8 @@ export function applyResult(input: {
   upsert.push(...upserted.values());
 
   if (data.complete) {
-    for (const job of old) if (!known[job.id]) close.push(job.id);
+    // Only this source's own jobs may be closed; rows found via another source are looked up for marks only.
+    for (const job of old) if (job.sourceId === source.id && !known[job.id]) close.push(job.id);
   }
 
   return done({

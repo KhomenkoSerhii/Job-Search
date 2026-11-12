@@ -250,22 +250,35 @@ export async function getSource(id: string): Promise<ScanSource | null> {
   return row ? toSource(row) : null;
 }
 
-export async function oldJobs(sourceId: string): Promise<OldJob[]> {
-  const rows = await pageAll((from, to) =>
-    client()
-      .from("direct_jobs")
-      .select("id,first_seen,updated_at,is_new,viewed")
-      .eq("source_id", sourceId)
-      .order("id")
-      .range(from, to),
-  );
-  return rows.map((r) => ({
+const OLD_COLS = "id,source_id,first_seen,updated_at,is_new,viewed";
+function toOld(r: Row): OldJob {
+  return {
     id: r.id,
+    sourceId: r.source_id,
     firstSeen: ts(r.first_seen) as string,
     updatedAt: ts(r.updated_at) as string,
     isNew: r.is_new,
     viewed: r.viewed,
-  }));
+  };
+}
+
+/** Jobs owned by the source plus any job with one of `ids` (a URL may already belong to another source). */
+export async function oldJobs(sourceId: string, ids: string[] = []): Promise<OldJob[]> {
+  const own = await pageAll((from, to) =>
+    client().from("direct_jobs").select(OLD_COLS).eq("source_id", sourceId).order("id").range(from, to),
+  );
+  const byId = new Map<string, OldJob>(own.map((r) => [r.id as string, toOld(r)]));
+  const rest = [...new Set(ids)].filter((id) => !byId.has(id));
+  for (const part of chunks(rest, 200)) {
+    const rows = check(await client().from("direct_jobs").select(OLD_COLS).in("id", part));
+    for (const r of rows ?? []) byId.set(r.id, toOld(r));
+  }
+  return [...byId.values()];
+}
+
+export async function getApplicationByJob(jobId: string): Promise<Application | null> {
+  const row = check(await client().from("direct_applications").select(APP_COLS).eq("job_id", jobId).maybeSingle());
+  return row ? toApplication(row) : null;
 }
 
 export async function applicationJobIds(jobIds: string[]): Promise<Set<string>> {
@@ -286,8 +299,16 @@ export async function logTick(entry: TickLogEntry): Promise<void> {
 }
 
 export async function revision(): Promise<number> {
-  const row = check(await client().from("direct_revision").select("value").eq("id", 1).single());
-  return Number(row.value);
+  return Number(check(await client().rpc("direct_revision")));
+}
+
+/** Cheap poll payload: the change counter plus the two live fields that do not bump it. */
+export async function version(): Promise<{ revision: number; workerHeartbeat: string | null; lastScan: string | null }> {
+  const [rev, row] = await Promise.all([
+    revision(),
+    client().from("direct_settings").select("worker_heartbeat,last_scan").eq("id", 1).single().then(check),
+  ]);
+  return { revision: rev, workerHeartbeat: ts(row.worker_heartbeat), lastScan: ts(row.last_scan) };
 }
 
 // ---------- snapshot ----------
@@ -492,12 +513,13 @@ export async function resumeSignedUrl(seconds: number): Promise<string> {
 }
 
 /** Full state for the MCP bridge: descriptions included, candidate personal data blanked. */
-export async function loadStateForMcp(): Promise<DirectState> {
+export async function loadStateForMcp(opts: { withDescriptions?: boolean } = {}): Promise<DirectState> {
+  const jobCols = opts.withDescriptions === false ? JOB_LIGHT_COLS : JOB_COLS;
   const db = client();
   const [settingsRow, sourceRows, jobRows, appRows, laneRows, rawSettings] = await Promise.all([
     getSettings(),
     pageAll((from, to) => db.from("direct_sources_view").select(SOURCE_VIEW_COLS).order("id").range(from, to)),
-    pageAll((from, to) => db.from("direct_jobs").select(JOB_COLS).order("id").range(from, to)),
+    pageAll((from, to) => db.from("direct_jobs").select(jobCols).order("id").range(from, to)),
     pageAll((from, to) => db.from("direct_applications").select(APP_COLS).order("id").range(from, to)),
     db.from("direct_lanes").select("*").then(check),
     db.from("direct_settings").select("worker_mode").eq("id", 1).single().then(check),
