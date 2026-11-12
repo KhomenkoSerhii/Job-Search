@@ -42,6 +42,7 @@ export function applyResult(input: {
   const { lane, source, old, result, settings, fullScanRunning, queueApplications, hasApplication, now, manual } = input;
   const nowIso = iso(now);
   const lastScan = manual ? null : nowIso;
+  const upserted = new Map<string, DirectJob>();
   const upsert: DirectJob[] = [];
   const close: string[] = [];
   const queue: string[] = [];
@@ -90,11 +91,12 @@ export function applyResult(input: {
     const id = idFor(url);
     const fingerprint = idFor(raw.title + raw.description);
     known[id] = fingerprint;
-    const previous = oldById.get(id);
+    // A repeated id within one feed sees the earlier copy as old, so it is neither fresh nor queued twice.
+    const previous: OldJob | undefined = upserted.get(id) ?? oldById.get(id);
     const match = matchJob(raw.title, raw.description);
     if (match.kind === "skip" && !previous) continue;
     const fresh = !!source.baseline && !source.known[id] && !previous;
-    upsert.push({
+    upserted.set(id, {
       ...raw,
       url,
       id,
@@ -113,6 +115,8 @@ export function applyResult(input: {
       queue.push(id);
     }
   }
+
+  upsert.push(...upserted.values());
 
   if (data.complete) {
     for (const job of old) if (!known[job.id]) close.push(job.id);

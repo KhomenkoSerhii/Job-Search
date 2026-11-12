@@ -26,6 +26,14 @@ describe("applyResult", () => {
       result: ok([raw, { ...raw, url: "https://jobs.example.com/2" }]), hasApplication: () => true });
     expect(third.payload.queue).toEqual([]);
   });
+  it("dedupes repeated ids within one result", () => {
+    const first = applyResult({ ...base, source: source(), result: ok() }).payload;
+    const dup = { ...raw, url: "https://jobs.example.com/2" };
+    const r = applyResult({ ...base, source: source({ baseline: true, known: first.source.known }), old: first.upsert, result: ok([raw, dup, dup]) });
+    expect(r.payload.upsert.map((j) => j.id).sort()).toEqual([idFor(raw.url), idFor(dup.url)].sort());
+    expect(r.newJobs).toBe(1);
+    expect(r.payload.queue).toEqual([idFor(dup.url)]);
+  });
   it("keeps viewed marks", () => {
     const first = applyResult({ ...base, source: source(), result: ok() }).payload;
     const again = applyResult({ ...base, source: source({ baseline: true, known: first.source.known }), old: [{ ...first.upsert[0], viewed: true }], result: ok() });
