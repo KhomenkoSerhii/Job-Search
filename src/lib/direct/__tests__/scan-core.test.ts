@@ -34,6 +34,11 @@ describe("applyResult", () => {
     expect(r.newJobs).toBe(1);
     expect(r.payload.queue).toEqual([idFor(dup.url)]);
   });
+  it("stores location flags computed from the full description", () => {
+    const us = { ...raw, url: "https://jobs.example.com/us", description: "Build React apps. Must be based in the US." };
+    const { payload } = applyResult({ ...base, source: source(), result: ok([us]) });
+    expect(payload.upsert[0].flags?.some((f) => f.kind === "location")).toBe(true);
+  });
   it("keeps viewed marks", () => {
     const first = applyResult({ ...base, source: source(), result: ok() }).payload;
     const again = applyResult({ ...base, source: source({ baseline: true, known: first.source.known }), old: [{ ...first.upsert[0], viewed: true }], result: ok() });

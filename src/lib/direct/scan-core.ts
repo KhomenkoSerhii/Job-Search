@@ -1,6 +1,7 @@
 import { idFor, canonical } from "./ids.ts";
 import { matchJob } from "./match.ts";
 import { sourceIssue } from "./issues.ts";
+import { jobFlags } from "./flags.ts";
 import type { SourceResult } from "./sources.ts";
 import type { DirectJob, DirectState, Lane, OldJob, ScanSource, SnapshotJob, SourceResultPayload } from "./types.ts";
 
@@ -109,6 +110,7 @@ export function applyResult(input: {
       viewed: previous?.viewed ?? false,
       closed: false,
       match,
+      flags: jobFlags({ title: raw.title, company: source.name, description: raw.description, locations: raw.locations }),
     });
     if (fresh && match.kind === "match") newJobs++;
     if (fresh && match.kind === "match" && queueApplications && settings.autoApply && !fullScanRunning && !hasApplication(id)) {

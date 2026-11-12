@@ -3,10 +3,9 @@
 // Ukraine (in the text, or a location list with no Ukrainian or European place),
 // and unpaid "opportunities". Heuristic keyword rules; a flag is a prompt to
 // read, not a verdict, so each one carries the text that triggered it.
-import type { DirectJob } from "./types";
+import type { DirectJob, JobFlag, JobFlagKind } from "./types.ts";
 
-export type JobFlagKind = "gambling" | "adult" | "location" | "unpaid";
-export interface JobFlag { kind: JobFlagKind; evidence: string }
+export type { JobFlag, JobFlagKind };
 
 export const FLAG_LABELS: Record<JobFlagKind, string> = {
   gambling: "Гемблінг",
@@ -61,8 +60,12 @@ function sentenceAround(text: string, start: number, end: number): string {
   return text.slice(from, to).replace(/\s+/g, " ").trim();
 }
 
-export function jobFlags(job: Pick<DirectJob, "title" | "company"> & { description?: string; locations?: string[] }): JobFlag[] {
-  const text = `${job.title}\n${job.company}\n${job.description ?? ""}`;
+/** Stored flags when present; recomputed only for jobs without them (old MCP data). */
+export const flagsOf = (job: Pick<DirectJob, "title" | "company" | "flags"> & { description?: string; locations?: string[] }): JobFlag[] =>
+  job.flags ?? jobFlags({ ...job, description: job.description ?? "" });
+
+export function jobFlags(job: Pick<DirectJob, "title" | "company" | "description"> & { locations?: string[] }): JobFlag[] {
+  const text = `${job.title}\n${job.company}\n${job.description}`;
   const flags: JobFlag[] = [];
   for (const { kind, re } of RULES) {
     const m = re.exec(text);

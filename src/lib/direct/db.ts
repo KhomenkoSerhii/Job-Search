@@ -58,7 +58,7 @@ const SOURCE_COLS =
 const SOURCE_VIEW_COLS =
   "id,name,url,ats,enabled,status,grp,dou,last_checked,next_check,error,count,baseline,full_scan,tracked_count";
 const JOB_LIGHT_COLS =
-  "id,source_id,company,title,url,apply_url,locations,remote,published,first_seen,last_seen,updated_at,is_new,closed,viewed,match";
+  "id,source_id,company,title,url,apply_url,locations,remote,published,first_seen,last_seen,updated_at,is_new,closed,viewed,match,flags";
 const JOB_COLS = JOB_LIGHT_COLS + ",description";
 const APP_COLS = "id,job_id,dispatch,status,created_at,updated_at,message,fields,answers,proof";
 
@@ -105,6 +105,7 @@ function toJob(row: Row): DirectJob {
     closed: row.closed,
     viewed: row.viewed,
     match: row.match,
+    flags: row.flags ?? [],
   };
   if (row.description !== undefined) job.description = row.description;
   return job as DirectJob;

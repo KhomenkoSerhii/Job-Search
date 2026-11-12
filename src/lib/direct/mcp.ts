@@ -24,7 +24,7 @@ function summary(job: DirectJob) {
     id: job.id, company: job.company, title: job.title, url: job.url,
     remote: job.remote, locations: job.locations, score: job.match.score, kind: job.match.kind,
     isNew: job.isNew, viewed: !!job.viewed, closed: job.closed, firstSeen: job.firstSeen,
-    flags: jobFlags(job),
+    flags: job.flags ?? jobFlags(job),
   };
 }
 
@@ -41,7 +41,7 @@ export function searchJobs(state: DirectState, q: JobQuery) {
       (!q.onlyNew || j.isNew) &&
       (!q.remoteOnly || j.remote === "remote") &&
       (!q.group || (q.group === "startups") === (groups.get(j.sourceId) === "startups")) &&
-      (!q.excludeFlagged || jobFlags(j).length === 0) &&
+      (!q.excludeFlagged || (j.flags ?? jobFlags(j)).length === 0) &&
       terms.every((t) => `${j.title} ${j.company} ${j.description} ${j.locations.join(" ")}`.toLowerCase().includes(t)))
     .sort((a, b) => b.match.score - a.match.score || Date.parse(b.firstSeen) - Date.parse(a.firstSeen));
   return { total: found.length, jobs: found.slice(0, limit).map(summary) };

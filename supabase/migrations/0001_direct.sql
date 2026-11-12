@@ -20,7 +20,8 @@ create table direct_jobs (
   remote text not null default 'unknown', published text,
   first_seen timestamptz not null, last_seen timestamptz not null, updated_at timestamptz not null,
   is_new boolean not null default false, closed boolean not null default false, viewed boolean not null default false,
-  match jsonb not null, match_kind text not null
+  match jsonb not null, match_kind text not null,
+  flags jsonb not null default '[]'::jsonb
 );
 create index direct_jobs_source on direct_jobs(source_id);
 create index direct_jobs_feed on direct_jobs(match_kind, closed);
@@ -109,21 +110,22 @@ begin
   where id = s->>'id';
 
   insert into direct_jobs (id, source_id, company, title, url, apply_url, description, locations, remote, published,
-                           first_seen, last_seen, updated_at, is_new, closed, viewed, match, match_kind)
+                           first_seen, last_seen, updated_at, is_new, closed, viewed, match, match_kind, flags)
   select r.id, r."sourceId", r.company, r.title, r.url, coalesce(r."applyUrl", ''), coalesce(r.description, ''),
          coalesce(array(select jsonb_array_elements_text(r.locations)), '{}'::text[]),
          coalesce(r.remote, 'unknown'), r.published, r."firstSeen", r."lastSeen", r."updatedAt",
-         coalesce(r."isNew", false), coalesce(r.closed, false), coalesce(r.viewed, false), r.match, r.match->>'kind'
+         coalesce(r."isNew", false), coalesce(r.closed, false), coalesce(r.viewed, false), r.match, r.match->>'kind', coalesce(r.flags, '[]'::jsonb)
   from jsonb_to_recordset(coalesce(p->'upsert', '[]'::jsonb)) as r(
     id text, "sourceId" text, company text, title text, url text, "applyUrl" text, description text,
     locations jsonb, remote text, published text, "firstSeen" timestamptz, "lastSeen" timestamptz,
-    "updatedAt" timestamptz, "isNew" boolean, closed boolean, viewed boolean, match jsonb)
+    "updatedAt" timestamptz, "isNew" boolean, closed boolean, viewed boolean, match jsonb, flags jsonb)
   on conflict (id) do update set
     source_id = excluded.source_id, company = excluded.company, title = excluded.title, url = excluded.url,
     apply_url = excluded.apply_url, description = excluded.description, locations = excluded.locations,
     remote = excluded.remote, published = excluded.published, last_seen = excluded.last_seen,
     updated_at = excluded.updated_at, is_new = excluded.is_new, closed = excluded.closed,
-    viewed = excluded.viewed, match = excluded.match, match_kind = excluded.match_kind;
+    viewed = excluded.viewed, match = excluded.match, match_kind = excluded.match_kind,
+    flags = excluded.flags;
 
   update direct_jobs set closed = true
    where id in (select jsonb_array_elements_text(coalesce(p->'close', '[]'::jsonb)));
@@ -217,7 +219,7 @@ begin
     'job', jsonb_build_object('id', job.id, 'sourceId', job.source_id, 'company', job.company, 'title', job.title,
        'url', job.url, 'applyUrl', job.apply_url, 'description', job.description, 'locations', to_jsonb(job.locations),
        'remote', job.remote, 'published', job.published, 'firstSeen', job.first_seen, 'lastSeen', job.last_seen,
-       'updatedAt', job.updated_at, 'isNew', job.is_new, 'closed', job.closed, 'viewed', job.viewed, 'match', job.match),
+       'updatedAt', job.updated_at, 'isNew', job.is_new, 'closed', job.closed, 'viewed', job.viewed, 'match', job.match, 'flags', job.flags),
     'candidate', cand || jsonb_build_object('resumeName', rname));
 end $$;
 

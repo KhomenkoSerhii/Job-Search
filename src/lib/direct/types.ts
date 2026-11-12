@@ -7,11 +7,15 @@ export interface DirectSource {
   dou?: string; // DOU company slug for the vacancy-feed fallback; "" when the catalog has none
 }
 export interface DirectMatch { kind: "match" | "review" | "skip"; score: number; technologies: string[]; evidence: string[]; reason: string }
+export type JobFlagKind = "gambling" | "adult" | "location" | "unpaid";
+export interface JobFlag { kind: JobFlagKind; evidence: string }
 export interface DirectJob {
   id: string; sourceId: string; company: string; title: string; url: string; applyUrl: string;
   description: string; locations: string[]; remote: "remote" | "hybrid" | "office" | "unknown";
   published: string | null; firstSeen: string; lastSeen: string; updatedAt: string;
   isNew: boolean; closed: boolean; viewed?: boolean; match: DirectMatch;
+  /** Red flags computed at scan time from the full description. */
+  flags?: JobFlag[];
 }
 export type ApplicationStatus = "queued" | "processing" | "needs_input" | "ready" | "submitting" | "submitted" | "uncertain" | "cancelled";
 export interface Application {

@@ -29,13 +29,15 @@ select direct_release_lease('main','00000000-0000-0000-0000-000000000002');
 -- apply result: upsert job, set source fields, queue application
 select direct_apply_source_result('{
  "source":{"id":"s1","status":"ok","error":null,"lastChecked":"2026-11-12T10:00:00Z","nextCheck":"2026-11-12T10:30:00Z","count":1,"ats":"lever:example","url":"https://example.com","baseline":true,"known":{"j1":"fp1"},"fullScan":null},
- "upsert":[{"id":"j1","sourceId":"s1","company":"Example","title":"Frontend","url":"https://example.com/j1","applyUrl":"https://example.com/j1/apply","description":"React","locations":["Remote"],"remote":"remote","published":null,"firstSeen":"2026-11-12T10:00:00Z","lastSeen":"2026-11-12T10:00:00Z","updatedAt":"2026-11-12T10:00:00Z","isNew":true,"closed":false,"viewed":false,"match":{"kind":"match","score":9,"technologies":[],"evidence":[],"reason":""}}],
+ "upsert":[{"id":"j1","sourceId":"s1","company":"Example","title":"Frontend","url":"https://example.com/j1","applyUrl":"https://example.com/j1/apply","description":"React","locations":["Remote"],"remote":"remote","published":null,"firstSeen":"2026-11-12T10:00:00Z","lastSeen":"2026-11-12T10:00:00Z","updatedAt":"2026-11-12T10:00:00Z","isNew":true,"closed":false,"viewed":false,"match":{"kind":"match","score":9,"technologies":[],"evidence":[],"reason":""}},{"id":"jf","sourceId":"s1","company":"Example","title":"Dev","url":"https://example.com/jf","description":"casino","locations":[],"remote":"remote","published":null,"firstSeen":"2026-11-12T10:00:00Z","lastSeen":"2026-11-12T10:00:00Z","updatedAt":"2026-11-12T10:00:00Z","isNew":false,"closed":false,"viewed":false,"match":{"kind":"review","score":1,"technologies":[],"evidence":[],"reason":""},"flags":[{"kind":"gambling","evidence":"casino"}]}],
  "close":[],
  "queue":["j1"],
  "lane":"main",
  "lastScan":"2026-11-12T10:00:00Z"
 }'::jsonb);
 select pg_temp.check((select match_kind from direct_jobs where id='j1')='match','job upserted with match_kind');
+select pg_temp.check((select flags from direct_jobs where id='jf')='[{"kind":"gambling","evidence":"casino"}]'::jsonb,'flags stored');
+select pg_temp.check((select flags from direct_jobs where id='j1')='[]'::jsonb,'missing flags default to empty array');
 select pg_temp.check((select status from direct_sources where id='s1')='ok','source updated');
 select pg_temp.check((select count(*) from direct_applications where job_id='j1' and status='queued')=1,'application queued');
 -- queue is idempotent
