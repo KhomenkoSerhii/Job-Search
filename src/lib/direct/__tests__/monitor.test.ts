@@ -1,9 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Lane, ScanSource, SourceResultPayload, TickLogEntry } from "../types";
 
+interface Fake {
+  settings: { monitoring: boolean; autoApply: boolean; intervalMinutes: number; dailyLimit: number };
+  fullScan: Partial<Record<Lane, { id: string; status: string; startedAt: string }>>;
+  held: Set<Lane>;
+  leases: Partial<Record<Lane, string>>;
+  released: Lane[];
+  dueOpts: ({ lane: Lane } & Record<string, unknown>)[];
+  applied: SourceResultPayload[];
+  logs: TickLogEntry[];
+  applications: Set<string>;
+  fullScanCalls: unknown[][];
+  failWrite: boolean;
+  sources: ScanSource[];
+  laneThrows?: Lane;
+  dueThrows?: boolean;
+}
 const mocks = vi.hoisted(() => ({
-  fetch: (async () => null) as (...a: any[]) => Promise<any>,
-  fake: null as any,
+  fetch: (async () => null) as (...a: unknown[]) => Promise<unknown>,
+  fake: null as unknown as Fake,
 }));
 
 vi.mock("../db", () => ({
@@ -18,7 +34,7 @@ vi.mock("../db", () => ({
     if (mocks.fake.leases[lane] === id) delete mocks.fake.leases[lane];
     mocks.fake.released.push(lane);
   },
-  dueSources: async (lane: Lane, opts: any) => {
+  dueSources: async (lane: Lane, opts: { limit: number }) => {
     if (mocks.fake.dueThrows) throw new Error("due down");
     mocks.fake.dueOpts.push({ lane, ...opts });
     return mocks.fake.sources.filter((s: ScanSource) => (s.group === "startups" ? "startups" : "main") === lane).slice(0, opts.limit);
@@ -31,10 +47,10 @@ vi.mock("../db", () => ({
     mocks.fake.applied.push(p);
   },
   logTick: async (e: TickLogEntry) => { mocks.fake.logs.push(e); },
-  fullScan: async (...a: any[]) => { mocks.fake.fullScanCalls.push(a); },
+  fullScan: async (...a: unknown[]) => { mocks.fake.fullScanCalls.push(a); },
   claimApplication: async () => "claimed",
 }));
-vi.mock("../sources", () => ({ fetchSource: (...a: any[]) => mocks.fetch(...a) }));
+vi.mock("../sources", () => ({ fetchSource: (...a: unknown[]) => mocks.fetch(...a) }));
 
 import { tick, scanSource, fullScanAction, claim, TICK } from "../monitor";
 
@@ -73,7 +89,7 @@ describe("tick", () => {
     mocks.fake.dueOpts.length = 0;
     const full = await tick();
     expect(full[0].checked).toBe(1);
-    expect(mocks.fake.dueOpts.find((o: any) => o.lane === "main")).toMatchObject({ fullScan: true, limit: 40 });
+    expect(mocks.fake.dueOpts.find((o) => o.lane === "main")).toMatchObject({ fullScan: true, limit: 40 });
     expect(mocks.fake.logs.find((l: TickLogEntry) => l.note === "full scan")?.lane).toBe("main");
   });
 
@@ -126,8 +142,8 @@ describe("tick", () => {
     expect(main.errors).toBe(1);
     expect(mocks.fake.released).toContain("main");
     const row = mocks.fake.logs.find((l: TickLogEntry) => l.lane === "main");
-    expect(row.errors).toBe(1);
-    expect(row.note).toContain("due down");
+    expect(row?.errors).toBe(1);
+    expect(row?.note).toContain("due down");
   });
 
   it("filters queued jobs through existing applications", async () => {

@@ -94,7 +94,9 @@ function scanMarkers(scan) {
 
 function laneMeta(scan) {
   if (!scan) return null;
-  const { sourceIds: _s, completed: _c, ...meta } = scan;
+  const meta = { ...scan };
+  delete meta.sourceIds;
+  delete meta.completed;
   return meta;
 }
 

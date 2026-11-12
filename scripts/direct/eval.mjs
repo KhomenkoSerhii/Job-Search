@@ -1,4 +1,4 @@
-// Evaluates job scoring against hand labels. Everything lives in .direct/eval/ (git-ignored).
+// Evaluates job scoring against hand labels. Jobs are read from Supabase; hand labels and results live in .direct/eval/ (local-only, git-ignored).
 //   sheet [--size 40] [--seed 1] [--force]  sample jobs into labels.csv and snapshot them to jobs.json
 //   run [--llm] [--threshold 7]             compare the keyword matcher (and Groq with --llm) to the labels
 // The snapshot keeps the eval repeatable after a full rescan deletes old jobs. The LLM run uses
@@ -11,6 +11,7 @@ import { LABELS, agreement, parseCsv, sampleForLabels, toCsv } from '../../src/l
 import { SCORE_SCHEMA, scoreMaxTokens, scoreSystemPrompt } from '../../src/lib/ai-score.ts';
 import { MAX_AI_DESC_LEN, MAX_AI_JOBS } from '../../src/lib/ai-limits.ts';
 import { aiClient, aiModel, aiText } from '../../src/lib/ai.ts';
+import { loadStateForMcp } from '../../src/lib/direct/db.ts';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const data=resolve(process.env.DIRECT_DATA_DIR||join(root,'.direct'));
 const dir=join(data,'eval'),sheetFile=join(dir,'labels.csv'),jobsFile=join(dir,'jobs.json'),profileFile=join(dir,'profile.txt');
@@ -23,7 +24,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 async function sheet(){
  if(await exists(sheetFile)&&!values.force)throw new Error(`${sheetFile} already exists; label it, or pass --force to start over`);
- const state=JSON.parse(await readFile(join(data,'state.json'),'utf8'));
+ const state=await loadStateForMcp(); // jobs now live in Supabase (needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env)
  const rows=sampleForLabels(state.jobs,Number(values.size),Number(values.seed));
  const ids=new Set(rows.map(r=>r.id));
  const snapshot=state.jobs.filter(j=>ids.has(j.id)).map(({id,company,title,url,locations,description,match})=>({id,company,title,url,locations,description,match}));

@@ -75,7 +75,7 @@ const errorText = (error: unknown) => String(error instanceof Error ? error.mess
 async function runLane(lane: Lane, force: boolean, now: () => number): Promise<LaneReport> {
   try {
     return await scanLane(lane, force, now);
-  } catch (error) {
+  } catch {
     return { lane, checked: 0, errors: 1, newJobs: 0 };
   }
 }

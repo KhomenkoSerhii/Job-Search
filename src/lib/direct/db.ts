@@ -21,6 +21,8 @@ import type {
 
 export class DirectDbMissing extends Error {}
 
+// PostgREST rows are untyped here (no generated Database types), so fields are read dynamically.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 
 const PAGE = 1000;
@@ -202,26 +204,36 @@ export async function releaseLease(lane: Lane, leaseId: string): Promise<void> {
 
 // ---------- sources ----------
 
-// Untyped on purpose: the postgrest builder generics are too deep for tsc here.
-function laneFilter(q: any, lane: Lane): any {
+// Narrow structural view of the postgrest builder: the real generics are too deep for tsc here.
+interface SourceQuery extends PromiseLike<{ data: Row[]; error: { message: string } | null }> {
+  is(column: string, value: null): SourceQuery;
+  eq(column: string, value: string | boolean): SourceQuery;
+  neq(column: string, value: string): SourceQuery;
+  or(filter: string): SourceQuery;
+  order(column: string, opts?: { ascending?: boolean; nullsFirst?: boolean }): SourceQuery;
+  limit(count: number): SourceQuery;
+}
+function laneFilter(q: SourceQuery, lane: Lane): SourceQuery {
   return lane === "main" ? q.is("grp", null) : q.eq("grp", "startups");
+}
+function sourcesFor(lane: Lane): SourceQuery {
+  return laneFilter(client().from("direct_sources").select(SOURCE_COLS) as unknown as SourceQuery, lane);
 }
 
 export async function dueSources(
   lane: Lane,
   opts: { fullScan: boolean; limit: number; now: Date },
 ): Promise<ScanSource[]> {
-  const db = client();
   if (opts.fullScan) {
-    const q = laneFilter(db.from("direct_sources").select(SOURCE_COLS), lane)
+    const q = sourcesFor(lane)
       .eq("full_scan", "pending")
       .order("id")
       .limit(opts.limit);
     return (check(await q) as Row[]).map(toSource);
   }
   const iso = opts.now.toISOString();
-  const due = (): any =>
-    laneFilter(db.from("direct_sources").select(SOURCE_COLS), lane)
+  const due = () =>
+    sourcesFor(lane)
       .eq("enabled", true)
       .or(`next_check.is.null,next_check.lte.${iso}`)
       .order("next_check", { ascending: true, nullsFirst: true });
@@ -335,7 +347,8 @@ export async function updateSettings(patch: Partial<DirectState["settings"]>): P
 export async function updateCandidate(patch: Partial<Candidate>): Promise<void> {
   const row = check(await client().from("direct_settings").select("candidate").eq("id", 1).single());
   // resumeName lives in its own column, set only by uploadResume.
-  const { resumeName: _ignored, ...rest } = patch;
+  const rest = { ...patch };
+  delete rest.resumeName;
   check(await client().from("direct_settings").update({ candidate: { ...row.candidate, ...rest } }).eq("id", 1));
 }
 

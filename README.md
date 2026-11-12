@@ -298,6 +298,8 @@ enable basic auth if you are sharing the deployment with testers.
 3. У Vercel (Project Settings → Environment Variables) задай `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DIRECT_CRON_SECRET`, `DIRECT_OWNER_SECRET`, `DIRECT_WORKER_TOKEN`, `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPO` (опис у `.env.example`).
 4. Задеплой застосунок.
 5. Локально, з тими самими Supabase-змінними в `.env`, виконай `npm run direct:migrate`: він переносить `.direct/state.json` і `.direct/resume.pdf` у Supabase (ідемпотентно; `--dry-run` лише друкує кількості). Якщо `.direct/` немає, база наповнюється з `research/`.
+
+   > **Увага:** `npm run direct:migrate` запускай один раз, до ввімкнення розкладу pg_cron (крок 6). Повторний запуск пізніше перезапише в Supabase статуси known/viewed/closed і статуси заявок старим локальним станом із `.direct/`.
 6. У SQL editor створи Vault-секрети й виконай `supabase/migrations/0002_cron.sql`:
    ```sql
    select vault.create_secret('https://<твій-застосунок>.vercel.app', 'direct_app_url');
