@@ -9,9 +9,10 @@ import { TabStage } from "../TabStage";
 
 let container: HTMLDivElement;
 let root: Root;
+const reduceMotion = true;
 beforeEach(() => {
   window.matchMedia = ((q: string) => ({
-    matches: q.includes("reduce"),
+    matches: reduceMotion && q.includes("reduce"),
     media: q,
     addEventListener: () => {},
     removeEventListener: () => {},
@@ -38,6 +39,7 @@ function Harness() {
   const [active, setActive] = useState("a");
   return (
     <>
+      <button data-testid="to-c" onClick={() => setActive("c")} />
       <button data-testid="to-a" onClick={() => setActive("a")} />
       <button data-testid="to-b" onClick={() => setActive("b")} />
       <TabStage
@@ -45,6 +47,7 @@ function Harness() {
         tabs={[
           { id: "a", label: "A", content: <Counter /> },
           { id: "b", label: "B", content: <span>content-b</span> },
+          { id: "c", label: "C", content: <span>content-c</span> },
         ]}
       />
     </>
