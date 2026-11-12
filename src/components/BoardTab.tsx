@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useMemo, useRef, useState, type ComponentType } from "react";
 import {
   DndContext,
@@ -8,6 +9,8 @@ import {
   useSensors,
   useDraggable,
   useDroppable,
+  DragOverlay,
+  type DragStartEvent,
   type DragEndEvent,
 } from "@dnd-kit/core";
 import {
@@ -142,6 +145,46 @@ function AnalyticsStrip({ statusMap }: { statusMap: StatusMap }) {
   );
 }
 
+function CardBody({
+  entry,
+  label,
+  locale,
+  tilt,
+  className = "",
+}: {
+  entry: JobStatusEntry;
+  label: string;
+  locale: string;
+  tilt: boolean;
+  className?: string;
+}) {
+  return (
+    <TiltCard
+      max={tilt ? undefined : 0}
+      lift={tilt ? undefined : 0}
+      className={"px-3 py-3 sm:py-2.5 " + className}
+    >
+      <div className="inline-flex flex-wrap items-center gap-1 font-semibold text-(--fg) wrap-break-word">
+        {label}
+        {entry.note ? (
+          <StickyNote size={12} className="inline shrink-0" />
+        ) : null}
+        {entry.manual ? (
+          <span title="manual" className="inline-flex items-center">
+            <Pencil size={12} className="inline shrink-0" />
+          </span>
+        ) : null}
+      </div>
+      {entry.company ? (
+        <div className="text-xs text-(--muted)">{entry.company}</div>
+      ) : null}
+      <div className="mt-1 text-[11px] text-(--muted)">
+        {fmtRelative(entry.ts, locale)}
+      </div>
+    </TiltCard>
+  );
+}
+
 function BoardCard({
   urlKey,
   entry,
@@ -155,24 +198,15 @@ function BoardCard({
   wasDraggedRef: React.RefObject<boolean>;
   onOpen: (urlKey: string) => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: urlKey,
-    });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: urlKey,
+  });
 
   const label = entry.title || entry.url || urlKey;
-
-  const style = transform
-    ? {
-        transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
-        zIndex: 10,
-      }
-    : undefined;
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
       {...listeners}
       {...attributes}
       onClick={() => {
@@ -191,32 +225,15 @@ function BoardCard({
       }}
       className={
         "block cursor-grab touch-none rounded-[12px] text-[13px] no-underline " +
-        (isDragging ? "cursor-grabbing opacity-60 shadow-lg" : "")
+        (isDragging ? "cursor-grabbing opacity-60" : "")
       }
     >
-      <TiltCard
-        max={isDragging ? 0 : undefined}
-        lift={isDragging ? 0 : undefined}
-        className="px-3 py-3 sm:py-2.5"
-      >
-        <div className="inline-flex flex-wrap items-center gap-1 font-semibold text-(--fg) wrap-break-word">
-          {label}
-          {entry.note ? (
-            <StickyNote size={12} className="inline shrink-0" />
-          ) : null}
-          {entry.manual ? (
-            <span title="manual" className="inline-flex items-center">
-              <Pencil size={12} className="inline shrink-0" />
-            </span>
-          ) : null}
-        </div>
-        {entry.company ? (
-          <div className="text-xs text-(--muted)">{entry.company}</div>
-        ) : null}
-        <div className="mt-1 text-[11px] text-(--muted)">
-          {fmtRelative(entry.ts, locale)}
-        </div>
-      </TiltCard>
+      <CardBody
+        entry={entry}
+        label={label}
+        locale={locale}
+        tilt={!isDragging}
+      />
     </div>
   );
 }
@@ -246,7 +263,7 @@ function BoardColumn({
     <div
       ref={setNodeRef}
       className={
-        "panel flex min-w-[280px] shrink-0 snap-start flex-1 flex-col rounded-[14px] p-2.5 " +
+        "panel backdrop-blur-none flex min-w-[280px] shrink-0 snap-start flex-1 flex-col rounded-[14px] p-2.5 " +
         (isOver ? "outline-2 -outline-offset-2 outline-(--accent)" : "")
       }
     >
@@ -330,11 +347,16 @@ export function BoardTab() {
     [byColumn],
   );
 
-  const handleDragStart = () => {
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const activeEntry = activeId ? statusMap[activeId] : undefined;
+
+  const handleDragStart = (e: DragStartEvent) => {
+    setActiveId(e.active.id as string);
     wasDraggedRef.current = true;
   };
 
   const handleDragEnd = (e: DragEndEvent) => {
+    setActiveId(null);
     // Reset after the click that follows pointerup has had a chance to see
     // the ref still set to true — see BoardCard's onClick guard.
     setTimeout(() => {
@@ -397,6 +419,12 @@ export function BoardTab() {
             sensors={sensors}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
+            onDragCancel={() => {
+              setActiveId(null);
+              setTimeout(() => {
+                wasDraggedRef.current = false;
+              }, 0);
+            }}
           >
             <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
               {COLUMNS.map((c) => (
@@ -412,6 +440,25 @@ export function BoardTab() {
                 />
               ))}
             </div>
+            {/* Portaled to <body>: the outer Panel's backdrop-filter would
+                otherwise become the containing block for the overlay's
+                position:fixed and clip/offset it. */}
+            {createPortal(
+              <DragOverlay>
+                {activeId && activeEntry ? (
+                  <div className="cursor-grabbing rounded-[12px] text-[13px] shadow-2xl">
+                    <CardBody
+                      entry={activeEntry}
+                      label={activeEntry.title || activeEntry.url || activeId}
+                      locale={locale}
+                      tilt={false}
+                      className="scale-[1.03]"
+                    />
+                  </div>
+                ) : null}
+              </DragOverlay>,
+              document.body,
+            )}
           </DndContext>
         )}
       </Panel>
