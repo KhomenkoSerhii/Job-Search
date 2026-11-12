@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AlarmClock, Building2, Eye, Pencil, Search, StickyNote } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import { useNow } from "@/hooks/useNow";
@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import { Stagger } from "@/components/layout/Stagger";
 import {
   Select,
   SelectContent,
@@ -306,8 +307,8 @@ export function JobsTable({
           {t("table.sortRelevance")}{arrow("relevance")}
         </Button>
       </div>
-      <div className="hidden overflow-x-auto rounded-[10px] border border-(--border) md:block">
-      <table className="w-full min-w-[900px] border-collapse bg-(--bg) text-[13px]">
+      <div className="hidden overflow-x-auto card-surface md:block">
+      <table className="w-full min-w-[900px] border-collapse bg-transparent text-[13px]">
         <thead>
           <tr>
             <th className="sticky top-0 w-9 bg-(--card) px-3 py-2.5 text-left">
@@ -357,8 +358,8 @@ export function JobsTable({
             </th>
           </tr>
         </thead>
-        <tbody>
-          {visible.map((j) => {
+        <Stagger as="tbody">
+          {visible.flatMap((j) => {
             const entry = statusMap[j.url];
             const st = entry?.status ?? "";
             const isNew = newUrls.has(j.url);
@@ -368,10 +369,11 @@ export function JobsTable({
             const followupPast = !!entry?.followupAt && entry.followupAt < now;
             const isExpanded = expandedUrl === j.url;
             return (
-              <Fragment key={j.id}>
+              [
                 <tr
+                  key={j.id}
                   className={
-                    "border-b border-(--border) last:border-b-0 " +
+                    "border-b border-(--border) transition-[translate,background-color] duration-150 last:border-b-0 hover:-translate-y-px hover:bg-(--chip) " +
                     (st === "star" ? "bg-[rgba(124,131,255,0.08)]" : "")
                   }
                 >
@@ -504,8 +506,8 @@ export function JobsTable({
                       </Button>
                     </div>
                   </td>
-                </tr>
-                {isExpanded ? (
+                </tr>,
+                isExpanded ? (
                   <tr key={j.id + ":notes"} className="border-b border-(--border) last:border-b-0">
                     <td colSpan={9} className="bg-(--card) px-3 py-3">
                       <div className="flex flex-wrap items-end gap-2.5">
@@ -537,17 +539,17 @@ export function JobsTable({
                       </div>
                     </td>
                   </tr>
-                ) : null}
-              </Fragment>
+                ) : null,
+              ]
             );
           })}
-        </tbody>
+        </Stagger>
       </table>
       </div>
 
       {/* Mobile card list — same handlers/snapshot contract as the table rows
           above (B2): one status select, notes (pencil), viewer (eye) per card. */}
-      <div className="flex flex-col gap-2.5 md:hidden">
+      <Stagger className="flex flex-col gap-2.5 md:hidden">
         {visible.map((j) => {
           const entry = statusMap[j.url];
           const st = entry?.status ?? "";
@@ -561,7 +563,7 @@ export function JobsTable({
             <div
               key={j.id}
               className={
-                "rounded-[10px] border border-(--border) bg-(--bg) p-3 " +
+                "card-surface p-3 " +
                 (st === "star" ? "bg-[rgba(124,131,255,0.08)]" : "")
               }
             >
@@ -706,7 +708,7 @@ export function JobsTable({
             </div>
           );
         })}
-      </div>
+      </Stagger>
 
       {hiddenCount > 0 ? (
         <div className="mt-3 flex justify-center">

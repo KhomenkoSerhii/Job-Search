@@ -78,7 +78,7 @@ export default function Home() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
-    <div className="bg-(--bg) px-4 py-7 text-(--fg)">
+    <div className="px-4 py-7 text-(--fg)">
       <div className="mx-auto max-w-[1440px]">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
           <h1 className="inline-flex items-center gap-1.5 text-[22px] font-semibold tracking-[-0.3px]">

@@ -115,7 +115,7 @@ function resolveMode(mode: ThemeMode): "light" | "dark" {
   return mode;
 }
 
-function apply(theme: ThemeSettings): "light" | "dark" {
+export function apply(theme: ThemeSettings): "light" | "dark" {
   const resolved = resolveMode(theme.mode);
   if (typeof document === "undefined") return resolved;
   const root = document.documentElement;
@@ -127,7 +127,9 @@ function apply(theme: ThemeSettings): "light" | "dark" {
   const accent = effectiveAccent(theme, resolved);
   root.style.setProperty("--accent", accent);
   root.style.setProperty("--accent-fg", contrastFg(accent));
-  const accent2 = deriveAccent2(accent);
+  // Dark + default (Neon) accent: the derived hue shift turns orange and
+  // clashes, so use a fixed cyan instead.
+  const accent2 = resolved === "dark" && !theme.accent ? "#22d3ee" : deriveAccent2(accent);
   root.style.setProperty("--accent-2", accent2);
   root.style.setProperty("--accent-2-fg", contrastFg(accent2));
   return resolved;

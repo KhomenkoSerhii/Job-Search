@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/hooks/useI18n";
-import { effectiveAccent, NEON } from "@/hooks/useTheme";
+import { apply, effectiveAccent, NEON } from "@/hooks/useTheme";
 import { MotionProvider } from "../MotionProvider";
 import { ThemeToggle } from "../ThemeToggle";
 
@@ -73,5 +73,19 @@ describe("effectiveAccent", () => {
   it("keeps an explicit accent in both themes", () => {
     expect(effectiveAccent({ mode: "auto", accent: "#db2777" }, "light")).toBe("#db2777");
     expect(effectiveAccent({ mode: "auto", accent: "#db2777" }, "dark")).toBe("#db2777");
+  });
+});
+
+describe("apply --accent-2", () => {
+  const acc2 = () => document.documentElement.style.getPropertyValue("--accent-2");
+  it("uses cyan for dark mode with the default accent", () => {
+    apply({ mode: "dark", accent: "" });
+    expect(acc2()).toBe("#22d3ee");
+  });
+  it("derives from the accent in light mode or with an explicit accent", () => {
+    apply({ mode: "light", accent: "" });
+    expect(acc2()).not.toBe("#22d3ee");
+    apply({ mode: "dark", accent: "#db2777" });
+    expect(acc2()).not.toBe("#22d3ee");
   });
 });

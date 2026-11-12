@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Plus, Search } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,14 @@ interface ProbeFound {
   count: number;
 }
 
-export function CompanyProbe({ onAdd }: { onAdd: (line: string) => void }) {
+export function CompanyProbe({
+  onAdd,
+  actionTarget,
+}: {
+  onAdd: (line: string) => void;
+  /** When set, the "Find ATS" button is portaled there (e.g. a panel footer). */
+  actionTarget?: HTMLElement | null;
+}) {
   const { t } = useI18n();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,8 +51,15 @@ export function CompanyProbe({ onAdd }: { onAdd: (line: string) => void }) {
     }
   };
 
+  const findButton = (
+    <Button variant="outline" size={actionTarget ? "sm" : undefined} disabled={busy} onClick={probe}>
+      <Search /> {t("probe.findButton")}
+    </Button>
+  );
+
   return (
     <div>
+      {actionTarget ? createPortal(findButton, actionTarget) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Input
           type="text"
@@ -56,9 +71,7 @@ export function CompanyProbe({ onAdd }: { onAdd: (line: string) => void }) {
           placeholder={t("probe.placeholder")}
           className="min-w-[180px] flex-1"
         />
-        <Button variant="outline" disabled={busy} onClick={probe}>
-          <Search /> {t("probe.findButton")}
-        </Button>
+        {actionTarget === undefined ? findButton : null}
       </div>
       <div className="mt-2 text-[12.5px] leading-loose">
         {message}
