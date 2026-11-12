@@ -155,7 +155,7 @@ begin
   on conflict (job_id) do nothing;
 
   if p->>'lastScan' is not null then
-    update direct_settings set last_scan = (p->>'lastScan')::timestamptz;
+    update direct_settings set last_scan = (p->>'lastScan')::timestamptz where id = 1;
   end if;
 
   if exists (select 1 from direct_lanes where lane = p->>'lane' and full_scan->>'status' = 'running')
@@ -173,7 +173,7 @@ begin
   if not found then raise exception 'Невідома лінія'; end if;
   if p_action = 'start' then
     if cur is not null and cur->>'status' <> 'completed' then raise exception 'Обхід уже є — продовж його'; end if;
-    update direct_settings set settings = settings || '{"autoApply":false}'::jsonb;
+    update direct_settings set settings = settings || '{"autoApply":false}'::jsonb where id = 1;
     delete from direct_jobs j
      where j.source_id in (select id from direct_sources where coalesce(grp, 'main') = p_lane)
        and j.viewed = false
@@ -264,5 +264,17 @@ create view direct_sources_view with (security_invoker = true) as
   from direct_sources;
 revoke all on direct_sources_view from anon, authenticated;
 grant select on direct_sources_view to service_role;
+
+create view direct_full_scan_progress with (security_invoker = true) as
+  select coalesce(grp, 'main') as lane,
+         count(*) filter (where full_scan is not null)::int as total,
+         count(*) filter (where full_scan = 'pending')::int as pending,
+         count(*) filter (where full_scan = 'ok')::int as ok,
+         count(*) filter (where full_scan = 'error')::int as error,
+         count(*) filter (where full_scan = 'skipped')::int as skipped
+  from direct_sources
+  group by coalesce(grp, 'main');
+revoke all on direct_full_scan_progress from public, anon, authenticated;
+grant select on direct_full_scan_progress to service_role;
 
 insert into storage.buckets (id, name, public) values ('direct', 'direct', false) on conflict do nothing;

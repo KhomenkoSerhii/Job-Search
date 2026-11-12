@@ -10,6 +10,7 @@ import type {
   FullScan,
   DirectState,
   FullScanMeta,
+  FullScanProgress,
   Lane,
   LaneRow,
   OldJob,
@@ -316,7 +317,7 @@ export async function version(): Promise<{ revision: number; workerHeartbeat: st
 export async function snapshot(): Promise<DirectSnapshot> {
   const db = client();
   const since = new Date(Date.now() - 30 * DAY_MS).toISOString();
-  const [settingsRow, laneRows, rev, tickRows, sourceRows, jobRows, appRows] = await Promise.all([
+  const [settingsRow, laneRows, rev, tickRows, sourceRows, jobRows, appRows, progressRows] = await Promise.all([
     db.from("direct_settings").select("*").eq("id", 1).single().then(check),
     db.from("direct_lanes").select("*").then(check),
     revision(),
@@ -332,10 +333,17 @@ export async function snapshot(): Promise<DirectSnapshot> {
         .range(from, to),
     ),
     pageAll((from, to) => db.from("direct_applications").select(APP_COLS).order("id").range(from, to)),
+    db.from("direct_full_scan_progress").select("*").then(check),
   ]);
   const lanes: Record<Lane, FullScanMeta | null> = { main: null, startups: null };
   for (const r of laneRows as Row[]) {
     if (r.lane === "main" || r.lane === "startups") lanes[r.lane as Lane] = r.full_scan ?? null;
+  }
+  const progress: Record<Lane, FullScanProgress | null> = { main: null, startups: null };
+  for (const r of progressRows as Row[]) {
+    if ((r.lane === "main" || r.lane === "startups") && r.total > 0) {
+      progress[r.lane as Lane] = { total: r.total, pending: r.pending, ok: r.ok, error: r.error, skipped: r.skipped };
+    }
   }
   const jobs = jobRows.map(toJob) as SnapshotJob[];
   return {
@@ -344,6 +352,7 @@ export async function snapshot(): Promise<DirectSnapshot> {
     jobs: sortSnapshotJobs(jobs),
     applications: appRows.map(toApplication),
     lanes,
+    progress,
     ticks: (tickRows as Row[]).map(toTick),
     revision: rev,
   };
