@@ -13,10 +13,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Panel, PanelFooter } from "@/components/layout/Panel";
 import { postSettings, sendTelegramTest } from "@/components/settings/api";
 import { useAsyncAction } from "@/components/settings/useAsyncAction";
 import {
-  SectionHeading,
   StatusRow,
   SuccessMsg,
   type SettingsStatusWithDigest,
@@ -149,8 +149,38 @@ export function TelegramSection({
   const botConfigured = status && (status.telegram.kvConfig || status.telegram.env);
 
   return (
-    <section className="mb-0">
-      <SectionHeading>{t("settings.section.telegram")}</SectionHeading>
+    <div className="flex flex-col gap-5">
+    <Panel
+      title={t("settings.section.telegram")}
+      footer={
+        <PanelFooter
+          start={
+            <>
+              <Button
+                variant="outline"
+                disabled={credentials.pending === "test"}
+                onClick={sendTest}
+                title={t("settings.telegram.testTitle")}
+              >
+                {credentials.pending === "test"
+                  ? t("settings.telegram.testing")
+                  : t("settings.telegram.test")}
+              </Button>
+              {credentials.message ? (
+                <span className="text-xs text-(--muted)">{credentials.message}</span>
+              ) : null}
+            </>
+          }
+          end={
+            <Button disabled={!kvOk || credentials.pending === "save"} onClick={saveCredentials}>
+              {credentials.pending === "save"
+                ? t("settings.telegram.saving")
+                : t("settings.telegram.save")}
+            </Button>
+          }
+        />
+      }
+    >
 
       <div className="mb-3 rounded-[9px] border border-(--border) bg-(--bg) px-3 py-1">
         {!status ? (
@@ -197,25 +227,7 @@ export function TelegramSection({
           disabled={!kvOk}
           className="min-w-[140px] flex-1"
         />
-        <Button disabled={!kvOk || credentials.pending === "save"} onClick={saveCredentials}>
-          {credentials.pending === "save"
-            ? t("settings.telegram.saving")
-            : t("settings.telegram.save")}
-        </Button>
-        <Button
-          variant="outline"
-          disabled={credentials.pending === "test"}
-          onClick={sendTest}
-          title={t("settings.telegram.testTitle")}
-        >
-          {credentials.pending === "test"
-            ? t("settings.telegram.testing")
-            : t("settings.telegram.test")}
-        </Button>
       </div>
-      {credentials.message ? (
-        <div className="mb-2 text-xs text-(--muted)">{credentials.message}</div>
-      ) : null}
 
       {botConfigured ? (
         <div className="mb-3">
@@ -281,7 +293,28 @@ export function TelegramSection({
         </AccordionItem>
       </Accordion>
 
-      <div className="mt-3">
+    </Panel>
+
+    <Panel
+      title={t("settings.telegram.digestLabel")}
+      footer={
+        <PanelFooter
+          start={
+            digestAction.message ? (
+              <span className="text-xs text-(--muted)">{digestAction.message}</span>
+            ) : null
+          }
+          end={
+            <Button disabled={!kvOk || digestAction.pending === "save"} onClick={saveDigest}>
+              {digestAction.pending === "save"
+                ? t("settings.telegram.saving")
+                : t("settings.telegram.save")}
+            </Button>
+          }
+        />
+      }
+    >
+      <div>
         <Label className="mb-1.5">{t("settings.digest.keywordsLabel")}</Label>
         <Input
           type="text"
@@ -310,18 +343,9 @@ export function TelegramSection({
           rows={3}
           className="mb-1.5 resize-y"
         />
-        <div className="mb-2 text-xs text-(--muted)">{t("settings.digest.companiesHint")}</div>
-        <div className="flex items-center gap-2.5">
-          <Button disabled={!kvOk || digestAction.pending === "save"} onClick={saveDigest}>
-            {digestAction.pending === "save"
-              ? t("settings.telegram.saving")
-              : t("settings.telegram.save")}
-          </Button>
-          {digestAction.message ? (
-            <span className="text-xs text-(--muted)">{digestAction.message}</span>
-          ) : null}
-        </div>
+        <div className="text-xs text-(--muted)">{t("settings.digest.companiesHint")}</div>
       </div>
-    </section>
+    </Panel>
+    </div>
   );
 }

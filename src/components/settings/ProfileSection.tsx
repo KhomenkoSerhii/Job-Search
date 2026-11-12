@@ -6,11 +6,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { postSettings } from "@/components/settings/api";
 import { useAsyncAction } from "@/components/settings/useAsyncAction";
 import {
-  SectionHeading,
   StatusRow,
   SuccessMsg,
   type SettingsStatusWithDigest,
 } from "@/components/settings/shared";
+import { Panel, PanelFooter } from "@/components/layout/Panel";
 import type { ProfileState } from "@/components/settings/useProfile";
 
 const MAX_PROFILE_LEN = 2000;
@@ -40,8 +40,19 @@ export function ProfileSection({
     });
 
   return (
-    <section className="mb-0">
-      <SectionHeading>{t("settings.section.profile")}</SectionHeading>
+    <Panel
+      title={t("settings.section.profile")}
+      footer={
+        <PanelFooter
+          start={action.message ? <span className="text-xs text-(--muted)">{action.message}</span> : null}
+          end={
+            <Button disabled={action.pending === "save"} onClick={save}>
+              {action.pending === "save" ? t("settings.telegram.saving") : t("settings.telegram.save")}
+            </Button>
+          }
+        />
+      }
+    >
 
       <div className="mb-3 rounded-[9px] border border-(--border) bg-(--bg) px-3 py-1">
         <StatusRow
@@ -64,12 +75,6 @@ export function ProfileSection({
         </span>
       </div>
 
-      <div className="mb-2 flex items-center gap-2.5">
-        <Button disabled={action.pending === "save"} onClick={save}>
-          {action.pending === "save" ? t("settings.telegram.saving") : t("settings.telegram.save")}
-        </Button>
-        {action.message ? <span className="text-xs text-(--muted)">{action.message}</span> : null}
-      </div>
-    </section>
+    </Panel>
   );
 }

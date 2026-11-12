@@ -4,7 +4,7 @@ import { useI18n } from "@/hooks/useI18n";
 import { useTheme, effectiveAccent, ACCENT_PRESETS, type ThemeMode } from "@/hooks/useTheme";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { SectionHeading } from "@/components/settings/shared";
+import { Panel } from "@/components/layout/Panel";
 
 // Self-contained: theme lives in its own hook, so this panel needs no props.
 export function ThemeSection() {
@@ -13,8 +13,7 @@ export function ThemeSection() {
   const activeAccent = effectiveAccent(theme, resolved).toLowerCase();
 
   return (
-    <section className="mb-0">
-      <SectionHeading>{t("settings.section.theme")}</SectionHeading>
+    <Panel title={t("settings.section.theme")}>
 
       <div className="mb-3">
         <Label className="mb-1.5">{t("settings.theme.mode")}</Label>
@@ -71,6 +70,6 @@ export function ThemeSection() {
           />
         </div>
       </div>
-    </section>
+    </Panel>
   );
 }

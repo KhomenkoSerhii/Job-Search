@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import type { JobStatus, JobStatusEntry, StatusMap } from "@/lib/types";
+import { PanelFooter } from "@/components/layout/Panel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -198,24 +199,27 @@ export function JobModal({
 
         {error ? <div className="mb-2 text-xs text-(--bad, #e05555)">{error}</div> : null}
 
-        <div className="mt-4 flex items-center justify-between">
-          <div>
-            {isEdit ? (
+        <PanelFooter
+          className="mt-4"
+          start={
+            isEdit ? (
               <Button
                 variant={confirmingDelete ? "destructive" : "outline"}
                 onClick={handleDelete}
               >
                 {confirmingDelete ? t("job.deleteConfirm") : t("job.delete")}
               </Button>
-            ) : null}
-          </div>
-          <div className="flex items-center gap-2.5">
-            <Button variant="outline" onClick={onClose}>
-              {t("job.discard")}
-            </Button>
-            <Button onClick={handleSave}>{t("job.save")}</Button>
-          </div>
-        </div>
+            ) : null
+          }
+          end={
+            <>
+              <Button variant="outline" onClick={onClose}>
+                {t("job.discard")}
+              </Button>
+              <Button onClick={handleSave}>{t("job.save")}</Button>
+            </>
+          }
+        />
       </DialogContent>
     </Dialog>
   );

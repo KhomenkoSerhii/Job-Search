@@ -6,6 +6,7 @@ import { useI18n, type Lang } from "@/hooks/useI18n";
 import { getUserId } from "@/hooks/useUserId";
 import type { AiScore, Job, JobStatus } from "@/lib/types";
 import { buildStatusOptions, CompanyReviewLinks } from "@/components/JobsTable";
+import { PanelFooter } from "@/components/layout/Panel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -201,12 +202,6 @@ export function JobViewModal({
                 </Button>
               ))}
             </div>
-            <Button size="sm" disabled={clLoading} onClick={generateCoverLetter}>
-              {!clLoading ? <FileText size={14} className="inline shrink-0" /> : null}{" "}
-              {clLoading
-                ? t("jobView.coverLetter.loading")
-                : t("jobView.coverLetter.button")}
-            </Button>
           </div>
           {clError ? (
             <div className="mb-2 text-xs text-(--bad, #e05555)">{clError}</div>
@@ -219,16 +214,30 @@ export function JobViewModal({
                 rows={10}
                 className="mb-2 resize-y bg-card"
               />
-              <Button variant="outline" size="sm" onClick={copyLetter}>
-                {copied ? (
-                  <Check size={14} className="inline shrink-0" />
-                ) : (
-                  <Copy size={14} className="inline shrink-0" />
-                )}{" "}
-                {copied ? t("jobView.coverLetter.copied") : t("jobView.coverLetter.copy")}
-              </Button>
             </div>
           ) : null}
+          <PanelFooter
+            start={
+              clText ? (
+                <Button variant="outline" size="sm" onClick={copyLetter}>
+                  {copied ? (
+                    <Check size={14} className="inline shrink-0" />
+                  ) : (
+                    <Copy size={14} className="inline shrink-0" />
+                  )}{" "}
+                  {copied ? t("jobView.coverLetter.copied") : t("jobView.coverLetter.copy")}
+                </Button>
+              ) : null
+            }
+            end={
+              <Button size="sm" disabled={clLoading} onClick={generateCoverLetter}>
+                {!clLoading ? <FileText size={14} className="inline shrink-0" /> : null}{" "}
+                {clLoading
+                  ? t("jobView.coverLetter.loading")
+                  : t("jobView.coverLetter.button")}
+              </Button>
+            }
+          />
         </div>
       </DialogContent>
     </Dialog>
