@@ -57,17 +57,34 @@ create table direct_tick_log (
   duration_ms int not null default 0, note text not null default ''
 );
 
-create table direct_revision (id int primary key default 1 check (id = 1), value bigint not null default 0);
-insert into direct_revision default values;
+-- Change counter for the UI. A sequence takes no row lock, so concurrent writers never serialise or deadlock on it.
+create sequence direct_revision_seq;
 
-create or replace function direct_bump_revision() returns trigger language plpgsql as $$
-begin update direct_revision set value = value + 1 where id = 1; return null; end $$;
+create or replace function direct_bump_revision() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin perform nextval('direct_revision_seq'); return null; end $$;
 
-create trigger direct_sources_rev after insert or update or delete on direct_sources for each statement execute function direct_bump_revision();
-create trigger direct_jobs_rev after insert or update or delete on direct_jobs for each statement execute function direct_bump_revision();
-create trigger direct_applications_rev after insert or update or delete on direct_applications for each statement execute function direct_bump_revision();
-create trigger direct_settings_rev after insert or update or delete on direct_settings for each statement execute function direct_bump_revision();
-create trigger direct_lanes_rev after insert or update or delete on direct_lanes for each statement execute function direct_bump_revision();
+-- Row-level triggers, so statements that change no rows do not bump. Updates fire only on a real change;
+-- lease columns (direct_lanes) and heartbeat/last_scan/worker_mode (direct_settings) are excluded because they churn constantly.
+create trigger direct_sources_rev_iud after insert or delete on direct_sources for each row execute function direct_bump_revision();
+create trigger direct_sources_rev_u after update on direct_sources for each row when (old.* is distinct from new.*) execute function direct_bump_revision();
+create trigger direct_jobs_rev_iud after insert or delete on direct_jobs for each row execute function direct_bump_revision();
+create trigger direct_jobs_rev_u after update on direct_jobs for each row when (old.* is distinct from new.*) execute function direct_bump_revision();
+create trigger direct_applications_rev_iud after insert or delete on direct_applications for each row execute function direct_bump_revision();
+create trigger direct_applications_rev_u after update on direct_applications for each row when (old.* is distinct from new.*) execute function direct_bump_revision();
+create trigger direct_settings_rev_iud after insert or delete on direct_settings for each row execute function direct_bump_revision();
+create trigger direct_settings_rev_u after update on direct_settings for each row
+  when ((old.settings, old.candidate, old.resume_name, old.startups_refresh, old.total_catalog)
+        is distinct from (new.settings, new.candidate, new.resume_name, new.startups_refresh, new.total_catalog))
+  execute function direct_bump_revision();
+create trigger direct_lanes_rev_iud after insert or delete on direct_lanes for each row execute function direct_bump_revision();
+create trigger direct_lanes_rev_u after update on direct_lanes for each row
+  when (old.full_scan is distinct from new.full_scan) execute function direct_bump_revision();
+
+create or replace function direct_revision() returns bigint
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case when is_called then last_value else 0 end from direct_revision_seq
+$$;
 
 alter table direct_sources enable row level security;
 alter table direct_jobs enable row level security;
@@ -75,8 +92,8 @@ alter table direct_applications enable row level security;
 alter table direct_settings enable row level security;
 alter table direct_lanes enable row level security;
 alter table direct_tick_log enable row level security;
-alter table direct_revision enable row level security;
 revoke all on all tables in schema public from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
 
 create or replace function direct_claim_lease(p_lane text, p_lease uuid, p_seconds int) returns boolean
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -120,11 +137,13 @@ begin
     locations jsonb, remote text, published text, "firstSeen" timestamptz, "lastSeen" timestamptz,
     "updatedAt" timestamptz, "isNew" boolean, closed boolean, viewed boolean, match jsonb, flags jsonb)
   on conflict (id) do update set
-    source_id = excluded.source_id, company = excluded.company, title = excluded.title, url = excluded.url,
+    company = excluded.company, title = excluded.title, url = excluded.url,
     apply_url = excluded.apply_url, description = excluded.description, locations = excluded.locations,
     remote = excluded.remote, published = excluded.published, last_seen = excluded.last_seen,
-    updated_at = excluded.updated_at, is_new = excluded.is_new, closed = excluded.closed,
-    viewed = excluded.viewed, match = excluded.match, match_kind = excluded.match_kind,
+    updated_at = excluded.updated_at, closed = excluded.closed,
+    -- marks and ownership are never overwritten by a scan: a slow fetch could otherwise undo a user's "viewed",
+    -- and a URL listed by two sources keeps its first owner.
+    is_new = direct_jobs.is_new or excluded.is_new, viewed = direct_jobs.viewed, match = excluded.match, match_kind = excluded.match_kind,
     flags = excluded.flags;
 
   update direct_jobs set closed = true
@@ -234,10 +253,10 @@ end $$;
 
 revoke execute on function direct_claim_lease(text, uuid, int), direct_release_lease(text, uuid),
   direct_apply_source_result(jsonb), direct_full_scan(text, text), direct_claim_application(),
-  direct_log_tick(jsonb), direct_bump_revision() from public, anon, authenticated;
+  direct_log_tick(jsonb), direct_bump_revision(), direct_revision() from public, anon, authenticated;
 grant execute on function direct_claim_lease(text, uuid, int), direct_release_lease(text, uuid),
   direct_apply_source_result(jsonb), direct_full_scan(text, text), direct_claim_application(),
-  direct_log_tick(jsonb) to service_role;
+  direct_log_tick(jsonb), direct_revision() to service_role;
 
 create view direct_sources_view with (security_invoker = true) as
   select id, name, url, ats, enabled, status, grp, dou, last_checked, next_check, error, count, baseline, full_scan,

@@ -1,5 +1,5 @@
-create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_net with schema extensions;
 -- Run once before this file, with real values:
 --   select vault.create_secret('https://<your-app>.vercel.app', 'direct_app_url');
 --   select vault.create_secret('<DIRECT_CRON_SECRET>', 'direct_cron_secret');

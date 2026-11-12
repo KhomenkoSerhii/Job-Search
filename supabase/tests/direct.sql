@@ -13,9 +13,9 @@ select pg_temp.check((select (settings->>'intervalMinutes')::int from direct_set
 
 -- revision bumps on writes
 do $$ declare r0 bigint; begin
- select value into r0 from direct_revision;
+ r0 := direct_revision();
  update direct_sources set name='Example Co' where id='s1';
- perform pg_temp.check((select value from direct_revision)>r0,'revision bump');
+ perform pg_temp.check(direct_revision()>r0,'revision bump on update');
 end $$;
 
 -- lease: first claim wins, second loses, own re-claim ok, release frees it
@@ -90,10 +90,10 @@ reset role;
 
 -- ===== review fixes =====
 -- security model
-select pg_temp.check((select count(*) from pg_class where relname in ('direct_sources','direct_jobs','direct_applications','direct_settings','direct_lanes','direct_tick_log','direct_revision') and relrowsecurity)=7,'rls on all 7 tables');
+select pg_temp.check((select count(*) from pg_class where relname in ('direct_sources','direct_jobs','direct_applications','direct_settings','direct_lanes','direct_tick_log') and relrowsecurity)=6,'rls on all 6 tables');
 select pg_temp.check(not has_table_privilege('anon','direct_jobs','select') and not has_table_privilege('authenticated','direct_jobs','select'),'no table grants');
 do $$ declare f text; r text; begin
- foreach f in array array['direct_claim_lease(text,uuid,int)','direct_release_lease(text,uuid)','direct_apply_source_result(jsonb)','direct_full_scan(text,text)','direct_claim_application()','direct_log_tick(jsonb)'] loop
+ foreach f in array array['direct_claim_lease(text,uuid,int)','direct_release_lease(text,uuid)','direct_apply_source_result(jsonb)','direct_full_scan(text,text)','direct_claim_application()','direct_log_tick(jsonb)','direct_revision()'] loop
   perform pg_temp.check(not has_function_privilege('anon',f,'execute'),'anon no exec '||f);
   perform pg_temp.check(not has_function_privilege('authenticated',f,'execute'),'authenticated no exec '||f);
   perform pg_temp.check(not has_function_privilege('public',f,'execute'),'public no exec '||f);
@@ -107,11 +107,30 @@ reset role;
 
 -- revision bumps on insert and delete
 do $$ declare r0 bigint; r1 bigint; begin
- select value into r0 from direct_revision;
+ r0 := direct_revision();
  insert into direct_sources(id,name,url) values ('sx','X','https://x');
- select value into r1 from direct_revision; perform pg_temp.check(r1>r0,'revision bump on insert');
+ r1 := direct_revision(); perform pg_temp.check(r1>r0,'revision bump on insert');
  delete from direct_sources where id='sx';
- perform pg_temp.check((select value from direct_revision)>r1,'revision bump on delete');
+ perform pg_temp.check(direct_revision()>r1,'revision bump on delete');
+ -- no-op writes do not bump
+ r0 := direct_revision();
+ update direct_sources set name=name where id='s1';
+ delete from direct_sources where id='nope';
+ perform pg_temp.check(direct_revision()=r0,'no-op write does not bump');
+ -- failed lease claim, successful claim/release and heartbeat-only writes do not bump
+ perform direct_claim_lease('main','00000000-0000-0000-0000-0000000000a1',150);
+ perform pg_temp.check(not direct_claim_lease('main','00000000-0000-0000-0000-0000000000a2',150),'rev: claim blocked');
+ perform direct_release_lease('main','00000000-0000-0000-0000-0000000000a1');
+ update direct_settings set worker_heartbeat=now(), worker_mode='scan-only', last_scan=now();
+ perform pg_temp.check(direct_revision()=r0,'lease and heartbeat writes do not bump');
+ -- real changes to those tables do
+ update direct_settings set resume_name='rev.pdf';
+ perform pg_temp.check(direct_revision()>r0,'settings change bumps');
+ r0 := direct_revision();
+ update direct_lanes set full_scan='{"id":"rv","status":"paused"}' where lane='main';
+ perform pg_temp.check(direct_revision()>r0,'lane full_scan change bumps');
+ update direct_lanes set full_scan=null where lane='main';
+ update direct_settings set resume_name='cv.pdf';
 end $$;
 
 -- lease expiry takeover
@@ -161,7 +180,7 @@ update direct_lanes set full_scan=null;
 
 -- upsert conflict path updates fields, preserves first_seen
 select direct_apply_source_result('{"source":{"id":"s1","status":"ok","error":null,"lastChecked":"2026-11-12T13:00:00Z","nextCheck":"2026-11-12T13:30:00Z","count":1,"ats":"lever:example","url":"https://example.com","baseline":true,"known":{},"fullScan":null},"upsert":[{"id":"j1","sourceId":"s1","company":"Example","title":"Frontend v2","url":"https://example.com/j1","applyUrl":"","description":"Next","locations":["Kyiv","Remote"],"remote":"hybrid","published":null,"firstSeen":"2030-01-01T00:00:00Z","lastSeen":"2026-11-12T13:00:00Z","updatedAt":"2026-11-12T13:00:00Z","isNew":false,"closed":false,"viewed":true,"match":{"kind":"review","score":3,"technologies":[],"evidence":[],"reason":""}}],"close":[],"queue":[],"lane":"main","lastScan":null}'::jsonb);
-select pg_temp.check((select title='Frontend v2' and locations='{Kyiv,Remote}' and remote='hybrid' and viewed and match_kind='review' and not is_new from direct_jobs where id='j1'),'upsert updates fields');
+select pg_temp.check((select title='Frontend v2' and locations='{Kyiv,Remote}' and remote='hybrid' and not viewed and match_kind='review' and is_new from direct_jobs where id='j1'),'upsert updates fields, keeps marks');
 select pg_temp.check((select first_seen='2026-11-12T10:00:00Z' from direct_jobs where id='j1'),'first_seen preserved');
 
 -- claim behaviours
@@ -215,3 +234,12 @@ update direct_sources set next_check=now() where id='s1';
 select pg_temp.check(direct_claim_application() is null,'stale last_seen returns null');
 select pg_temp.check((select next_check is null from direct_sources where id='s1'),'source next_check cleared');
 select pg_temp.check((select status from direct_applications where id='a1')='queued','stale job stays queued');
+
+-- upsert never overwrites marks or ownership
+update direct_jobs set viewed=true where id='j1';
+select direct_apply_source_result('{"source":{"id":"s2","status":"ok","error":null,"lastChecked":"2026-11-12T14:00:00Z","nextCheck":"2026-11-12T14:30:00Z","count":1,"ats":"ashby:st","url":"https://jobs.ashbyhq.com/st","baseline":true,"known":{},"fullScan":null},"upsert":[{"id":"j1","sourceId":"s2","company":"Startup","title":"Frontend v3","url":"https://example.com/j1","applyUrl":"","description":"x","locations":[],"remote":"remote","published":null,"firstSeen":"2026-11-12T14:00:00Z","lastSeen":"2026-11-12T14:00:00Z","updatedAt":"2026-11-12T14:00:00Z","isNew":false,"closed":false,"viewed":false,"match":{"kind":"match","score":9,"technologies":[],"evidence":[],"reason":""}}],"close":[],"queue":[],"lane":"startups","lastScan":null}'::jsonb);
+select pg_temp.check((select viewed from direct_jobs where id='j1'),'viewed=true survives upsert with viewed=false');
+select pg_temp.check((select is_new from direct_jobs where id='j1'),'is_new true is never reset by upsert');
+select pg_temp.check((select source_id from direct_jobs where id='j1')='s1','existing source_id preserved');
+select pg_temp.check((select title from direct_jobs where id='j1')='Frontend v3','other fields still updated');
+select pg_temp.check((select first_seen='2026-11-12T10:00:00Z' from direct_jobs where id='j1'),'first_seen still preserved');
