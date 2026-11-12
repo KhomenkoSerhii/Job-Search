@@ -237,6 +237,11 @@ const en: Record<string, string> = {
   "board.stats.appliedWeek": "Applied this week: {n}",
   "board.stats.conversion":
     "Conversion: screening {screening} · interview {interview} · offer {offer}",
+  "board.tile.total": "Tracked",
+  "board.tile.appliedWeek": "Applied this week",
+  "board.tile.screening": "To screening",
+  "board.tile.interview": "To interview",
+  "board.tile.offer": "To offer",
 
   // ---- JobModal ----
   "job.company": "Company",

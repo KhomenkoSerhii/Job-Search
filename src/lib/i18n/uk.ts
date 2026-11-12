@@ -238,6 +238,11 @@ const uk: Record<string, string> = {
   "board.stats.appliedWeek": "Відгуків цього тижня: {n}",
   "board.stats.conversion":
     "Конверсія: скринінг {screening} · інтерв'ю {interview} · офер {offer}",
+  "board.tile.total": "Відстежується",
+  "board.tile.appliedWeek": "Відгуків за тиждень",
+  "board.tile.screening": "До скринінгу",
+  "board.tile.interview": "До інтерв'ю",
+  "board.tile.offer": "До офера",
 
   // ---- JobModal ----
   "job.company": "Компанія",
