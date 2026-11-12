@@ -11,7 +11,7 @@ export interface LaneReport { lane: Lane; checked: number; errors: number; newJo
 
 export const laneOf = (source: Pick<DirectSource, 'group'>): Lane => (source.group === 'startups' ? 'startups' : 'main');
 
-async function runLane(lane: Lane, force: boolean, now: () => number): Promise<LaneReport> {
+async function scanLane(lane: Lane, force: boolean, now: () => number): Promise<LaneReport> {
   const started = now();
   const settings = await db.getSettings();
   const laneRow = await db.getLane(lane);
@@ -27,6 +27,7 @@ async function runLane(lane: Lane, force: boolean, now: () => number): Promise<L
   let checked = 0;
   let errors = 0;
   let newJobs = 0;
+  let failure = '';
   try {
     const sources = await db.dueSources(lane, { fullScan: running, limit: TICK.limit, now: new Date(now()) });
     let next = 0;
@@ -58,11 +59,25 @@ async function runLane(lane: Lane, force: boolean, now: () => number): Promise<L
       }
     };
     await Promise.all(Array.from({ length: TICK.concurrency }, worker));
+  } catch (error) {
+    errors++;
+    failure = errorText(error);
   } finally {
     await db.releaseLease(lane, leaseId).catch(() => {});
-    await db.logTick({ lane, checked, errors, newJobs, durationMs: now() - started, note: running ? 'full scan' : '' }).catch(() => {});
+    await db.logTick({ lane, checked, errors, newJobs, durationMs: now() - started, note: [running ? 'full scan' : '', failure].filter(Boolean).join(': ') }).catch(() => {});
   }
   return { lane, checked, errors, newJobs };
+}
+
+const errorText = (error: unknown) => String(error instanceof Error ? error.message : error).slice(0, 200);
+
+/** Never rejects, so one failing lane cannot hide the other lane's report. */
+async function runLane(lane: Lane, force: boolean, now: () => number): Promise<LaneReport> {
+  try {
+    return await scanLane(lane, force, now);
+  } catch (error) {
+    return { lane, checked: 0, errors: 1, newJobs: 0 };
+  }
 }
 
 /** One cron tick: scans both lanes in parallel, each within its own lease and the shared time budget. */

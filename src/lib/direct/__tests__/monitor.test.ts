@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../db", () => ({
   getSettings: async () => ({ settings: mocks.fake.settings }),
-  getLane: async (lane: Lane) => ({ lane, leaseId: null, leaseUntil: null, fullScan: mocks.fake.fullScan[lane] ?? null }),
+  getLane: async (lane: Lane) => mocks.fake.laneThrows === lane ? Promise.reject(new Error("lane down")) : ({ lane, leaseId: null, leaseUntil: null, fullScan: mocks.fake.fullScan[lane] ?? null }),
   claimLease: async (lane: Lane, id: string) => {
     if (mocks.fake.held.has(lane)) return false;
     mocks.fake.leases[lane] = id;
@@ -19,6 +19,7 @@ vi.mock("../db", () => ({
     mocks.fake.released.push(lane);
   },
   dueSources: async (lane: Lane, opts: any) => {
+    if (mocks.fake.dueThrows) throw new Error("due down");
     mocks.fake.dueOpts.push({ lane, ...opts });
     return mocks.fake.sources.filter((s: ScanSource) => (s.group === "startups" ? "startups" : "main") === lane).slice(0, opts.limit);
   },
@@ -110,6 +111,23 @@ describe("tick", () => {
     expect(main).toMatchObject({ checked: 1, errors: 1, newJobs: 0 });
     expect(mocks.fake.released).toContain("main");
     expect(mocks.fake.logs.find((l: TickLogEntry) => l.lane === "main")).toMatchObject({ lane: "main", checked: 1, errors: 1, note: "" });
+  });
+
+  it("keeps the other lane's report when one lane throws before scanning", async () => {
+    reset([src("a"), src("b", { group: "startups" })], { laneThrows: "main" });
+    const report = await tick();
+    expect(report[0]).toMatchObject({ lane: "main", checked: 0, errors: 1, newJobs: 0 });
+    expect(report[1]).toMatchObject({ lane: "startups", checked: 1, errors: 0 });
+  });
+
+  it("releases the lease and logs the error when dueSources throws", async () => {
+    reset([src("a")], { dueThrows: true });
+    const [main] = await tick();
+    expect(main.errors).toBe(1);
+    expect(mocks.fake.released).toContain("main");
+    const row = mocks.fake.logs.find((l: TickLogEntry) => l.lane === "main");
+    expect(row.errors).toBe(1);
+    expect(row.note).toContain("due down");
   });
 
   it("filters queued jobs through existing applications", async () => {
