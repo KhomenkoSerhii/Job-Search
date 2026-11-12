@@ -79,14 +79,18 @@ RPC functions (`security definer`, `search_path` fixed, executable only by
   freshness check).
 
 ## Code layout
-- `src/lib/direct/db.ts` (`import "server-only"`): Supabase client from
-  `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, and a repository with one
+- `src/lib/direct/db.ts`: Supabase client from `SUPABASE_URL` +
+  `SUPABASE_SERVICE_ROLE_KEY`, and a repository with one
   function per operation the app needs (`dueSources`, `applySourceResult`,
   `claimLease`, `releaseLease`, `snapshot`, `setViewed`, `updateSettings`,
   `updateCandidate`, `setSourceEnabled`, `enqueueApplication`, `cancel`,
   `saveAnswers`, `applyWorkerResult`, `claimApplication`, `fullScan`,
   `upsertStartups`, `logTick`, `resumeUpload`, `resumeSignedUrl`). Nothing
-  else imports supabase-js.
+  else imports supabase-js. It uses only relative `.ts` imports (no `@/`
+  alias, no `server-only`) so the Node scripts (MCP, migration, startups
+  collector) can import it via type stripping, as `scripts/direct-mcp.mjs`
+  already does with `mcp.ts`. The key is never `NEXT_PUBLIC_`, and no client
+  component imports `db.ts`.
 - `src/lib/direct/scan-core.ts`: pure functions extracted from `monitor.ts`
   (match fetched jobs, diff against `known`, compute closes, next_check
   backoff, which jobs queue applications). Unit-tested without a database.
@@ -124,11 +128,35 @@ RPC functions (`security definer`, `search_path` fixed, executable only by
 - `monitoring = false` makes the tick return immediately.
 
 ## Startups refresh
-`research/startups/collect.mjs` becomes `src/lib/direct/startups-collect.ts`
-(fetch YC + HN boards, return entries). `startups_refresh` action runs it inside
-the request (`maxDuration` 120) and upserts rows with `grp = 'startups'` via
-`upsertStartups`; removed startups are disabled, not deleted, so applications
-survive. The script stays runnable locally and writes the same rows.
+`research/startups/collect.mjs` runs up to ~22 minutes, far beyond a Vercel
+function. It moves to GitHub Actions:
+- `.github/workflows/startups-refresh.yml`: `workflow_dispatch` + weekly
+  `schedule`; runs `node research/startups/collect.mjs --supabase` with repo
+  secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+- With `--supabase` the script writes `startups_refresh = {status:'running'}`
+  at start, upserts rows with `grp = 'startups'` at the end (removed startups
+  are disabled, not deleted, so applications survive), then writes
+  `{status:'done', count}` or `{status:'error', error}`. Without the flag it
+  still writes `startups.json` as today.
+- The `startups_refresh` action calls the GitHub API
+  `POST /repos/{GITHUB_REPO}/actions/workflows/startups-refresh.yml/dispatches`
+  with `GITHUB_DISPATCH_TOKEN` (fine-grained PAT, Actions: write on this repo
+  only) and sets `startups_refresh = {status:'running'}` itself, so the UI
+  shows progress immediately. The existing 30-minute stale rule
+  (`refreshStatus`) is raised to 40 minutes.
+
+## Egress
+The Direct tab polls every 15 s today and each poll returns every job with its
+description (~5 MB). On Supabase Free that exhausts 5 GB in hours. So:
+- A singleton table `direct_revision (id = 1, value bigint)` is bumped by a
+  statement-level trigger on every insert/update/delete of `direct_sources`,
+  `direct_jobs`, `direct_applications`, `direct_settings`, `direct_lanes`
+  (a separate table, so the bump never re-fires a trigger).
+- `GET /api/direct?action=version` → `{revision}`; the tab polls it every 15 s
+  and loads the snapshot only when the revision changed.
+- The snapshot omits `description` and `known`; `GET /api/direct?action=job&id=`
+  returns one full job and the dialog loads it on open.
+- The snapshot omits closed jobs older than 30 days.
 
 ## Auth
 - Owner: `DIRECT_OWNER_SECRET`. `POST /api/direct/login {secret}` compares in
@@ -139,8 +167,9 @@ survive. The script stays runnable locally and writes the same rows.
   login form on 401.
 - Worker: `Authorization: Bearer $DIRECT_WORKER_TOKEN` for `claim`, `result`,
   `resume` only.
-- `BASIC_AUTH` in `src/proxy.ts` stays as-is; `/api/direct/tick` is added to
-  its exclusions like `/api/cron`.
+- `BASIC_AUTH` in `src/proxy.ts` stays as-is; `/api/direct` (all of it) is
+  added to its exclusions like `/api/cron`, because Direct has its own auth and
+  the worker's `Authorization: Bearer` header would collide with Basic auth.
 
 ## Local auto-apply worker
 `scripts/direct-worker.mjs` drops scanning and the loopback check. Env:
@@ -166,7 +195,8 @@ owner's machine.
 
 ## Environment
 New: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DIRECT_CRON_SECRET`,
-`DIRECT_OWNER_SECRET`, `DIRECT_WORKER_TOKEN`. Documented in `.env.example`
+`DIRECT_OWNER_SECRET`, `DIRECT_WORKER_TOKEN`, `GITHUB_DISPATCH_TOKEN`,
+`GITHUB_REPO` (default `KhomenkoSerhii/Job-Search`). Documented in `.env.example`
 and README. Removed: `DIRECT_DATA_DIR`.
 
 ## UI changes (functional only)
