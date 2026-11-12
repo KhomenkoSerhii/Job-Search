@@ -166,8 +166,14 @@ begin
      where lane = p_lane;
   elsif p_action in ('pause', 'resume') then
     if cur is null or cur->>'status' = 'completed' then raise exception 'Немає активного обходу'; end if;
-    update direct_lanes set full_scan = full_scan || jsonb_build_object('status', case when p_action = 'pause' then 'paused' else 'running' end)
-     where lane = p_lane;
+    select exists (select 1 from direct_sources where coalesce(grp, 'main') = p_lane and full_scan = 'pending') into any_pending;
+    if p_action = 'resume' and not any_pending then
+      update direct_lanes set full_scan = full_scan || jsonb_build_object('status', 'completed', 'finishedAt', now())
+       where lane = p_lane;
+    else
+      update direct_lanes set full_scan = full_scan || jsonb_build_object('status', case when p_action = 'pause' then 'paused' else 'running' end)
+       where lane = p_lane;
+    end if;
   else
     raise exception 'Невідома дія';
   end if;

@@ -59,7 +59,7 @@ select pg_temp.check((select full_scan from direct_sources where id='s1')='pendi
 select pg_temp.check((select full_scan from direct_sources where id='s2') is null,'startup source untouched');
 select pg_temp.check((select full_scan->>'status' from direct_lanes where lane='main')='running','lane running');
 do $$ begin perform direct_full_scan('main','start'); raise exception 'should have failed'; exception when others then
- if sqlerrm='should have failed' then raise; end if; end $$;
+ if sqlerrm<>'Обхід уже є — продовж його' then raise exception 'wrong message: %', sqlerrm; end if; end $$;
 select direct_full_scan('main','pause');
 select pg_temp.check((select full_scan->>'status' from direct_lanes where lane='main')='paused','paused');
 select direct_full_scan('main','resume');
@@ -84,3 +84,131 @@ select pg_temp.check((select count(*) from direct_tick_log)=300,'tick log trimme
 set role anon;
 do $$ begin perform 1 from direct_jobs; raise exception 'anon read allowed'; exception when insufficient_privilege then null; end $$;
 reset role;
+
+-- ===== review fixes =====
+-- security model
+select pg_temp.check((select count(*) from pg_class where relname in ('direct_sources','direct_jobs','direct_applications','direct_settings','direct_lanes','direct_tick_log','direct_revision') and relrowsecurity)=7,'rls on all 7 tables');
+select pg_temp.check(not has_table_privilege('anon','direct_jobs','select') and not has_table_privilege('authenticated','direct_jobs','select'),'no table grants');
+do $$ declare f text; r text; begin
+ foreach f in array array['direct_claim_lease(text,uuid,int)','direct_release_lease(text,uuid)','direct_apply_source_result(jsonb)','direct_full_scan(text,text)','direct_claim_application()','direct_log_tick(jsonb)'] loop
+  perform pg_temp.check(not has_function_privilege('anon',f,'execute'),'anon no exec '||f);
+  perform pg_temp.check(not has_function_privilege('authenticated',f,'execute'),'authenticated no exec '||f);
+  perform pg_temp.check(not has_function_privilege('public',f,'execute'),'public no exec '||f);
+  perform pg_temp.check(has_function_privilege('service_role',f,'execute'),'service_role exec '||f);
+  perform pg_temp.check((select bool_or(c like 'search_path=public%') from unnest((select proconfig from pg_proc where oid=f::regprocedure)) c),'search_path set '||f);
+  perform pg_temp.check((select prosecdef from pg_proc where oid=f::regprocedure),'security definer '||f);
+ end loop; end $$;
+set role anon;
+do $$ begin perform direct_claim_application(); raise exception 'anon exec allowed'; exception when insufficient_privilege then null; end $$;
+reset role;
+
+-- revision bumps on insert and delete
+do $$ declare r0 bigint; r1 bigint; begin
+ select value into r0 from direct_revision;
+ insert into direct_sources(id,name,url) values ('sx','X','https://x');
+ select value into r1 from direct_revision; perform pg_temp.check(r1>r0,'revision bump on insert');
+ delete from direct_sources where id='sx';
+ perform pg_temp.check((select value from direct_revision)>r1,'revision bump on delete');
+end $$;
+
+-- lease expiry takeover
+select pg_temp.check(direct_claim_lease('startups','00000000-0000-0000-0000-000000000001',150),'lease A');
+update direct_lanes set lease_until = now() - interval '1 second' where lane='startups';
+select pg_temp.check(direct_claim_lease('startups','00000000-0000-0000-0000-000000000002',150),'expired lease taken over');
+select pg_temp.check(not direct_claim_lease('startups','00000000-0000-0000-0000-000000000001',150),'old holder blocked');
+select direct_release_lease('startups','00000000-0000-0000-0000-000000000002');
+
+-- pause/resume without active scan, exact messages
+do $$ begin perform direct_full_scan('startups','pause'); raise exception 'should have failed'; exception when others then
+ if sqlerrm<>'Немає активного обходу' then raise exception 'wrong pause msg: %', sqlerrm; end if; end $$;
+do $$ begin perform direct_full_scan('main','resume'); raise exception 'should have failed'; exception when others then
+ if sqlerrm<>'Немає активного обходу' then raise exception 'wrong resume msg: %', sqlerrm; end if; end $$;
+
+-- start with zero enabled sources completes immediately (startups lane has none pending: s2 enabled though)
+update direct_sources set enabled=false where id='s2';
+select direct_full_scan('startups','start');
+select pg_temp.check((select full_scan->>'status' from direct_lanes where lane='startups')='completed','zero enabled sources -> completed');
+select pg_temp.check((select full_scan from direct_sources where id='s2') is null,'disabled source not pending');
+update direct_sources set enabled=true where id='s2';
+
+-- lane isolation: pending startups source does not block main completion, and vice versa
+update direct_settings set settings = settings || '{"autoApply":false}';
+update direct_lanes set full_scan = '{"id":"x","status":"running"}' where lane='main';
+update direct_sources set full_scan='pending' where id='s2';
+update direct_sources set full_scan=null where id='s1';
+select direct_apply_source_result('{"source":{"id":"s1","status":"ok","error":null,"lastChecked":"2026-11-12T12:00:00Z","nextCheck":"2026-11-12T12:30:00Z","count":0,"ats":"lever:example","url":"https://example.com","baseline":true,"known":{},"fullScan":"ok"},"upsert":[],"close":[],"queue":[],"lane":"main","lastScan":null}'::jsonb);
+select pg_temp.check((select full_scan->>'status' from direct_lanes where lane='main')='completed','main completes despite pending startups');
+update direct_lanes set full_scan = '{"id":"y","status":"running"}' where lane='startups';
+update direct_sources set full_scan='pending' where id='s1';
+update direct_sources set full_scan='ok' where id='s2';
+select direct_apply_source_result('{"source":{"id":"s2","status":"ok","error":null,"lastChecked":"2026-11-12T12:00:00Z","nextCheck":"2026-11-12T12:30:00Z","count":0,"ats":"ashby:st","url":"https://jobs.ashbyhq.com/st","baseline":true,"known":{},"fullScan":"ok"},"upsert":[],"close":[],"queue":[],"lane":"startups","lastScan":null}'::jsonb);
+select pg_temp.check((select full_scan->>'status' from direct_lanes where lane='startups')='completed','startups completes despite pending main');
+update direct_sources set full_scan=null;
+
+-- resume with nothing pending completes (fix 4)
+update direct_lanes set full_scan = '{"id":"z","status":"paused"}' where lane='main';
+select direct_full_scan('main','resume');
+select pg_temp.check((select full_scan->>'status' from direct_lanes where lane='main')='completed' and (select full_scan->>'finishedAt' from direct_lanes where lane='main') is not null,'resume w/o pending completes');
+update direct_sources set full_scan='pending' where id='s1';
+update direct_lanes set full_scan = '{"id":"z","status":"paused"}' where lane='main';
+select direct_full_scan('main','resume');
+select pg_temp.check((select full_scan->>'status' from direct_lanes where lane='main')='running','resume with pending stays running');
+update direct_sources set full_scan=null;
+update direct_lanes set full_scan=null;
+
+-- upsert conflict path updates fields, preserves first_seen
+select direct_apply_source_result('{"source":{"id":"s1","status":"ok","error":null,"lastChecked":"2026-11-12T13:00:00Z","nextCheck":"2026-11-12T13:30:00Z","count":1,"ats":"lever:example","url":"https://example.com","baseline":true,"known":{},"fullScan":null},"upsert":[{"id":"j1","sourceId":"s1","company":"Example","title":"Frontend v2","url":"https://example.com/j1","applyUrl":"","description":"Next","locations":["Kyiv","Remote"],"remote":"hybrid","published":null,"firstSeen":"2030-01-01T00:00:00Z","lastSeen":"2026-11-12T13:00:00Z","updatedAt":"2026-11-12T13:00:00Z","isNew":false,"closed":false,"viewed":true,"match":{"kind":"review","score":3,"technologies":[],"evidence":[],"reason":""}}],"close":[],"queue":[],"lane":"main","lastScan":null}'::jsonb);
+select pg_temp.check((select title='Frontend v2' and locations='{Kyiv,Remote}' and remote='hybrid' and viewed and match_kind='review' and not is_new from direct_jobs where id='j1'),'upsert updates fields');
+select pg_temp.check((select first_seen='2026-11-12T10:00:00Z' from direct_jobs where id='j1'),'first_seen preserved');
+
+-- claim behaviours
+update direct_settings set settings = settings || '{"autoApply":true,"dailyLimit":10}', candidate='{"name":"A","email":"a@b.c","phone":"","linkedin":"","github":"","location":""}', resume_name='cv.pdf';
+delete from direct_applications;
+update direct_jobs set closed=false, last_seen=now(), match_kind='match' where id='j1';
+-- blocked while either lane full scan running
+update direct_lanes set full_scan='{"id":"q","status":"running"}' where lane='startups';
+insert into direct_applications(id,job_id,status) values ('a1','j1','queued');
+select pg_temp.check(direct_claim_application() is null,'blocked by running startups scan');
+update direct_lanes set full_scan=null where lane='startups';
+update direct_lanes set full_scan='{"id":"q","status":"running"}' where lane='main';
+select pg_temp.check(direct_claim_application() is null,'blocked by running main scan');
+update direct_lanes set full_scan=null where lane='main';
+-- missing candidate pieces
+update direct_settings set candidate = candidate || '{"name":""}';
+select pg_temp.check(direct_claim_application() is null,'blocked: no name');
+update direct_settings set candidate = candidate || '{"name":"A","email":""}';
+select pg_temp.check(direct_claim_application() is null,'blocked: no email');
+update direct_settings set candidate = candidate || '{"email":"a@b.c"}', resume_name='';
+select pg_temp.check(direct_claim_application() is null,'blocked: no resume');
+update direct_settings set resume_name='cv.pdf';
+select pg_temp.check((select status from direct_applications where id='a1')='queued','still queued after blocks');
+-- daily limit
+update direct_settings set settings = settings || '{"dailyLimit":1}';
+insert into direct_jobs(id,source_id,company,title,url,first_seen,last_seen,updated_at,match,match_kind) values ('j5','s1','E','T','u',now(),now(),now(),'{"kind":"match"}','match');
+insert into direct_applications(id,job_id,status,updated_at) values ('a5','j5','submitted',now());
+select pg_temp.check(direct_claim_application() is null,'daily limit blocks');
+update direct_settings set settings = settings || '{"dailyLimit":10}';
+-- stale processing/submitting
+update direct_applications set status='processing', updated_at=now()-interval '3 minutes' where id='a1';
+update direct_applications set status='submitting', updated_at=now()-interval '3 minutes' where id='a5';
+select direct_claim_application();
+select pg_temp.check((select status from direct_applications where id='a1')='needs_input','stale processing -> needs_input');
+select pg_temp.check((select status from direct_applications where id='a5')='uncertain','stale submitting -> uncertain');
+select pg_temp.check((select message from direct_applications where id='a1')='Worker перервався. Перевір результат перед повторною дією.','stale message');
+-- cancel paths
+delete from direct_applications;
+insert into direct_applications(id,job_id,status) values ('a1','j1','queued');
+update direct_jobs set closed=true where id='j1';
+select pg_temp.check(direct_claim_application() is null,'closed job returns null');
+select pg_temp.check((select status||message from direct_applications where id='a1')='cancelledВакансія закрита','closed job cancelled');
+update direct_jobs set closed=false, match_kind='review' where id='j1';
+update direct_applications set status='queued', message='' where id='a1';
+select pg_temp.check(direct_claim_application() is null,'review+dispatch returns null');
+select pg_temp.check((select status from direct_applications where id='a1')='cancelled','review+dispatch cancelled');
+-- stale last_seen resets source next_check
+update direct_jobs set match_kind='match', last_seen=now()-interval '31 minutes' where id='j1';
+update direct_applications set status='queued' where id='a1';
+update direct_sources set next_check=now() where id='s1';
+select pg_temp.check(direct_claim_application() is null,'stale last_seen returns null');
+select pg_temp.check((select next_check is null from direct_sources where id='s1'),'source next_check cleared');
+select pg_temp.check((select status from direct_applications where id='a1')='queued','stale job stays queued');
