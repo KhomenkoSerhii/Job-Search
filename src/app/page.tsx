@@ -84,7 +84,7 @@ export default function Home() {
           <h1 className="inline-flex items-center gap-1.5 text-[22px] font-semibold tracking-[-0.3px]">
             <Search size={20} className="inline shrink-0" /> {t("app.title")}
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="panel flex items-center gap-1 rounded-full p-1">
             <div
               data-tour="lang"
               className="inline-flex overflow-hidden rounded-full border border-(--border)"
@@ -104,7 +104,7 @@ export default function Home() {
                 </Button>
               ))}
             </div>
-            <Button variant="outline" size="icon" asChild className="rounded-full">
+            <Button variant="ghost" size="icon" asChild className="rounded-full">
               <a
                 data-tour="feedback"
                 href={

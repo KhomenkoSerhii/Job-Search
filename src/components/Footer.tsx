@@ -14,7 +14,7 @@ export function Footer() {
 
   return (
     <footer className="mx-auto w-full max-w-[1440px] px-4 pt-4 pb-5 text-[12.5px] text-(--muted)">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--border) pt-4">
+      <div className="panel flex flex-wrap items-center justify-between gap-2 rounded-2xl px-5 py-3">
         <span>
           © {COPYRIGHT_YEAR} {SITE_NAME}
         </span>

@@ -1,13 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { useLayoutEffect, useRef, useState } from "react";
+import * as m from "motion/react-m";
+import { TabStage, type TabDef } from "@/components/layout/TabStage";
+import { cn } from "@/lib/utils";
 
-export interface TabDef {
-  id: string;
-  label: ReactNode;
-  content: ReactNode;
-}
+export type { TabDef };
 
 export function Tabs({
   tabs,
@@ -18,32 +16,61 @@ export function Tabs({
   active: string;
   onChange: (id: string) => void;
 }) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+
+  // Slide the pill with a transform from the active button's geometry
+  // (layoutId would need the larger domMax bundle).
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const measure = () => {
+      const btn = rail.querySelector<HTMLElement>(`[data-tour-tab="${active}"]`);
+      if (btn) setPill((p) => (p && p.x === btn.offsetLeft && p.w === btn.offsetWidth ? p : { x: btn.offsetLeft, w: btn.offsetWidth }));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(rail);
+    rail.querySelectorAll("button").forEach((b) => ro.observe(b));
+    return () => ro.disconnect();
+  }, [active, tabs]);
+
   return (
     <div>
-      <div className="mb-4.5 flex flex-nowrap gap-2 overflow-x-auto whitespace-nowrap">
-        {tabs.map((t) => (
-          <Button
-            key={t.id}
-            data-tour-tab={t.id}
-            variant={active === t.id ? "default" : "outline"}
-            onClick={() => onChange(t.id)}
-            // Active tab uses the navigation teal (--accent-2), separate from
-            // the brand accent of action buttons. className overrides bg-primary via twMerge.
-            className={
-              active === t.id
-                ? "border-(--accent-2) bg-(--accent-2) text-(--accent-2-fg) hover:bg-(--accent-2)/90"
-                : undefined
-            }
-          >
-            {t.label}
-          </Button>
-        ))}
-      </div>
-      {tabs.map((t) => (
-        <div key={t.id} hidden={active !== t.id}>
-          {t.content}
+      <div className="mb-4.5 overflow-x-auto pb-1">
+        <div
+          ref={railRef}
+          className="panel relative inline-flex flex-nowrap gap-1 whitespace-nowrap rounded-full p-1"
+        >
+          {pill ? (
+            <m.span
+              aria-hidden
+              className="absolute left-0 top-1 bottom-1 rounded-full"
+              style={{ width: pill.w, background: "var(--accent-grad)" }}
+              initial={false}
+              animate={{ x: pill.x }}
+              transition={{ type: "spring", stiffness: 500, damping: 40 }}
+            />
+          ) : null}
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              data-tour-tab={t.id}
+              aria-pressed={active === t.id}
+              onClick={() => onChange(t.id)}
+              className={cn(
+                "relative z-1 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)",
+                active === t.id ? "text-(--accent-fg)" : "text-(--muted) hover:text-(--fg)",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-      ))}
+      </div>
+      <TabStage tabs={tabs} active={active} />
     </div>
   );
 }
