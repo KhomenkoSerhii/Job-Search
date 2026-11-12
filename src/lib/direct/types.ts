@@ -33,3 +33,32 @@ export interface DirectState {
 }
 export type Lane = "main" | "startups";
 export interface LaneState { scanLease?: number; scanLeaseId?: string; fullScan?: FullScan }
+
+export type SourceScanState = "pending" | "ok" | "error" | "skipped";
+export type ScanSource = Omit<DirectSource, "known"> & { known: Record<string, string>; fullScan?: SourceScanState | null };
+export interface FullScanMeta { id: string; status: "running" | "paused" | "completed"; startedAt: string; finishedAt?: string }
+export interface LaneRow { lane: Lane; leaseId: string | null; leaseUntil: string | null; fullScan: FullScanMeta | null }
+export type OldJob = Pick<DirectJob, "id" | "firstSeen" | "updatedAt" | "isNew" | "viewed">;
+export interface SourceResultPayload {
+  lane: Lane;
+  lastScan: string | null;
+  source: {
+    id: string; status: DirectSource["status"]; error: string | null; lastChecked: string; nextCheck: string | null;
+    count: number | null; ats: string | null; url: string; baseline: boolean; known: Record<string, string>; fullScan: SourceScanState | null;
+  };
+  upsert: DirectJob[];
+  close: string[];
+  queue: string[];
+}
+export interface TickLogEntry { at?: string; lane: Lane; checked: number; errors: number; newJobs: number; durationMs: number; note: string }
+export interface DirectSettingsRow {
+  settings: DirectState["settings"]; candidate: Candidate; workerHeartbeat: string | null; workerMode: string | null;
+  lastScan: string | null; startupsRefresh: DirectState["startupsRefresh"] | null; totalCatalog: number;
+}
+export type SnapshotJob = Omit<DirectJob, "description">;
+export interface DirectSnapshot extends DirectSettingsRow {
+  sources: (Omit<DirectSource, "known"> & { trackedCount: number })[];
+  jobs: SnapshotJob[]; applications: Application[];
+  lanes: Record<Lane, FullScanMeta | null>;
+  ticks: TickLogEntry[]; revision: number;
+}

@@ -1,0 +1,81 @@
+import { describe, it, expect } from "vitest";
+import { applyResult, nextCheckFor, errorNextCheck, sortSnapshotJobs, HTML_RECHECK_MINUTES } from "../scan-core";
+import { idFor } from "../ids";
+import type { ScanSource, DirectState } from "../types";
+const NOW = Date.parse("2026-11-12T10:00:00Z");
+const settings: DirectState["settings"] = { monitoring: true, autoApply: true, intervalMinutes: 30, dailyLimit: 10 };
+const raw = { title: "Frontend Engineer", url: "https://jobs.example.com/1", applyUrl: "https://jobs.example.com/1/apply", description: "Build React interfaces with TypeScript.", locations: ["Remote"], remote: "remote" as const, published: null };
+const source = (over: Partial<ScanSource> = {}): ScanSource => ({ id: "s", name: "Example", url: "https://example.com", ats: "lever:example", enabled: true, status: "pending", known: {}, ...over });
+const ok = (jobs = [raw], complete = true) => ({ status: "fulfilled" as const, value: { jobs, url: "https://example.com", ats: "lever:example", complete } });
+const base = { lane: "main" as const, old: [], settings, fullScanRunning: false, queueApplications: true, hasApplication: () => false, now: NOW, manual: false };
+
+describe("applyResult", () => {
+  it("baselines without queueing on the first pass", () => {
+    const { payload } = applyResult({ ...base, source: source(), result: ok() });
+    expect(payload.upsert[0].isNew).toBe(false);
+    expect(payload.queue).toEqual([]);
+    expect(payload.source.baseline).toBe(true);
+  });
+  it("queues a new match after baseline, once", () => {
+    const first = applyResult({ ...base, source: source(), result: ok() }).payload;
+    const second = applyResult({ ...base, source: source({ baseline: true, known: first.source.known }), old: first.upsert,
+      result: ok([raw, { ...raw, url: "https://jobs.example.com/2" }]) });
+    expect(second.payload.queue).toEqual([idFor("https://jobs.example.com/2")]);
+    expect(second.newJobs).toBe(1);
+    const third = applyResult({ ...base, source: source({ baseline: true, known: second.payload.source.known }), old: second.payload.upsert,
+      result: ok([raw, { ...raw, url: "https://jobs.example.com/2" }]), hasApplication: () => true });
+    expect(third.payload.queue).toEqual([]);
+  });
+  it("keeps viewed marks", () => {
+    const first = applyResult({ ...base, source: source(), result: ok() }).payload;
+    const again = applyResult({ ...base, source: source({ baseline: true, known: first.source.known }), old: [{ ...first.upsert[0], viewed: true }], result: ok() });
+    expect(again.payload.upsert[0].viewed).toBe(true);
+  });
+  it("does not close jobs when the source fails and backs off an hour", () => {
+    const r = applyResult({ ...base, source: source({ baseline: true, known: { a: "x" } }), result: { status: "rejected", reason: new Error("HTTP 503") } });
+    expect(r.payload.close).toEqual([]);
+    expect(r.payload.source.status).toBe("error");
+    expect(r.payload.source.known).toEqual({ a: "x" });
+    expect(Date.parse(r.payload.source.nextCheck!) - NOW).toBe(3600000);
+  });
+  it("backs off missing parsers for a day", () => {
+    expect(Date.parse(errorNextCheck("Немає парсера для цього сайту", NOW)) - NOW).toBeGreaterThanOrEqual(86400000 - 1);
+  });
+  it("closes jobs only on a complete snapshot", () => {
+    const first = applyResult({ ...base, source: source(), result: ok() }).payload;
+    const partial = applyResult({ ...base, source: source({ baseline: true, known: first.source.known }), old: first.upsert, result: ok([], false) });
+    expect(partial.payload.close).toEqual([]);
+    const complete = applyResult({ ...base, source: source({ baseline: true, known: first.source.known }), old: first.upsert, result: ok([], true) });
+    expect(complete.payload.close).toEqual([first.upsert[0].id]);
+  });
+  it("marks full-scan progress and never queues during a full scan", () => {
+    const first = applyResult({ ...base, source: source(), result: ok() }).payload;
+    const r = applyResult({ ...base, fullScanRunning: true, source: source({ baseline: true, known: first.source.known }), old: first.upsert,
+      result: ok([raw, { ...raw, url: "https://jobs.example.com/3" }]) });
+    expect(r.payload.source.fullScan).toBe("ok");
+    expect(r.payload.queue).toEqual([]);
+  });
+  it("records skipped for a disabled source during a full scan", () => {
+    const r = applyResult({ ...base, fullScanRunning: true, source: source(), result: { status: "fulfilled", value: null } });
+    expect(r.payload.source.fullScan).toBe("skipped");
+    expect(r.payload.upsert).toEqual([]);
+  });
+  it("manual checks do not touch lastScan", () => {
+    expect(applyResult({ ...base, manual: true, source: source(), result: ok() }).payload.lastScan).toBeNull();
+  });
+});
+describe("nextCheckFor", () => {
+  it("uses the interval for ATS, 12 h for HTML, ≥60 min for startups, and a longer source request", () => {
+    expect(Date.parse(nextCheckFor({ ats: "lever:x" }, 30, undefined, NOW)) - NOW).toBe(30 * 60000);
+    expect(Date.parse(nextCheckFor({}, 30, undefined, NOW)) - NOW).toBe(HTML_RECHECK_MINUTES * 60000);
+    expect(Date.parse(nextCheckFor({ ats: "ashby:x", group: "startups" }, 30, undefined, NOW)) - NOW).toBe(60 * 60000);
+    expect(Date.parse(nextCheckFor({ ats: "lever:x" }, 30, 360, NOW)) - NOW).toBe(360 * 60000);
+  });
+});
+describe("sortSnapshotJobs", () => {
+  it("puts viewed last, then new, remote and score", () => {
+    const j = (id: string, o: object) => ({ id, viewed: false, isNew: false, remote: "office", match: { score: 1 }, ...o }) as never;
+    expect(sortSnapshotJobs([j("v", { viewed: true, isNew: true }), j("s", { match: { score: 5 } }), j("n", { isNew: true }), j("r", { remote: "remote" })]).map((x: { id: string }) => x.id))
+      .toEqual(["n", "r", "s", "v"]);
+  });
+});

@@ -1,0 +1,144 @@
+import { idFor, canonical } from "./ids.ts";
+import { matchJob } from "./match.ts";
+import { sourceIssue } from "./issues.ts";
+import type { SourceResult } from "./sources.ts";
+import type { DirectJob, DirectState, Lane, OldJob, ScanSource, SnapshotJob, SourceResultPayload } from "./types.ts";
+
+export const HTML_RECHECK_MINUTES = 720;
+export const STARTUP_RECHECK_MINUTES = 60;
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+export function nextCheckFor(
+  src: Pick<ScanSource, "ats" | "group">,
+  intervalMinutes: number,
+  recheckMinutes: number | undefined,
+  now: number,
+): string {
+  const base = src.group === "startups"
+    ? Math.max(intervalMinutes, STARTUP_RECHECK_MINUTES)
+    : src.ats ? intervalMinutes : HTML_RECHECK_MINUTES;
+  return iso(now + Math.max(base, recheckMinutes ?? 0) * 60000);
+}
+
+export function errorNextCheck(error: string, now: number): string {
+  const issue = sourceIssue(error);
+  const hours = issue === "parser" || issue === "missing" ? 24 : 1;
+  return iso(now + hours * 3600000);
+}
+
+export function applyResult(input: {
+  lane: Lane;
+  source: ScanSource;
+  old: OldJob[];
+  result: PromiseSettledResult<SourceResult | null>;
+  settings: DirectState["settings"];
+  fullScanRunning: boolean;
+  queueApplications: boolean;
+  hasApplication: (jobId: string) => boolean;
+  now: number;
+  manual: boolean;
+}): { payload: SourceResultPayload; newJobs: number } {
+  const { lane, source, old, result, settings, fullScanRunning, queueApplications, hasApplication, now, manual } = input;
+  const nowIso = iso(now);
+  const lastScan = manual ? null : nowIso;
+  const upsert: DirectJob[] = [];
+  const close: string[] = [];
+  const queue: string[] = [];
+  let newJobs = 0;
+
+  const current = {
+    id: source.id,
+    status: source.status,
+    error: source.error ?? null,
+    lastChecked: source.lastChecked ?? nowIso,
+    nextCheck: source.nextCheck ?? null,
+    count: source.count ?? null,
+    ats: source.ats ?? null,
+    url: source.url,
+    baseline: !!source.baseline,
+    known: source.known,
+  };
+  const done = (sourcePart: SourceResultPayload["source"]) => ({
+    payload: { lane, lastScan, source: sourcePart, upsert, close, queue },
+    newJobs,
+  });
+
+  if (result.status === "fulfilled" && result.value === null) {
+    return done({ ...current, fullScan: fullScanRunning ? "skipped" : source.fullScan ?? null });
+  }
+
+  if (result.status === "rejected") {
+    const reason = result.reason;
+    const error = String(reason instanceof Error ? reason.message : reason).slice(0, 300);
+    return done({
+      ...current,
+      status: "error",
+      error,
+      lastChecked: nowIso,
+      nextCheck: errorNextCheck(error, now),
+      fullScan: fullScanRunning ? "error" : null,
+    });
+  }
+
+  const data = result.value as SourceResult;
+  const oldById = new Map(old.map((job) => [job.id, job]));
+  const known: Record<string, string> = {};
+
+  for (const raw of data.jobs) {
+    const url = canonical(raw.url);
+    const id = idFor(url);
+    const fingerprint = idFor(raw.title + raw.description);
+    known[id] = fingerprint;
+    const previous = oldById.get(id);
+    const match = matchJob(raw.title, raw.description);
+    if (match.kind === "skip" && !previous) continue;
+    const fresh = !!source.baseline && !source.known[id] && !previous;
+    upsert.push({
+      ...raw,
+      url,
+      id,
+      sourceId: source.id,
+      company: source.name,
+      firstSeen: previous?.firstSeen ?? nowIso,
+      lastSeen: nowIso,
+      updatedAt: previous && source.known[id] === fingerprint ? previous.updatedAt : nowIso,
+      isNew: !!previous?.isNew || fresh,
+      viewed: previous?.viewed ?? false,
+      closed: false,
+      match,
+    });
+    if (fresh && match.kind === "match") newJobs++;
+    if (fresh && match.kind === "match" && queueApplications && settings.autoApply && !fullScanRunning && !hasApplication(id)) {
+      queue.push(id);
+    }
+  }
+
+  if (data.complete) {
+    for (const job of old) if (!known[job.id]) close.push(job.id);
+  }
+
+  return done({
+    id: source.id,
+    status: "ok",
+    error: null,
+    lastChecked: nowIso,
+    nextCheck: nextCheckFor(source, settings.intervalMinutes, data.recheckMinutes, now),
+    count: data.jobs.length,
+    ats: data.ats ?? null,
+    url: data.url,
+    baseline: true,
+    known: data.complete ? known : { ...source.known, ...known },
+    fullScan: fullScanRunning ? "ok" : null,
+  });
+}
+
+export function sortSnapshotJobs<T extends SnapshotJob>(jobs: T[]): T[] {
+  return [...jobs].sort(
+    (a, b) =>
+      Number(!!a.viewed) - Number(!!b.viewed) ||
+      Number(b.isNew) - Number(a.isNew) ||
+      Number(b.remote === "remote") - Number(a.remote === "remote") ||
+      b.match.score - a.match.score,
+  );
+}

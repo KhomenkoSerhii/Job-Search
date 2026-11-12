@@ -5,19 +5,14 @@ import { COMPANY_PACKS } from "../catalog";
 import type { DirectState, DirectSource } from "./types";
 import { douSlug } from "./dou";
 export const DATA_DIR = process.env.DIRECT_DATA_DIR || path.join(process.cwd(), ".direct");
-export const idFor = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 24);
-export const canonical = (value: string) => { const u = new URL(value); u.hash = ""; for (const k of [...u.searchParams.keys()]) if (/^(utm_|from$|source$)/.test(k)) u.searchParams.delete(k); return u.href.replace(/\/$/, ""); };
+export { idFor, canonical, atsUrl } from "./ids.ts";
+import { idFor, canonical, atsUrl } from "./ids.ts";
 type CatalogCompany = {name: string; website: string; career_url: string; dou_url?: string; website_status: string; directory_vacancy_count?:number};
 async function readCatalog(): Promise<CatalogCompany[]> {
   return JSON.parse(await readFile(path.join(process.cwd(), "research/ua-companies/companies.json"), "utf8"));
 }
 const catalogSources = (catalog: CatalogCompany[]) =>
   catalog.filter(c => c.website_status === "listed_on_source_not_live_verified").map(c => ({c, url: c.career_url || c.website}));
-/** Public board URL of an ATS source ("lever:slug"); SmartRecruiters is the fallback platform. */
-export const atsUrl = (ats: string) => {
-  const [platform, slug] = ats.split(":");
-  return platform === "lever" ? `https://jobs.lever.co/${slug}` : platform === "ashby" ? `https://jobs.ashbyhq.com/${slug}` : platform === "greenhouse" ? `https://job-boards.greenhouse.io/${slug}` : platform === "workable" ? `https://apply.workable.com/${slug}` : `https://careers.smartrecruiters.com/${slug}`;
-};
 export interface StartupEntry { id: string; name: string; ats: string; url: string }
 const startupsFile = () => path.join(process.cwd(), "research/startups/startups.json");
 let startups: {mtime: number; list: Promise<StartupEntry[]>} | undefined;
