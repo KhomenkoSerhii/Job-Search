@@ -1,6 +1,6 @@
 "use client";
 
-import { isValidElement, useState } from "react";
+import { Children, Fragment, isValidElement, useState } from "react";
 import * as m from "motion/react-m";
 
 const MOTION = { div: m.div, li: m.li, tr: m.tr } as const;
@@ -19,19 +19,21 @@ export function Stagger({
   as = "div",
   className,
 }: {
-  children: React.ReactNode[];
+  children?: React.ReactNode;
   limit?: number;
   step?: number;
   as?: "div" | "ul" | "tbody";
   className?: string;
 }) {
   // Only items present on first render animate in; later additions render plain.
-  const [initialCount] = useState(children.length);
+  const [initialCount] = useState(() => Children.count(children));
   const Wrapper = as;
 
   return (
     <Wrapper className={className}>
-      {children.map((child, i) => {
+      {Children.toArray(children).map((child, i) => {
+        // toArray assigns stable keys to elements; primitives need a Fragment key.
+        if (!isValidElement(child)) return <Fragment key={i}>{child}</Fragment>;
         if (i >= limit) return child;
         const motionProps = {
           "data-stagger": "",
@@ -40,15 +42,14 @@ export function Stagger({
           transition: { delay: i * step, duration: 0.25 },
         };
         if (as === "div") {
-          const key = (child as { key?: React.Key | null } | null)?.key ?? i;
           return (
-            <m.div key={key} {...motionProps}>
+            <m.div key={child.key ?? i} {...motionProps}>
               {child}
             </m.div>
           );
         }
         const tag: Tag = as === "ul" ? "li" : "tr";
-        if (isValidElement(child) && child.type === tag) {
+        if (child.type === tag) {
           const Item = MOTION[tag] as React.ElementType;
           const { children: inner, ...rest } = child.props as Record<string, unknown> & { children?: React.ReactNode };
           return (
