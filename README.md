@@ -310,6 +310,14 @@ enable basic auth if you are sharing the deployment with testers.
 
 Автоподача працює лише через локальний worker: `DIRECT_APP_URL` і `DIRECT_WORKER_TOKEN` у `.env`, потім `npm run direct:worker`.
 
+Важливі налаштування:
+
+- Увімкни **Fluid compute** у Vercel (Project Settings → Functions). Без нього Hobby обмежує функції 60 секундами, і `maxDuration = 120` для тіку не спрацює.
+- pg_cron має звертатися до production-домену, який не закритий **Deployment Protection** (інакше запит `/api/direct/tick` отримає 401 від Vercel). Значення `direct_app_url` у Vault: саме цей домен.
+- У Supabase (Settings → API) `Max rows` має лишатися не меншим за 1000: `pageAll` у `src/lib/direct/db.ts` читає сторінками по 1000 рядків.
+- `0002_cron.sql` створює розширення як у документації Supabase: `pg_cron` у схемі `pg_catalog`, `pg_net` у схемі `extensions`.
+- Резюме: PDF до 4 MB (Vercel відхиляє тіла запитів понад 4.5 MB).
+
 Бюджет безкоштовних планів:
 
 - Vercel Hobby: 360 GB-год пам'яті та 4 год CPU на місяць. Тік іде кожні 10 хвилин і обмежений 80 секундами роботи (`maxDuration = 120`). ATS і стартап-джерела перевіряються кожні `intervalMinutes` (за замовчуванням 30, дозволено 10..1440), HTML-сторінки та DOU-фолбек раз на 12 годин.
