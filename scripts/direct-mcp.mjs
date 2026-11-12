@@ -1,12 +1,15 @@
 // MCP server over the direct job monitor, for Claude Code and other MCP clients (stdio).
-// Reads and writes Supabase directly (SUPABASE_URL / SUPABASE_SERVICE_KEY from the env or .env),
+// Reads and writes Supabase directly (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY from the env or .env),
 // so it works without the app running. The one write, marking a job viewed, updates the same row the UI does.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { jobDetails, monitorStatus, searchJobs } from '../src/lib/direct/mcp.ts';
-import { loadStateForMcp, setViewed } from '../src/lib/direct/db.ts';
-const readState=loadStateForMcp;
+import { jobDetailsOf, monitorStatus, searchJobs, ttlCache } from '../src/lib/direct/mcp.ts';
+import { getApplicationByJob, getJob, loadStateForMcp, setViewed } from '../src/lib/direct/db.ts';
+// The full state (with descriptions) is heavy: reuse it for 60 s. Status only needs light job rows.
+const full=ttlCache(()=>loadStateForMcp(),60000);
+const light=ttlCache(()=>loadStateForMcp({withDescriptions:false}),60000);
+const readState=()=>full.get();
 const json=data=>({content:[{type:'text',text:JSON.stringify(data,null,2)}]});
 const fail=message=>({content:[{type:'text',text:message}],isError:true});
 const guard=fn=>async args=>{try{return await fn(args);}catch(e){return fail(e.message);}};
@@ -32,13 +35,13 @@ server.registerTool('get_job',{
  description:'Full description, match evidence and application status for one job id from search_jobs.',
  inputSchema:{id:z.string()},
  annotations:{readOnlyHint:true},
-},guard(async({id})=>{const job=jobDetails(await readState(),id);return job?json(job):fail(`No job with id ${id}`);}));
+},guard(async({id})=>{const job=await getJob(id);return job?json(jobDetailsOf(job,await getApplicationByJob(id))):fail(`No job with id ${id}`);}));
 server.registerTool('monitor_status',{
  title:'Monitor status',
  description:'Counts of open, matching, new and unviewed jobs, source health, last scan time and whether the worker is alive.',
  inputSchema:{},
  annotations:{readOnlyHint:true},
-},guard(async()=>json(monitorStatus(await readState()))));
+},guard(async()=>json(monitorStatus(await light.get()))));
 server.registerTool('mark_viewed',{
  title:'Mark job viewed',
  description:'Mark a job as viewed (or not) so it drops out of the default search.',
@@ -46,6 +49,7 @@ server.registerTool('mark_viewed',{
  annotations:{idempotentHint:true},
 },guard(async({id,viewed=true})=>{
  await setViewed(id,viewed);
+ full.clear();light.clear();
  return json({ok:true,id,viewed});
 }));
 await server.connect(new StdioServerTransport());

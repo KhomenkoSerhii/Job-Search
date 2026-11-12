@@ -90,3 +90,35 @@ describe("searchJobs group filter", () => {
     expect(searchJobs(s, {}).total).toBe(2);
   });
 });
+
+describe("jobDetailsOf and ttlCache", () => {
+  it("matches jobDetails for the same job and application", async () => {
+    const { jobDetailsOf } = await import("../mcp");
+    const s = state([job({ id: "b" })]);
+    expect(jobDetailsOf(s.jobs[0], s.applications[0])).toEqual(jobDetails(s, "b"));
+    expect(jobDetailsOf(s.jobs[0], null)?.application).toBeNull();
+  });
+
+  it("caches within the ttl, reloads after it or after clear", async () => {
+    const { ttlCache } = await import("../mcp");
+    let t = 0;
+    let loads = 0;
+    const cache = ttlCache(async () => ++loads, 60_000, () => t);
+    expect(await cache.get()).toBe(1);
+    t = 59_000;
+    expect(await cache.get()).toBe(1);
+    t = 60_000;
+    expect(await cache.get()).toBe(2);
+    cache.clear();
+    expect(await cache.get()).toBe(3);
+  });
+
+  it("does not cache a failed load", async () => {
+    const { ttlCache } = await import("../mcp");
+    let calls = 0;
+    const cache = ttlCache(async () => { if (++calls === 1) throw new Error("down"); return calls; }, 60_000);
+    await expect(cache.get()).rejects.toThrow("down");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await cache.get()).toBe(2);
+  });
+});

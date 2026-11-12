@@ -1,7 +1,7 @@
 // Read-only queries behind the direct-jobs MCP server (scripts/direct-mcp.mjs).
 // Only job and source data leaves this module; candidate details never do.
 // Imports keep explicit .ts extensions so plain Node (type stripping) can load it.
-import type { DirectJob, DirectState } from "./types";
+import type { Application, DirectJob, DirectState } from "./types";
 import { jobFlags } from "./flags.ts";
 
 export interface JobQuery {
@@ -50,10 +50,14 @@ export function searchJobs(state: DirectState, q: JobQuery) {
 export function jobDetails(state: DirectState, id: string) {
   const job = state.jobs.find((j) => j.id === id);
   if (!job) return null;
-  const application = state.applications.find((a) => a.jobId === id);
+  return jobDetailsOf(job, state.applications.find((a) => a.jobId === id));
+}
+
+/** Same output as jobDetails, for callers that fetched one job and its application directly. */
+export function jobDetailsOf(job: DirectJob, application: Application | null | undefined) {
   return {
     ...summary(job), applyUrl: job.applyUrl, published: job.published,
-    description: job.description.slice(0, MAX_DESCRIPTION), match: job.match,
+    description: (job.description ?? "").slice(0, MAX_DESCRIPTION), match: job.match,
     application: application ? { status: application.status, message: application.message, updatedAt: application.updatedAt } : null,
   };
 }
@@ -78,5 +82,24 @@ export function monitorStatus(state: DirectState, now = Date.now()) {
     fullScan: state.fullScan
       ? { status: state.fullScan.status, done: Object.keys(state.fullScan.completed).length, total: state.fullScan.sourceIds.length }
       : null,
+  };
+}
+
+/** Memoises an async loader for ttlMs; clear() drops the value (call after a write). */
+export function ttlCache<T>(load: () => Promise<T>, ttlMs: number, now: () => number = Date.now) {
+  let value: Promise<T> | null = null;
+  let at = 0;
+  return {
+    get(): Promise<T> {
+      if (!value || now() - at >= ttlMs) {
+        at = now();
+        const fresh = load();
+        value = fresh;
+        // A failed load must not be served from cache.
+        fresh.catch(() => { if (value === fresh) value = null; });
+      }
+      return value;
+    },
+    clear() { value = null; },
   };
 }
