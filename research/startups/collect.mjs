@@ -2,6 +2,7 @@
 // Collects startups that are hiring and whose jobs are readable through a public ATS API.
 // Sources: Y Combinator hiring list (yc-oss community API) + Hacker News "Who is hiring?" threads.
 // Usage: node research/startups/collect.mjs   (writes research/startups/startups.json next to this file)
+//        node research/startups/collect.mjs --supabase   (also upserts into Supabase; needs SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY)
 
 import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -40,6 +41,7 @@ const DOMAIN_TO_PROVIDER = {
 const RESERVED_SLUGS = new Set(["embed", "js", "api", "v0", "v1", "jobs", "postings", "widget"]);
 
 const startedAt = Date.now();
+const toSupabase = process.argv.includes("--supabase");
 let requestCount = 0;
 
 // ---------- helpers ----------
@@ -273,25 +275,76 @@ async function collectHN() {
   });
 }
 
-await collectYC();
-await collectHN();
-
 const SOURCE_ORDER = { yc: 0, hn: 1 };
-const entries = [...results.values()]
-  .filter((e) => e.relevantJobs >= 1)
-  .map((e) => ({ ...e, sources: [...e.sources].sort((a, b) => SOURCE_ORDER[a] - SOURCE_ORDER[b]) }))
-  .sort((a, b) => b.relevantJobs - a.relevantJobs || b.jobs - a.jobs);
+const SUPABASE_ATS_RE = /^(lever|ashby|greenhouse|workable|smartrecruiters):[^:\s/]+$/;
 
-await writeFile(OUT, JSON.stringify(entries, null, 2) + "\n");
+async function main() {
+  const startedIso = new Date(startedAt).toISOString();
+  let db = null;
+  let ids = null;
+  try {
+    if (toSupabase) {
+      // Loaded lazily so plain mode never needs Supabase env. The first write fails fast when env is missing.
+      db = await import("../../src/lib/direct/db.ts");
+      ids = await import("../../src/lib/direct/ids.ts");
+      await db.setStartupsRefresh({ status: "running", startedAt: startedIso });
+    }
 
-const byAts = {};
-const bySource = { yc: 0, hn: 0 };
-for (const e of entries) {
-  const p = e.ats.split(":")[0];
-  byAts[p] = (byAts[p] ?? 0) + 1;
-  for (const s of e.sources) bySource[s]++;
+    await collectYC();
+    await collectHN();
+
+    const entries = [...results.values()]
+      .filter((e) => e.relevantJobs >= 1)
+      .map((e) => ({ ...e, sources: [...e.sources].sort((a, b) => SOURCE_ORDER[a] - SOURCE_ORDER[b]) }))
+      .sort((a, b) => b.relevantJobs - a.relevantJobs || b.jobs - a.jobs);
+
+    await writeFile(OUT, JSON.stringify(entries, null, 2) + "\n");
+
+    const byAts = {};
+    const bySource = { yc: 0, hn: 0 };
+    for (const e of entries) {
+      const p = e.ats.split(":")[0];
+      byAts[p] = (byAts[p] ?? 0) + 1;
+      for (const s of e.sources) bySource[s]++;
+    }
+    const totalRelevant = entries.reduce((sum, e) => sum + e.relevantJobs, 0);
+    log(`Done in ${((Date.now() - startedAt) / 60000).toFixed(1)} min, ${requestCount} HTTP requests`);
+    console.log(JSON.stringify({ ...counts, entries: entries.length, byAts, bySource, totalRelevant }, null, 2));
+    console.log(`Wrote ${entries.length} entries to ${OUT}`);
+
+    if (toSupabase) {
+      // Map to the direct_sources row shape; dedupe by the same id the app derives for a public ATS board.
+      const byId = new Map();
+      for (const e of entries) {
+        if (!SUPABASE_ATS_RE.test(e.ats)) continue;
+        const url = ids.atsUrl(e.ats);
+        const id = ids.idFor(ids.canonical(url));
+        if (!byId.has(id)) byId.set(id, { id, name: e.name, ats: e.ats, url });
+      }
+      const count = await db.upsertStartups([...byId.values()]);
+      await db.setStartupsRefresh({
+        status: "done",
+        startedAt: startedIso,
+        finishedAt: new Date().toISOString(),
+        count,
+      });
+      log(`Supabase: upserted ${count} startups`);
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`Startups refresh failed: ${message}`);
+    if (db) {
+      await db
+        .setStartupsRefresh({
+          status: "error",
+          startedAt: startedIso,
+          finishedAt: new Date().toISOString(),
+          error: message.slice(0, 300),
+        })
+        .catch(() => {});
+    }
+    process.exit(1);
+  }
 }
-const totalRelevant = entries.reduce((sum, e) => sum + e.relevantJobs, 0);
-log(`Done in ${((Date.now() - startedAt) / 60000).toFixed(1)} min, ${requestCount} HTTP requests`);
-console.log(JSON.stringify({ ...counts, entries: entries.length, byAts, bySource, totalRelevant }, null, 2));
-console.log(`Wrote ${entries.length} entries to ${OUT}`);
+
+await main();
