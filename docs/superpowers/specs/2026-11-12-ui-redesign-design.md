@@ -4,7 +4,7 @@
 A modern look for the whole app with motion, without changing what the app does:
 - light theme "glass", dark theme "bento", switchable from the header;
 - every action button lives in the footer of the block it acts on;
-- tabs change with a 3D "depth" transition; cards tilt in 3D under the pointer.
+- tabs change with a 3D "depth" transition; cards use the spotlight / accent-border hover (tilt was dropped).
 
 Scope: the app shell (header, tabs, first-steps strip, footer), all seven tabs
 (Google, Jobs, Direct, Startups, Board, Resources, Threads), the modals
@@ -21,10 +21,10 @@ keys' meaning, `?tab=` URL sync, localStorage keys and product-tour anchors
 - Tab transition: **depth** — the old tab recedes (translateZ ≈ −260 px,
   rotateX ≈ 18°, blur 4 px, fade out) while the new one approaches from
   translateZ ≈ +220 px to rest; ~450 ms, ease `cubic-bezier(.6,0,.2,1)`.
-- **3D card tilt** under the pointer: on board cards, Direct/Startups job
-  cards and resource cards. The Jobs tab is a table on desktop: rows get a
-  hover highlight and lift, not tilt (its mobile cards are touch-only, where
-  tilt is off anyway).
+- **Card hover**: the owner replaced the 3D tilt with the previous spotlight
+  hover (pointer-following green glow) on Direct/Startups job cards and an
+  accent border hover on Board and Resource cards. `TiltCard`/`useTilt` were
+  removed. The Jobs tab table keeps its row hover highlight.
 - Animation library: **`motion`** (`motion@^14.12.0`, formerly framer-motion),
   loaded with `LazyMotion` + `domAnimation` features and the `m.*` components to
   keep the bundle small.
@@ -68,11 +68,6 @@ keys' meaning, `?tab=` URL sync, localStorage keys and product-tour anchors
   is `position: sticky; bottom: 12px` with a translucent backdrop.
 - `StatTiles` — bento tiles `{ items: {label, value, tone?}[] }` with big
   numbers; used for Direct and Board counters.
-- `TiltCard` — wrapper that applies the pointer tilt (via `useTilt`).
-- `useTilt(ref, { max = 8, lift = 14 })` — pointer → rotateX/rotateY within
-  ±`max`°, translateZ `lift` px, spring back on leave. No-op when
-  `prefers-reduced-motion: reduce` or `(hover: none)`; tilt applies only while
-  hovered (no idle transforms).
 - `TabStage` — renders every tab's content and keeps all of them mounted
   (today `Tabs` hides inactive tabs with `hidden`, which preserves loaded jobs,
   form state and scroll; that must not regress). On tab change it animates the
@@ -120,20 +115,19 @@ changes. Per-item actions (star, applied, hide, open, delete…) stay on the ite
   close reversed. Radix dialogs keep their `data-state` CSS animations
   (tw-animate-css) — the depth effect is new keyframes in `globals.css`
   applied to `DialogContent`, not motion components.
-- Hover: buttons lift 1 px; cards tilt (`TiltCard`); dark theme cards gain
+- Hover: buttons lift 1 px; cards use spotlight / accent-border hover; dark theme cards gain
   `--glow` on hover.
 - Theme toggle: icon rotates/morphs; colours change with a 200 ms
   `transition: background-color, color, border-color`.
 - Reduced motion: `MotionConfig reducedMotion="user"` turns transforms into
-  opacity-only; `useTilt` disables itself; CSS transitions keep colour fades
+  opacity-only; CSS transitions keep colour fades
   only.
 - Performance: only `transform`/`opacity`/`filter` animate; `backdrop-filter`
   only on `Panel`s and the sticky footer, never on list cards.
 
 ## Testing
 - Unit (vitest + jsdom, existing setup): `Panel` renders title, count, footer
-  start/end, collapses; `useTilt` sets a transform on pointer move and does
-  nothing under reduced motion / hover:none; `TabStage` renders only the
+  start/end, collapses; `TabStage` renders only the
   active tab after the transition; `ThemeToggle` flips `mode`.
 - Existing tests keep passing (no behaviour change).
 - `scripts/screenshots.mjs`: also capture dark theme and the Direct tab
