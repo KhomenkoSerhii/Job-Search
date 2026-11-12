@@ -1,0 +1,77 @@
+{
+  "queries": {
+    "unfiltered": {
+      "pages": 499,
+      "records": 9980,
+      "checked_at": "2026-09-14T10:38:23Z",
+      "end_marker_received": true,
+      "coverage_note": "End marker received near 10000 entries, mid-alphabet; not proof of complete directory."
+    },
+    "size=%D0%B4%D0%BE+20": {
+      "end_marker_received": true,
+      "pages": 398,
+      "records": 7979,
+      "last_names": [
+        "Универсал Рекрутинг",
+        "Финансовый Персонал",
+        "сhichi"
+      ],
+      "checked_at": "2026-09-14T10:42:45Z"
+    },
+    "size=21%E2%80%9480": {
+      "end_marker_received": true,
+      "pages": 268,
+      "records": 5369,
+      "last_names": [
+        "Фриланс-компания \"Raxkor Creative Group\"",
+        "Щоденник",
+        "Южная рекламная группа"
+      ],
+      "checked_at": "2026-09-14T10:44:48Z"
+    },
+    "size=81%E2%80%94200": {
+      "end_marker_received": true,
+      "pages": 85,
+      "records": 1706,
+      "last_names": [
+        "Прайм-групп",
+        "СМАРТ МАШІНЕРІ СОЛЮШНС",
+        "ТОВ ТК Агроспейс"
+      ],
+      "checked_at": "2026-09-14T10:45:30Z"
+    },
+    "size=200%E2%80%94800": {
+      "end_marker_received": true,
+      "pages": 44,
+      "records": 883,
+      "last_names": [
+        "ПрАТ \"СК \"Саламандра\"",
+        "Центральний орган державної влади",
+        "ЭДС-групп"
+      ],
+      "checked_at": "2026-09-14T10:45:51Z"
+    },
+    "size=800%E2%80%941500": {
+      "end_marker_received": true,
+      "pages": 8,
+      "records": 167,
+      "last_names": [
+        "Ябко",
+        "Lucky Labs",
+        "ЧАО Бердянские жатки"
+      ],
+      "checked_at": "2026-09-14T10:45:55Z"
+    },
+    "size=1500%2B": {
+      "end_marker_received": true,
+      "pages": 13,
+      "records": 272,
+      "last_names": [
+        "ПИИ \"Билла-Украина\"",
+        "Телеконтакт",
+        "Фридом Финанс (Freedom Finance)"
+      ],
+      "checked_at": "2026-09-14T10:46:02Z"
+    }
+  }
+}

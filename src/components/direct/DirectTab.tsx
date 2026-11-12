@@ -4,6 +4,7 @@ import { Radio, RefreshCw, ArrowUpRight, Search, Play, Pause, Send, CheckCircle2
 import { sourceIssue, issueLabels } from "@/lib/direct/issues";
 import { filterJobs, startupIds } from "@/lib/direct/filter";
 import { DirectJobCards } from "./DirectJobCards";
+import { FullScanPanel } from "./FullScanPanel";
 import { useNow } from '@/hooks/useNow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,11 +46,7 @@ export default function DirectTab(){
    </div>
    <div className="mt-6 grid grid-cols-2 gap-5 border-t border-(--border) pt-5 md:grid-cols-4">{[[data.sources.filter(s=>s.status==='ok').length,'джерел успішно читаються'],[data.jobs.filter(j=>j.isNew&&!j.closed&&j.match.kind==='match').length,'нових збігів'],[data.applications.filter(a=>a.status==='submitted').length,'заявок підтверджено'],[data.sources.length,'сайтів у базі']].map(([n,l])=><div key={l}><div className="font-mono text-2xl font-semibold">{n}</div><div className="mt-1 text-xs text-(--muted)">{l}</div></div>)}</div>
   </div>
-  <div className={panel}>
-   <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Повний обхід бази</h3><p className="mt-1 text-sm text-(--muted)">Старі вакансії видаляються, усі ввімкнені компанії скануються заново партіями по 10. Подача заявок на паузі.</p></div>
-   <div className="flex flex-wrap gap-2">{!data.fullScan||data.fullScan.status==='completed'?<Button disabled={busy} onClick={()=>action({action:'full_start'})}>Просканувати всю базу</Button>:<Button disabled={busy} variant="outline" onClick={()=>action({action:data.fullScan?.status==='running'?'full_pause':'full_resume'})}>{data.fullScan.status==='running'?'Пауза обходу':'Продовжити обхід'}</Button>}</div></div>
-   {data.fullScan?<div className="mt-4"><div className="mb-2 flex flex-wrap justify-between gap-2 text-sm"><span>{data.fullScan.status==='completed'?'Обхід завершено':data.fullScan.status==='paused'?'Обхід на паузі':'Обхід триває'} · {Object.keys(data.fullScan.completed).length} / {data.fullScan.sourceIds.length}</span><span>Залишилося: {data.fullScan.sourceIds.length-Object.keys(data.fullScan.completed).length}</span></div><progress className="h-2 w-full accent-(--accent-2)" aria-label="Прогрес повного обходу" max={Math.max(1,data.fullScan.sourceIds.length)} value={Object.keys(data.fullScan.completed).length}/><div className="mt-2 flex flex-wrap gap-4 text-xs text-(--muted)"><span>Успішно: {Object.values(data.fullScan.completed).filter(x=>x==='ok').length}</span><span>Не вдалося прочитати: {Object.values(data.fullScan.completed).filter(x=>x==='error').length}</span><span>Пропущено: {Object.values(data.fullScan.completed).filter(x=>x==='skipped').length}</span></div>{data.fullScan.status==='paused'?<p className="mt-2 text-xs text-(--muted)">Поточна партія може завершитися; нові партії не запускаються.</p>:null}</div>:null}
-  </div>
+  <FullScanPanel scan={data.fullScan} busy={busy} title="Повний обхід бази" description="Старі вакансії видаляються, усі ввімкнені компанії скануються заново партіями по 10. Стартапи не зачіпаються. Подача заявок на паузі." startLabel="Просканувати всю базу" onAction={a=>void action({action:a})}/>
   <div className={panel}>
    <p className="text-sm">Моніторинг повторно перевіряє робочі джерела з інтервалом {data.settings.intervalMinutes} хв; затримка можлива через чергу та відповіді сайтів. Нові збіги з’являються тут після перевірки, вкладка оновлюється кожні 15 секунд.</p>
    <div className="mt-3 flex flex-wrap gap-3 text-xs">{Object.entries(issueLabels).map(([key,label])=><span key={key}>{label}: {data.sources.filter(s=>s.status!=='ok'&&s.error&&sourceIssue(s.error)===key).length}</span>)}</div>

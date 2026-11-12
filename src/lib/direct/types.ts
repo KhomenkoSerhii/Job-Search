@@ -26,6 +26,10 @@ export interface FullScan {
 export interface DirectState {
   version: 1; sources: DirectSource[]; jobs: DirectJob[]; applications: Application[];
   settings: { monitoring: boolean; autoApply: boolean; intervalMinutes: number; dailyLimit: number };
+  /** Scan lane of startup sources; the main lane keeps the top-level scanLease/scanLeaseId/fullScan. */
+  startupsScan?: LaneState;
   candidate: Candidate; workerMode?: "scan-only" | "applications"; workerHeartbeat?: string; lastScan?: string; scanLease?: number; scanLeaseId?: string; fullScan?: FullScan; startupsRefresh?: { status: "running" | "done" | "error"; startedAt: string; finishedAt?: string; error?: string; count?: number };
   totalCatalog: number;
 }
+export type Lane = "main" | "startups";
+export interface LaneState { scanLease?: number; scanLeaseId?: string; fullScan?: FullScan }

@@ -125,3 +125,58 @@ describe('startup sources',()=>{
   expect(Date.parse(mocks.state.sources[0].nextCheck!)-start).toBeGreaterThanOrEqual(3600000);
  });
 });
+describe('independent scan lanes',()=>{
+ const startupJob={...job,url:'https://jobs.startup.com/1'};
+ beforeEach(()=>{
+  mocks.state.sources.push({id:'st',name:'Startup',url:'https://startup.com',ats:'ashby:startup',enabled:true,status:'pending',known:{},group:'startups'});
+  mocks.fetch.mockImplementation(async(src:{id:string})=>src.id==='st'?{jobs:[startupJob],url:'https://startup.com',ats:'ashby:startup',complete:true}:{jobs:[job],url:'https://example.com',ats:'lever:example',complete:true});
+ });
+ it('a main full scan keeps startup jobs and baselines and does not queue startups',async()=>{
+  await scan();expect(mocks.state.jobs.map(j=>j.sourceId).sort()).toEqual(['s','st']);
+  await fullScanAction('start');
+  expect(mocks.state.jobs.map(j=>j.sourceId)).toEqual(['st']);
+  expect(mocks.state.fullScan!.sourceIds).toEqual(['s']);
+  expect(mocks.state.sources.find(x=>x.id==='st')!.baseline).toBe(true);
+ });
+ it('scans the startups lane while the main lease is held',async()=>{
+  mocks.state.scanLease=Date.now()+60000;mocks.state.scanLeaseId='other';
+  await scan();
+  expect(mocks.fetch).toHaveBeenCalledTimes(1);expect(mocks.state.jobs.map(j=>j.sourceId)).toEqual(['st']);
+  expect(mocks.state.scanLeaseId).toBe('other');expect(mocks.state.startupsScan!.scanLease).toBeUndefined();
+ });
+ it('runs and completes each lane full scan on its own',async()=>{
+  mocks.state.settings.monitoring=false;
+  await fullScanAction('start','startups');
+  expect(mocks.state.fullScan).toBeUndefined();expect(mocks.state.startupsScan!.fullScan!.sourceIds).toEqual(['st']);
+  await scan();
+  expect(mocks.fetch).toHaveBeenCalledTimes(1);expect(mocks.state.startupsScan!.fullScan!.status).toBe('completed');
+  await fullScanAction('pause','startups').catch(()=>{});
+  await fullScanAction('start');await fullScanAction('pause');await scan();
+  expect(mocks.fetch).toHaveBeenCalledTimes(1);expect(mocks.state.fullScan!.status).toBe('paused');
+ });
+ it('blocks applications while either lane runs a full scan',async()=>{
+  await scan();enqueue(mocks.state,mocks.state.jobs.find(j=>j.sourceId==='s')!.id);
+  mocks.state.startupsScan={fullScan:{id:'f',status:'running',startedAt:new Date().toISOString(),sourceIds:['st'],completed:{}}};
+  expect(await claim()).toBeNull();
+ });
+ it('moves startups out of an existing main full scan and makes pending ones due',async()=>{
+  mocks.state.settings.monitoring=false;
+  const st=mocks.state.sources.find(x=>x.id==='st')!;st.nextCheck=new Date(Date.now()+3600000).toISOString();
+  mocks.state.fullScan={id:'full',status:'running',startedAt:new Date().toISOString(),sourceIds:['s','st'],completed:{s:'ok'}};
+  await scan();
+  expect(mocks.state.fullScan.sourceIds).toEqual(['s']);expect(mocks.state.fullScan.status).toBe('completed');
+  expect(mocks.fetch).not.toHaveBeenCalled();expect(st.nextCheck).toBeUndefined();
+ });
+});
+describe('viewed marks across a full scan',()=>{
+ it('keeps viewed jobs and their mark after the rescan',async()=>{
+  await scan();mocks.state.jobs[0].viewed=true;
+  await fullScanAction('start');expect(mocks.state.jobs).toHaveLength(1);
+  await scan();expect(mocks.state.jobs).toHaveLength(1);expect(mocks.state.jobs[0].viewed).toBe(true);expect(mocks.state.jobs[0].closed).toBe(false);
+ });
+ it('closes a viewed job that is gone from its board',async()=>{
+  await scan();mocks.state.jobs[0].viewed=true;
+  await fullScanAction('start');mocks.fetch.mockResolvedValue({jobs:[],url:'https://example.com',ats:'lever:example',complete:true});
+  await scan();expect(mocks.state.jobs[0].closed).toBe(true);
+ });
+});

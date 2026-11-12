@@ -6,7 +6,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { DATA_DIR, readState, transaction, startupCount } from '@/lib/direct/store';
 import { refreshStatus } from '@/lib/direct/startups-refresh';
-import { scan, scanSource, snapshot, enqueue, claim, fullScanAction } from '@/lib/direct/monitor';
+import { scan, scanSource, snapshot, enqueue, claim, fullScanAction, fullScanRunning } from '@/lib/direct/monitor';
 import type { ApplicationStatus } from '@/lib/direct/types';
 export const runtime='nodejs';
 export const maxDuration=240;
@@ -36,7 +36,7 @@ function launchStartupsRefresh(){
 const error=(e:unknown)=>NextResponse.json({error:e instanceof Error?e.message:String(e)},{status:400});
 export async function GET(request:Request){try{
  const {token}=await access(request);const action=new URL(request.url).searchParams.get('action');
- if(action==='status'){const s=await readState();return NextResponse.json({settings:s.settings,fullScan:{status:s.fullScan?.status}},{headers:{'Cache-Control':'no-store'}});}
+ if(action==='status'){const s=await readState();return NextResponse.json({settings:s.settings,fullScan:{status:fullScanRunning(s)?'running':s.fullScan?.status}},{headers:{'Cache-Control':'no-store'}});}
  if(action==='resume'){await access(request,true);return new Response(await readFile(path.join(DATA_DIR,'resume.pdf')),{headers:{'Content-Type':'application/pdf','Cache-Control':'no-store'}});}
  const response=NextResponse.json(await snapshot());response.cookies.set('direct_access',token,{httpOnly:true,sameSite:'strict',path:'/api/direct',maxAge:86400});response.headers.set('Cache-Control','no-store');return response;
  }catch(e){return error(e);}}
@@ -54,7 +54,7 @@ export async function POST(request:Request){try{
    let start=false;await transaction(s=>{if(!s.workerHeartbeat||Date.now()-Date.parse(s.workerHeartbeat)>300000){s.workerHeartbeat=new Date().toISOString();start=true;}s.settings.monitoring=true;});
    if(start){const log=openSync(path.join(DATA_DIR,'worker.log'),'a',0o600);try{const child=spawn(process.execPath,[path.join(process.cwd(),'scripts/direct-worker.mjs'),'--scan-only'],{cwd:process.cwd(),detached:true,stdio:['ignore',log,log],env:{...process.env,DIRECT_APP_URL:new URL(request.url).origin,DIRECT_DATA_DIR:DATA_DIR}});child.on('error',()=>{});child.unref();}finally{closeSync(log);}}break;
   }
-  case 'full_start':case 'full_pause':case 'full_resume':await fullScanAction(body.action==='full_start'?'start':body.action==='full_pause'?'pause':'resume');if(body.action!=='full_pause'){const s=await readState();if(!s.workerHeartbeat||Date.now()-Date.parse(s.workerHeartbeat)>300000)launchMonitor(request,true);}break;
+  case 'full_start':case 'full_pause':case 'full_resume':await fullScanAction(body.action==='full_start'?'start':body.action==='full_pause'?'pause':'resume',body.lane==='startups'?'startups':'main');if(body.action!=='full_pause'){const s=await readState();if(!s.workerHeartbeat||Date.now()-Date.parse(s.workerHeartbeat)>300000)launchMonitor(request,true);}break;
   case 'startups_refresh':{
    await transaction(s=>{if(refreshStatus(s.startupsRefresh)==='running')throw new Error('Оновлення списку стартапів уже триває');s.startupsRefresh={status:'running',startedAt:new Date().toISOString()};});
    launchStartupsRefresh();break;
