@@ -55,6 +55,8 @@ const en: Record<string, string> = {
     "File an issue here. You can replay this tour any time with the question mark button. Good luck with the search!",
 
   // ---- GoogleTab ----
+  "google.searchTitle": "Google search",
+  "google.dateNoteSummary": "About date filters",
   "google.paramsTitle": "Search parameters",
   "google.keywordsLabel": "Keywords (roles, joined by OR)",
   "google.syncFromFilters": "from the Jobs tab filters",
@@ -74,9 +76,9 @@ const en: Record<string, string> = {
   "google.dateNoteSuffix":
     "operator right in the query — you can see and edit it. Google still relies on its own page-indexing date; the exact publish date is on the",
   "google.platformsTitle": "Platforms / ATS",
-  "google.actionTitle": "Action",
+  "google.actionTitle": "Queries",
   "google.openAll": "Open search (new tab)",
-  "google.orClickBelow": "or click a link above ↑",
+  "google.orClickBelow": "or open the ones you need on the right →",
   "google.wordsWarning":
     "The query has {n} words — Google only considers ~32, the rest will be ignored. Remove some platforms/keywords.",
   "google.weakIndexWarning":
@@ -116,6 +118,8 @@ const en: Record<string, string> = {
   "filters.withSalary": "Only with salary",
 
   // ---- JobsTab ----
+  "jobs.formatsSummary": "Formats",
+  "jobs.searchTitle": "Job search",
   "jobs.companiesTitle": "Companies",
   "jobs.companiesLabel": "Company list (one per line: platform:slug)",
   "jobs.formatsNoteHtml":

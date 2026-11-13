@@ -22,6 +22,11 @@ import {
   effectiveDate,
 } from "@/lib/google-query";
 import { Panel, PanelFooter } from "@/components/layout/Panel";
+import {
+  SidebarLayout,
+  SIDEBAR_PANEL_CLASS,
+  SIDEBAR_BODY_CLASS,
+} from "@/components/layout/SidebarLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -267,255 +272,272 @@ export function GoogleTab() {
   }
 
   return (
-    <div>
-      <Panel title={t("google.paramsTitle")} className="mb-4.5">
-        <div className="mb-3.5">
-          <Label className="mb-1.5">
-            {t("google.keywordsLabel")}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={syncKeywordsFromApi}
-              title={t("google.syncFromFiltersTitle")}
-              className="ml-2 h-7 text-xs"
-            >
-              <ArrowLeftRight size={12} className="inline shrink-0" />{" "}
-              {t("google.syncFromFilters")}
-            </Button>
-          </Label>
-          <Textarea
-            value={state.keywords}
-            onChange={(e) =>
-              setState((s) => ({ ...s, keywords: e.target.value }))
-            }
-            className="min-h-[54px] resize-y"
-          />
-        </div>
-        <div className="mb-3.5 flex flex-wrap gap-3.5">
-          <div className="min-w-[200px] flex-1">
-            <Label className="mb-1.5">{t("google.excludeLabel")}</Label>
-            <Input
-              type="text"
-              value={state.exclude}
-              onChange={(e) =>
-                setState((s) => ({ ...s, exclude: e.target.value }))
-              }
-              placeholder='-intern -staff -"qa engineer"'
-            />
-          </div>
-          <div className="min-w-[200px] flex-1">
-            <Label className="mb-1.5">{t("google.locationLabel")}</Label>
-            <Input
-              type="text"
-              value={state.location}
-              onChange={(e) =>
-                setState((s) => ({ ...s, location: e.target.value }))
-              }
-            />
-          </div>
-          <div className="min-w-[200px] flex-1">
-            <Label className="mb-1.5">{t("google.dateLabel")}</Label>
-            <Select
-              value={state.date || "any"}
-              onValueChange={(v) =>
-                setState((s) => ({ ...s, date: v === "any" ? "" : v }))
-              }
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue>
-                  {DATE_OPTIONS.find((o) => o.value === state.date)?.label}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {DATE_OPTIONS.map((o) => (
-                  <SelectItem key={o.value || "any"} value={o.value || "any"}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-4">
-          <Label className="cursor-pointer font-semibold">
-            <Checkbox
-              checked={state.intitle}
-              onCheckedChange={(c) =>
-                setState((s) => ({ ...s, intitle: c === true }))
-              }
-            />
-            {t("google.intitleLabel")}
-          </Label>
-          <Label className="cursor-pointer font-semibold">
-            <Checkbox
-              checked={state.expandLoc}
-              onCheckedChange={(c) =>
-                setState((s) => ({ ...s, expandLoc: c === true }))
-              }
-            />
-            {t("google.expandLocLabel")}
-          </Label>
-          <Label className="cursor-pointer font-semibold">
-            <Checkbox
-              checked={state.combined}
-              onCheckedChange={(c) =>
-                setState((s) => ({ ...s, combined: c === true }))
-              }
-            />
-            {t("google.combinedLabel")}
-          </Label>
-        </div>
-        <div className="mt-2.5 inline-flex flex-wrap items-center gap-1 text-xs text-(--muted)">
-          {t("google.dateNotePrefix")} <b>after:</b>{" "}
-          {t("google.dateNoteSuffix")}{" "}
-          <Zap size={12} className="inline shrink-0" /> {t("tabs.jobs")}.
-        </div>
-      </Panel>
-
-      <Panel title={t("google.platformsTitle")} className="mb-4.5">
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-2">
-          {PLATFORMS.map((p) => {
-            const on = state.selected.includes(p.id);
-            return (
-              <label
-                key={p.id}
-                className="flex cursor-pointer items-start gap-2.5 card-surface rounded-[10px] px-3 py-2.5 hover:border-(--accent)"
-              >
-                <Checkbox
-                  checked={on}
-                  onCheckedChange={() => togglePlatform(p.id)}
-                  className="mt-0.5"
-                />
-                <span>
-                  <span className="block text-[13.5px] font-semibold">
-                    {p.name}
-                  </span>
-                  <span className="block text-[11px] text-(--muted)">
-                    site:{p.site}
-                  </span>
-                  <span
-                    className={
-                      "block text-[11px] " +
-                      (p.warn ? "text-[#d97706]" : "text-(--muted)")
-                    }
-                  >
-                    {p.note}
-                  </span>
+    <SidebarLayout
+      sidebar={
+        <Panel
+          title={t("google.searchTitle")}
+          className={SIDEBAR_PANEL_CLASS}
+          bodyClassName={SIDEBAR_BODY_CLASS}
+          footer={
+            <PanelFooter
+              start={
+                <span className="text-xs text-(--muted)">
+                  {t("google.orClickBelow")}
                 </span>
-              </label>
-            );
-          })}
-        </div>
-      </Panel>
-
-      <Panel
-        title={t("google.actionTitle")}
-        className="mb-4.5"
-        footer={
-          <PanelFooter
-            start={
-              <span className="text-xs text-(--muted)">
-                {t("google.orClickBelow")}
-              </span>
-            }
-            end={
-              <Button onClick={openAll}>
-                <ExternalLink size={14} className="inline shrink-0" />{" "}
-                {t("google.openAll")}
-              </Button>
-            }
-          />
-        }
-      >
-        <div className="flex flex-col gap-2">
-          {selectedPlatforms.length === 0 ? null : (
-            <>
-              {combined ? (
-                <>
-                  <LinkRow
-                    tag={
-                      <>
-                        <Globe size={12} className="inline shrink-0" />{" "}
-                        {t("google.combinedLabel")}
-                      </>
-                    }
-                    query={combinedQuery}
-                    openKey="combined"
-                    onOpen={markOpened}
-                    openedAt={openedLog["combined"]}
+              }
+              end={
+                <Button onClick={openAll}>
+                  <ExternalLink size={14} className="inline shrink-0" />{" "}
+                  {t("google.openAll")}
+                </Button>
+              }
+            />
+          }
+        >
+          <section>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">
+              {t("google.paramsTitle")}
+            </h3>
+            <div className="mb-3.5">
+              <Label className="mb-1.5">
+                {t("google.keywordsLabel")}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={syncKeywordsFromApi}
+                  title={t("google.syncFromFiltersTitle")}
+                  className="ml-2 h-7 text-xs"
+                >
+                  <ArrowLeftRight size={12} className="inline shrink-0" />{" "}
+                  {t("google.syncFromFilters")}
+                </Button>
+              </Label>
+              <Textarea
+                value={state.keywords}
+                onChange={(e) =>
+                  setState((s) => ({ ...s, keywords: e.target.value }))
+                }
+                className="min-h-[54px] resize-y"
+              />
+            </div>
+            <div className="mb-3.5 flex flex-col gap-3.5">
+              <div className="min-w-0">
+                <Label className="mb-1.5">{t("google.excludeLabel")}</Label>
+                <Input
+                  type="text"
+                  value={state.exclude}
+                  onChange={(e) =>
+                    setState((s) => ({ ...s, exclude: e.target.value }))
+                  }
+                  placeholder='-intern -staff -"qa engineer"'
+                />
+              </div>
+              <div className="min-w-0">
+                <Label className="mb-1.5">{t("google.locationLabel")}</Label>
+                <Input
+                  type="text"
+                  value={state.location}
+                  onChange={(e) =>
+                    setState((s) => ({ ...s, location: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="min-w-0">
+                <Label className="mb-1.5">{t("google.dateLabel")}</Label>
+                <Select
+                  value={state.date || "any"}
+                  onValueChange={(v) =>
+                    setState((s) => ({ ...s, date: v === "any" ? "" : v }))
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue>
+                      {DATE_OPTIONS.find((o) => o.value === state.date)?.label}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DATE_OPTIONS.map((o) => (
+                      <SelectItem
+                        key={o.value || "any"}
+                        value={o.value || "any"}
+                      >
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-4">
+              <Label className="cursor-pointer font-semibold">
+                <Checkbox
+                  checked={state.intitle}
+                  onCheckedChange={(c) =>
+                    setState((s) => ({ ...s, intitle: c === true }))
+                  }
+                />
+                {t("google.intitleLabel")}
+              </Label>
+              <Label className="cursor-pointer font-semibold">
+                <Checkbox
+                  checked={state.expandLoc}
+                  onCheckedChange={(c) =>
+                    setState((s) => ({ ...s, expandLoc: c === true }))
+                  }
+                />
+                {t("google.expandLocLabel")}
+              </Label>
+              <Label className="cursor-pointer font-semibold">
+                <Checkbox
+                  checked={state.combined}
+                  onCheckedChange={(c) =>
+                    setState((s) => ({ ...s, combined: c === true }))
+                  }
+                />
+                {t("google.combinedLabel")}
+              </Label>
+            </div>
+            <details className="mt-2.5 text-xs text-(--muted)">
+              <summary className="cursor-pointer select-none">
+                {t("google.dateNoteSummary")}
+              </summary>
+              <div className="mt-1.5">
+                {t("google.dateNotePrefix")} <b>after:</b>{" "}
+                {t("google.dateNoteSuffix")}{" "}
+                <Zap size={12} className="inline shrink-0" /> {t("tabs.jobs")}.
+              </div>
+            </details>
+          </section>
+        </Panel>
+      }
+    >
+      <div className="flex min-w-0 flex-col gap-4.5">
+        <Panel title={t("google.platformsTitle")}>
+          <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            {PLATFORMS.map((p) => {
+              const on = state.selected.includes(p.id);
+              return (
+                <label
+                  key={p.id}
+                  className="flex cursor-pointer items-start gap-2.5 card-surface rounded-[10px] px-3 py-2.5 hover:border-(--accent)"
+                >
+                  <Checkbox
+                    checked={on}
+                    onCheckedChange={() => togglePlatform(p.id)}
+                    className="mt-0.5"
                   />
-                  {countWords(combinedQuery) > 32 ? (
-                    <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
-                      <TriangleAlert size={13} className="inline shrink-0" />{" "}
-                      {t("google.wordsWarning", {
-                        n: countWords(combinedQuery),
-                      })}
-                    </div>
-                  ) : null}
-                </>
-              ) : null}
-
-              {selectedPlatforms.map((p) => {
-                const ed = effectiveDate(p.idx, state.date);
-                const q = buildQuery([p.site], buildOpts(ed.chosen));
-                return (
-                  <div key={p.id} className="flex flex-col gap-2">
+                  <span>
+                    <span className="block text-[13.5px] font-semibold">
+                      {p.name}
+                    </span>
+                    <span className="block text-[11px] text-(--muted)">
+                      site:{p.site}
+                    </span>
+                    <span
+                      className={
+                        "block text-[11px] " +
+                        (p.warn ? "text-[#d97706]" : "text-(--muted)")
+                      }
+                    >
+                      {p.note}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </Panel>
+        <Panel title={t("google.actionTitle")}>
+          <div className="flex flex-col gap-2">
+            {selectedPlatforms.length === 0 ? null : (
+              <>
+                {combined ? (
+                  <>
                     <LinkRow
-                      tag={p.name}
-                      query={q}
-                      openKey={"pf:" + p.id}
+                      tag={
+                        <>
+                          <Globe size={12} className="inline shrink-0" />{" "}
+                          {t("google.combinedLabel")}
+                        </>
+                      }
+                      query={combinedQuery}
+                      openKey="combined"
                       onOpen={markOpened}
-                      openedAt={openedLog["pf:" + p.id]}
+                      openedAt={openedLog["combined"]}
                     />
-                    {ed.relaxed && !combined ? (
-                      <>
-                        <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
-                          <TriangleAlert
-                            size={13}
-                            className="inline shrink-0"
-                          />{" "}
-                          {t("google.weakIndexWarning", {
-                            name: p.name,
-                            date: DATE_LABEL[ed.chosen],
-                            fallback: DATE_LABEL[ed.date],
-                          })}
-                        </div>
+                    {countWords(combinedQuery) > 32 ? (
+                      <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
+                        <TriangleAlert size={13} className="inline shrink-0" />{" "}
+                        {t("google.wordsWarning", {
+                          n: countWords(combinedQuery),
+                        })}
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {selectedPlatforms.map((p) => {
+                  const ed = effectiveDate(p.idx, state.date);
+                  const q = buildQuery([p.site], buildOpts(ed.chosen));
+                  return (
+                    <div key={p.id} className="flex flex-col gap-2">
+                      <LinkRow
+                        tag={p.name}
+                        query={q}
+                        openKey={"pf:" + p.id}
+                        onOpen={markOpened}
+                        openedAt={openedLog["pf:" + p.id]}
+                      />
+                      {ed.relaxed && !combined ? (
+                        <>
+                          <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
+                            <TriangleAlert
+                              size={13}
+                              className="inline shrink-0"
+                            />{" "}
+                            {t("google.weakIndexWarning", {
+                              name: p.name,
+                              date: DATE_LABEL[ed.chosen],
+                              fallback: DATE_LABEL[ed.date],
+                            })}
+                          </div>
+                          <LinkRow
+                            tag={t("google.fallbackTag")}
+                            query={buildQuery([p.site], buildOpts(ed.date))}
+                            openKey={"alt:" + p.id}
+                            engines={false}
+                            muted
+                            onOpen={markOpened}
+                            openedAt={openedLog["alt:" + p.id]}
+                          />
+                        </>
+                      ) : null}
+                      {!combined ? (
                         <LinkRow
-                          tag={t("google.fallbackTag")}
-                          query={buildQuery([p.site], buildOpts(ed.date))}
-                          openKey={"alt:" + p.id}
+                          tag={t("google.diagnosticTag")}
+                          query={buildDiagnosticQuery(p.site, state.keywords)}
+                          openKey={"diag:" + p.id}
                           engines={false}
                           muted
                           onOpen={markOpened}
-                          openedAt={openedLog["alt:" + p.id]}
+                          openedAt={openedLog["diag:" + p.id]}
                         />
-                      </>
-                    ) : null}
-                    {!combined ? (
-                      <LinkRow
-                        tag={t("google.diagnosticTag")}
-                        query={buildDiagnosticQuery(p.site, state.keywords)}
-                        openKey={"diag:" + p.id}
-                        engines={false}
-                        muted
-                        onOpen={markOpened}
-                        openedAt={openedLog["diag:" + p.id]}
-                      />
-                    ) : null}
-                  </div>
-                );
-              })}
-            </>
-          )}
-        </div>
-      </Panel>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </div>
+        </Panel>
 
-      <Panel title={t("google.apiTitle")} className="mb-4.5">
-        <div className="text-[13px] leading-relaxed text-(--muted)">
-          {t("google.apiTextPrefix")} <b>{t("tabs.jobs")}</b> —{" "}
-          {t("google.apiTextSuffix")}
-        </div>
-      </Panel>
-    </div>
+        <Panel title={t("google.apiTitle")}>
+          <div className="text-[13px] leading-relaxed text-(--muted)">
+            {t("google.apiTextPrefix")} <b>{t("tabs.jobs")}</b> —{" "}
+            {t("google.apiTextSuffix")}
+          </div>
+        </Panel>
+      </div>
+    </SidebarLayout>
   );
 }
