@@ -159,7 +159,6 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   const [sort, setSort] = useState<SortState>({ col: "date", dir: -1 });
   const [syncLabel, setSyncLabel] = useState<"" | "cloud" | "local">("");
   const [pageSize, setPageSize] = useState(PAGE_SIZE_STEP);
-  const [probeSlot, setProbeSlot] = useState<HTMLElement | null>(null);
 
   const kvEnabledRef = useRef(false);
   const initializedRef = useRef(false);
@@ -579,30 +578,17 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   };
 
   return (
-    <div>
+    <div className="grid items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
       <Panel
-        collapsible
-        defaultOpen
-        title={t("jobs.companiesTitle")}
-        className="mb-4.5"
+        title={t("jobs.searchTitle")}
+        className="lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:flex-col"
+        bodyClassName="lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
         footer={
           <PanelFooter
             start={
-              <>
-                {packsForWorkspace.map((pack) => (
-                  <Button
-                    key={pack.id}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => addPack(pack.lines)}
-                    className="text-xs"
-                  >
-                    + {t(pack.labelKey)}
-                  </Button>
-                ))}
-                <span ref={setProbeSlot} className="contents" />
-              </>
+              statusLine ? (
+                <div className="text-[12.5px] whitespace-pre-wrap text-(--muted)">{statusLine}</div>
+              ) : null
             }
             end={
               <Button disabled={loading} onClick={load}>
@@ -612,20 +598,38 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
           />
         }
       >
-        <div className="mb-3.5">
-          <Label className="mb-1.5">{t("jobs.companiesLabel")}</Label>
-          <Textarea
-            value={state.companies}
-            onChange={(e) => setState((s) => ({ ...s, companies: e.target.value }))}
-            className="min-h-[110px] resize-y"
-          />
-        </div>
-        <div
-          className="mb-3.5 text-xs text-(--muted)"
-          dangerouslySetInnerHTML={{ __html: t("jobs.formatsNoteHtml") }}
-        />
+        <section>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">{t("jobs.companiesTitle")}</h3>
+          <div className="mb-3.5">
+            <Label className="mb-1.5">{t("jobs.companiesLabel")}</Label>
+            <Textarea
+              value={state.companies}
+              onChange={(e) => setState((s) => ({ ...s, companies: e.target.value }))}
+              className="min-h-[110px] resize-y"
+            />
+          </div>
+          <div className="mb-3 flex flex-wrap gap-2">
+            {packsForWorkspace.map((pack) => (
+              <Button
+                key={pack.id}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => addPack(pack.lines)}
+                className="text-xs"
+              >
+                + {t(pack.labelKey)}
+              </Button>
+            ))}
+          </div>
+          <details className="text-xs text-(--muted)">
+            <summary className="cursor-pointer select-none">{t("jobs.formatsSummary")}</summary>
+            <div className="mt-1.5" dangerouslySetInnerHTML={{ __html: t("jobs.formatsNoteHtml") }} />
+          </details>
+          <CompanyProbe onAdd={addCompany} />
+        </section>
 
-        <div className="mb-2">
+        <section className="mt-4 border-t border-dashed pt-4" style={{ borderColor: "var(--border)" }}>
           <Label className="mb-1.5">{t("jobs.boardsLabel")}</Label>
           <div className="flex flex-wrap gap-4">
             {boardOptions.map((b) => (
@@ -638,14 +642,13 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
               </Label>
             ))}
           </div>
-        </div>
+        </section>
 
-        <CompanyProbe onAdd={addCompany} actionTarget={probeSlot} />
+        <section className="mt-4 border-t border-dashed pt-4" style={{ borderColor: "var(--border)" }}>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">{t("filters.title")}</h3>
+          <Filters value={state.filters} onChange={setFilters} />
+        </section>
       </Panel>
-
-      <div className="mb-4.5">
-        <Filters value={state.filters} onChange={setFilters} />
-      </div>
 
       <Panel
         title={t("jobs.resultsTitle")}
@@ -710,11 +713,6 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
           />
         }
       >
-        {statusLine ? (
-          <div className="text-[12.5px] whitespace-pre-wrap text-(--muted)">
-            {statusLine}
-          </div>
-        ) : null}
         {workspaceJobs.length > 0 && !filteredJobs.length ? (
           <div className="mt-3 text-xs text-(--muted)">{t("jobs.noneMatched")}</div>
         ) : filteredJobs.length === 0 ? null : (

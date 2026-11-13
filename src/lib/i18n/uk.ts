@@ -117,6 +117,8 @@ const uk: Record<string, string> = {
   "filters.withSalary": "Лише з зарплатою",
 
   // ---- JobsTab ----
+  "jobs.formatsSummary": "Формати",
+  "jobs.searchTitle": "Пошук вакансій",
   "jobs.companiesTitle": "Компанії",
   "jobs.companiesLabel": "Список компаній (одна на рядок: платформа:slug)",
   "jobs.formatsNoteHtml":

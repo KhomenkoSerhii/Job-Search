@@ -14,7 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Panel, PanelFooter } from "@/components/layout/Panel";
 
 // Default keywords/locations are data, not UI text, so they are not translated.
 export const DEFAULT_FILTERS: FilterState = {
@@ -67,85 +66,95 @@ export function Filters({
   const DAYS_LABEL = DAYS_OPTIONS.find((o) => o.value === value.days)?.label;
 
   return (
-    <Panel
-      collapsible
-      defaultOpen
-      title={t("filters.title")}
-      footer={
-        <PanelFooter
-          start={
-            <>
-              <span className="text-xs text-(--muted)">{t("filters.presetsLabel")}</span>
-              <Button variant="outline" size="sm" onClick={() => onChange(PRESETS.strict)} className="text-xs">
-                <Target /> {t("filters.presetStrict")}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => onChange(PRESETS.wide)} className="text-xs">
-                <Waves /> {t("filters.presetWide")}
-              </Button>
-            </>
-          }
-        />
-      }
-    >
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="text-xs text-(--muted)">
+          {t("filters.presetsLabel")}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onChange(PRESETS.strict)}
+          className="text-xs"
+        >
+          <Target /> {t("filters.presetStrict")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onChange(PRESETS.wide)}
+          className="text-xs"
+        >
+          <Waves /> {t("filters.presetWide")}
+        </Button>
+      </div>
       <div className="mb-3.5">
-                  <Label className="mb-1.5">{t("filters.keywordsLabel")}</Label>
-                  <Input
-                    type="text"
-                    value={value.keywords}
-                    onChange={(e) => onChange({ ...value, keywords: e.target.value })}
-                  />
-                </div>
-                <div className="mb-3.5 flex flex-wrap gap-3.5">
-                  <div className="min-w-[200px] flex-1">
-                    <Label className="mb-1.5">{t("filters.regionsLabel")}</Label>
-                    <Input
-                      type="text"
-                      value={value.regions}
-                      onChange={(e) => onChange({ ...value, regions: e.target.value })}
-                    />
-                  </div>
-                  <div className="min-w-[200px] flex-1">
-                    <Label className="mb-1.5">{t("filters.daysLabel")}</Label>
-                    <Select
-                      value={value.days || "any"}
-                      onValueChange={(v) => onChange({ ...value, days: v === "any" ? "" : v })}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue>{DAYS_LABEL}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {DAYS_OPTIONS.map((o) => (
-                          <SelectItem key={o.value || "any"} value={o.value || "any"}>
-                            {o.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-2">
-                  <Label className="cursor-pointer font-semibold">
-                    <Checkbox
-                      checked={value.remoteOnly}
-                      onCheckedChange={(c) => onChange({ ...value, remoteOnly: c === true })}
-                    />
-                    {t("filters.remoteOnly")}
-                  </Label>
-                  <Label className="cursor-pointer font-semibold">
-                    <Checkbox
-                      checked={value.searchDesc}
-                      onCheckedChange={(c) => onChange({ ...value, searchDesc: c === true })}
-                    />
-                    {t("filters.searchDesc")}
-                  </Label>
-                  <Label className="cursor-pointer font-semibold">
-                    <Checkbox
-                      checked={!!value.withSalary}
-                      onCheckedChange={(c) => onChange({ ...value, withSalary: c === true })}
-                    />
-                    {t("filters.withSalary")}
-                  </Label>
-                </div>
-    </Panel>
+        <Label className="mb-1.5">{t("filters.keywordsLabel")}</Label>
+        <Input
+          type="text"
+          value={value.keywords}
+          onChange={(e) => onChange({ ...value, keywords: e.target.value })}
+        />
+      </div>
+      <div className="mb-3.5 flex flex-wrap gap-3.5">
+        <div className="min-w-[200px] flex-1">
+          <Label className="mb-1.5">{t("filters.regionsLabel")}</Label>
+          <Input
+            type="text"
+            value={value.regions}
+            onChange={(e) => onChange({ ...value, regions: e.target.value })}
+          />
+        </div>
+        <div className="min-w-[200px] flex-1">
+          <Label className="mb-1.5">{t("filters.daysLabel")}</Label>
+          <Select
+            value={value.days || "any"}
+            onValueChange={(v) =>
+              onChange({ ...value, days: v === "any" ? "" : v })
+            }
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue>{DAYS_LABEL}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {DAYS_OPTIONS.map((o) => (
+                <SelectItem key={o.value || "any"} value={o.value || "any"}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <Label className="cursor-pointer font-semibold">
+          <Checkbox
+            checked={value.remoteOnly}
+            onCheckedChange={(c) =>
+              onChange({ ...value, remoteOnly: c === true })
+            }
+          />
+          {t("filters.remoteOnly")}
+        </Label>
+        <Label className="cursor-pointer font-semibold">
+          <Checkbox
+            checked={value.searchDesc}
+            onCheckedChange={(c) =>
+              onChange({ ...value, searchDesc: c === true })
+            }
+          />
+          {t("filters.searchDesc")}
+        </Label>
+        <Label className="cursor-pointer font-semibold">
+          <Checkbox
+            checked={!!value.withSalary}
+            onCheckedChange={(c) =>
+              onChange({ ...value, withSalary: c === true })
+            }
+          />
+          {t("filters.withSalary")}
+        </Label>
+      </div>
+    </div>
   );
 }

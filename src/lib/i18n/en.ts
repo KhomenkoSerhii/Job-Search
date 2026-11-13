@@ -116,6 +116,8 @@ const en: Record<string, string> = {
   "filters.withSalary": "Only with salary",
 
   // ---- JobsTab ----
+  "jobs.formatsSummary": "Formats",
+  "jobs.searchTitle": "Job search",
   "jobs.companiesTitle": "Companies",
   "jobs.companiesLabel": "Company list (one per line: platform:slug)",
   "jobs.formatsNoteHtml":
