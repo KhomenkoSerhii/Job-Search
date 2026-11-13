@@ -656,7 +656,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
 
       <Panel
         title={t("jobs.resultsTitle")}
-        stickyFooter
+        stickyFooter={filteredJobs.length > 0}
         footer={
           <PanelFooter
             start={

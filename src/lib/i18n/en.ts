@@ -76,7 +76,7 @@ const en: Record<string, string> = {
   "google.dateNoteSuffix":
     "operator right in the query — you can see and edit it. Google still relies on its own page-indexing date; the exact publish date is on the",
   "google.platformsTitle": "Platforms / ATS",
-  "google.actionTitle": "Action",
+  "google.actionTitle": "Queries",
   "google.openAll": "Open search (new tab)",
   "google.orClickBelow": "or open the ones you need on the right →",
   "google.wordsWarning":

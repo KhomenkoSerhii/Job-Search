@@ -77,7 +77,7 @@ const uk: Record<string, string> = {
   "google.dateNoteSuffix":
     "прямо в запит — його видно й можна редагувати. Google все одно спирається на власну дату індексації сторінки; точна дата публікації — у вкладці",
   "google.platformsTitle": "Платформи / ATS",
-  "google.actionTitle": "Дія",
+  "google.actionTitle": "Запити",
   "google.openAll": "Відкрити пошук (нова вкладка)",
   "google.orClickBelow": "або відкрий потрібні праворуч →",
   "google.wordsWarning":

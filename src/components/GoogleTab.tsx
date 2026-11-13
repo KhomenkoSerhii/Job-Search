@@ -408,51 +408,45 @@ export function GoogleTab() {
               </div>
             </details>
           </section>
-          <section
-            className="mt-4 border-t border-dashed pt-4"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">
-              {t("google.platformsTitle")}
-            </h3>
-            <div className="grid grid-cols-1 gap-2">
-              {PLATFORMS.map((p) => {
-                const on = state.selected.includes(p.id);
-                return (
-                  <label
-                    key={p.id}
-                    className="flex cursor-pointer items-start gap-2.5 card-surface rounded-[10px] px-3 py-2.5 hover:border-(--accent)"
-                  >
-                    <Checkbox
-                      checked={on}
-                      onCheckedChange={() => togglePlatform(p.id)}
-                      className="mt-0.5"
-                    />
-                    <span>
-                      <span className="block text-[13.5px] font-semibold">
-                        {p.name}
-                      </span>
-                      <span className="block text-[11px] text-(--muted)">
-                        site:{p.site}
-                      </span>
-                      <span
-                        className={
-                          "block text-[11px] " +
-                          (p.warn ? "text-[#d97706]" : "text-(--muted)")
-                        }
-                      >
-                        {p.note}
-                      </span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </section>
         </Panel>
       }
     >
       <div className="flex min-w-0 flex-col gap-4.5">
+        <Panel title={t("google.platformsTitle")}>
+          <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            {PLATFORMS.map((p) => {
+              const on = state.selected.includes(p.id);
+              return (
+                <label
+                  key={p.id}
+                  className="flex cursor-pointer items-start gap-2.5 card-surface rounded-[10px] px-3 py-2.5 hover:border-(--accent)"
+                >
+                  <Checkbox
+                    checked={on}
+                    onCheckedChange={() => togglePlatform(p.id)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="block text-[13.5px] font-semibold">
+                      {p.name}
+                    </span>
+                    <span className="block text-[11px] text-(--muted)">
+                      site:{p.site}
+                    </span>
+                    <span
+                      className={
+                        "block text-[11px] " +
+                        (p.warn ? "text-[#d97706]" : "text-(--muted)")
+                      }
+                    >
+                      {p.note}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </Panel>
         <Panel title={t("google.actionTitle")}>
           <div className="flex flex-col gap-2">
             {selectedPlatforms.length === 0 ? null : (
