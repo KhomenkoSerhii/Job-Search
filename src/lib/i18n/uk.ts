@@ -56,6 +56,8 @@ const uk: Record<string, string> = {
     "Кидай issue сюди. Тур можна перезапустити в будь-який момент кнопкою зі знаком питання. Успіхів у пошуку!",
 
   // ---- GoogleTab ----
+  "google.searchTitle": "Пошук у Google",
+  "google.dateNoteSummary": "Про фільтр дати",
   "google.paramsTitle": "Параметри пошуку",
   "google.keywordsLabel": "Ключові слова (ролі, через OR)",
   "google.syncFromFilters": "з фільтрів вкладки Вакансії",
@@ -77,7 +79,7 @@ const uk: Record<string, string> = {
   "google.platformsTitle": "Платформи / ATS",
   "google.actionTitle": "Дія",
   "google.openAll": "Відкрити пошук (нова вкладка)",
-  "google.orClickBelow": "або клікни лінк вище ↑",
+  "google.orClickBelow": "або відкрий потрібні праворуч →",
   "google.wordsWarning":
     "У запиті {n} слів — Google враховує лише ~32, хвіст буде проігноровано. Прибери частину платформ/ключових слів.",
   "google.weakIndexWarning":

@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Panel, PanelFooter } from "@/components/layout/Panel";
+import { SidebarLayout, SIDEBAR_PANEL_CLASS, SIDEBAR_BODY_CLASS } from "@/components/layout/SidebarLayout";
 import { cn } from "@/lib/utils";
 
 const KEY_API = "jobSearchBuilder.api.v1";
@@ -578,11 +579,12 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   };
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
+    <SidebarLayout
+      sidebar={
       <Panel
         title={t("jobs.searchTitle")}
-        className="lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:flex-col"
-        bodyClassName="lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+        className={SIDEBAR_PANEL_CLASS}
+        bodyClassName={SIDEBAR_BODY_CLASS}
         footer={
           <PanelFooter
             start={
@@ -649,6 +651,8 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
           <Filters value={state.filters} onChange={setFilters} />
         </section>
       </Panel>
+      }
+    >
 
       <Panel
         title={t("jobs.resultsTitle")}
@@ -734,7 +738,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
           />
         )}
       </Panel>
-    </div>
+    </SidebarLayout>
   );
 }
 
