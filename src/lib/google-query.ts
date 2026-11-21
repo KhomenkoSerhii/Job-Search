@@ -4,7 +4,8 @@
 export interface Platform {
   id: string;
   name: string;
-  site: string;
+  /** Домени для `site:`; кілька доменів об'єднуються через OR. */
+  sites: string[];
   note: string;
   warn?: boolean;
   idx: "good" | "mid" | "bad";
@@ -14,95 +15,130 @@ export const PLATFORMS: Platform[] = [
   {
     id: "ashby",
     name: "Ashby",
-    site: "jobs.ashbyhq.com",
+    sites: ["jobs.ashbyhq.com"],
     note: "🟢 добре індексується",
     idx: "good",
   },
   {
     id: "lever",
     name: "Lever",
-    site: "jobs.lever.co",
-    note: "🟢 добре індексується",
+    sites: ["jobs.lever.co", "jobs.eu.lever.co"],
+    note: "🟢 добре індексується, + EU-домен",
     idx: "good",
   },
   {
     id: "gh",
     name: "Greenhouse",
-    site: "job-boards.greenhouse.io",
+    sites: ["job-boards.greenhouse.io", "job-boards.eu.greenhouse.io"],
+    note: "🟡 середньо, + EU-домен",
+    idx: "mid",
+  },
+  {
+    id: "workable",
+    name: "Workable",
+    sites: ["apply.workable.com"],
     note: "🟡 середньо",
     idx: "mid",
   },
   {
-    id: "gh2",
-    name: "Greenhouse (old)",
-    site: "boards.greenhouse.io",
-    note: "🟡 старий домен",
+    id: "teamtailor",
+    name: "Teamtailor",
+    sites: ["teamtailor.com"],
+    note: "🟡 ЄС, Скандинавія, Україна",
+    idx: "mid",
+  },
+  {
+    id: "personio",
+    name: "Personio",
+    sites: ["jobs.personio.de", "jobs.personio.com"],
+    note: "🟡 Німеччина, Іспанія",
+    idx: "mid",
+  },
+  {
+    id: "recruitee",
+    name: "Recruitee",
+    sites: ["recruitee.com"],
+    note: "🟡 Нідерланди, ЄС",
+    idx: "mid",
+  },
+  {
+    id: "smartr",
+    name: "SmartRecruiters",
+    sites: ["jobs.smartrecruiters.com"],
+    note: "🟢 добре індексується",
+    idx: "good",
+  },
+  {
+    id: "rippling",
+    name: "Rippling",
+    sites: ["ats.rippling.com"],
+    note: "🟡 стартапи",
+    idx: "mid",
+  },
+  {
+    id: "breezy",
+    name: "Breezy HR",
+    sites: ["breezy.hr"],
+    note: "🟡 піддомени компаній",
+    idx: "mid",
+  },
+  {
+    id: "bamboo",
+    name: "BambooHR",
+    sites: ["bamboohr.com"],
+    note: "🟡 піддомени компаній",
+    idx: "mid",
+  },
+  {
+    id: "jobvite",
+    name: "Jobvite",
+    sites: ["jobs.jobvite.com"],
+    note: "🟡 середньо",
     idx: "mid",
   },
   {
     id: "workday",
     name: "Workday",
-    site: "myworkdayjobs.com",
+    sites: ["myworkdayjobs.com"],
     note: "🔴 погано (SPA)",
     warn: true,
     idx: "bad",
   },
   {
-    id: "jobvite",
-    name: "Jobvite",
-    site: "jobs.jobvite.com",
-    note: "🟡 середньо",
-    idx: "mid",
-  },
-  {
     id: "icims",
     name: "iCIMS",
-    site: "icims.com",
-    note: "🔴 погано",
+    sites: ["icims.com"],
+    note: "🔴 погано, корпорації США",
     warn: true,
     idx: "bad",
   },
   {
     id: "linkedin",
     name: "LinkedIn",
-    site: "linkedin.com/jobs",
+    sites: ["linkedin.com/jobs"],
     note: "🟢 (кращий фільтр на самому сайті)",
     idx: "good",
   },
   {
     id: "wellfound",
     name: "Wellfound",
-    site: "wellfound.com",
+    sites: ["wellfound.com"],
     note: "🟢 стартапи",
     idx: "good",
   },
   {
-    id: "workable",
-    name: "Workable",
-    site: "apply.workable.com",
-    note: "🟡 середньо",
-    idx: "mid",
-  },
-  {
-    id: "bamboo",
-    name: "BambooHR",
-    site: "bamboohr.com",
-    note: "🟡 піддомени компаній",
-    idx: "mid",
-  },
-  {
-    id: "smartr",
-    name: "SmartRecruiters",
-    site: "jobs.smartrecruiters.com",
-    note: "🟢 добре індексується",
+    id: "dou",
+    name: "DOU",
+    sites: ["jobs.dou.ua"],
+    note: "🟢 Україна",
     idx: "good",
   },
   {
-    id: "jazz",
-    name: "JazzHR",
-    site: "apply.jazz.co",
-    note: "🟡 середньо",
-    idx: "mid",
+    id: "djinni",
+    name: "Djinni",
+    sites: ["djinni.co/jobs"],
+    note: "🟢 Україна",
+    idx: "good",
   },
 ];
 
@@ -199,13 +235,15 @@ export interface BuildQueryOptions {
   now?: Date;
 }
 
+function siteGroup(sites: string[]): string {
+  return sites.length === 1
+    ? `site:${sites[0]}`
+    : `(${sites.map((s) => `site:${s}`).join(" OR ")})`;
+}
+
 export function buildQuery(sites: string[], opts: BuildQueryOptions): string {
-  const siteGroup =
-    sites.length === 1
-      ? `site:${sites[0]}`
-      : `(${sites.map((s) => `site:${s}`).join(" OR ")})`;
   return [
-    siteGroup,
+    siteGroup(sites),
     kwGroup(opts.keywords, opts.intitleOnly),
     locPart(opts.expandLoc, opts.location),
     opts.exclude.trim(),
@@ -217,10 +255,14 @@ export function buildQuery(sites: string[], opts: BuildQueryOptions): string {
 
 // Мінімальний запит без дати й локації — щоб перевірити, чи домен
 // взагалі має проіндексовані вакансії за першим ключовим словом.
-export function buildDiagnosticQuery(site: string, keywords: string): string {
+export function buildDiagnosticQuery(
+  sites: string | string[],
+  keywords: string,
+): string {
   const m = keywords.match(/"([^"]+)"/);
   const first = m ? `"${m[1]}"` : keywords.trim().split(/\s+/)[0] || "";
-  return `site:${site}` + (first ? ` ${first}` : "");
+  const group = siteGroup(Array.isArray(sites) ? sites : [sites]);
+  return group + (first ? ` ${first}` : "");
 }
 
 export function countWords(q: string): number {

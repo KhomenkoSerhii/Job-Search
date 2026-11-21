@@ -230,7 +230,7 @@ export function GoogleTab() {
     }
     if (combined) {
       const q = buildQuery(
-        selectedPlatforms.map((p) => p.site),
+        selectedPlatforms.flatMap((p) => p.sites),
         buildOpts(state.date),
       );
       window.open(ENGINES.google(q), "_blank");
@@ -240,7 +240,7 @@ export function GoogleTab() {
     selectedPlatforms.forEach((p) => {
       const ed = effectiveDate(p.idx, state.date);
       window.open(
-        ENGINES.google(buildQuery([p.site], buildOpts(ed.chosen))),
+        ENGINES.google(buildQuery(p.sites, buildOpts(ed.chosen))),
         "_blank",
       );
       markOpened("pf:" + p.id);
@@ -266,7 +266,7 @@ export function GoogleTab() {
   let combinedQuery = "";
   if (combined) {
     combinedQuery = buildQuery(
-      selectedPlatforms.map((p) => p.site),
+      selectedPlatforms.flatMap((p) => p.sites),
       buildOpts(state.date),
     );
   }
@@ -431,7 +431,7 @@ export function GoogleTab() {
                       {p.name}
                     </span>
                     <span className="block text-[11px] text-(--muted)">
-                      site:{p.site}
+                      {p.sites.map((s) => "site:" + s).join(" · ")}
                     </span>
                     <span
                       className={
@@ -478,7 +478,7 @@ export function GoogleTab() {
 
                 {selectedPlatforms.map((p) => {
                   const ed = effectiveDate(p.idx, state.date);
-                  const q = buildQuery([p.site], buildOpts(ed.chosen));
+                  const q = buildQuery(p.sites, buildOpts(ed.chosen));
                   return (
                     <div key={p.id} className="flex flex-col gap-2">
                       <LinkRow
@@ -503,7 +503,7 @@ export function GoogleTab() {
                           </div>
                           <LinkRow
                             tag={t("google.fallbackTag")}
-                            query={buildQuery([p.site], buildOpts(ed.date))}
+                            query={buildQuery(p.sites, buildOpts(ed.date))}
                             openKey={"alt:" + p.id}
                             engines={false}
                             muted
@@ -515,7 +515,7 @@ export function GoogleTab() {
                       {!combined ? (
                         <LinkRow
                           tag={t("google.diagnosticTag")}
-                          query={buildDiagnosticQuery(p.site, state.keywords)}
+                          query={buildDiagnosticQuery(p.sites, state.keywords)}
                           openKey={"diag:" + p.id}
                           engines={false}
                           muted
