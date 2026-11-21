@@ -150,6 +150,12 @@ describe("buildDiagnosticQuery", () => {
   it("handles empty keywords", () => {
     expect(buildDiagnosticQuery("jobs.lever.co", "")).toBe("site:jobs.lever.co");
   });
+
+  it("ORs several domains of one platform", () => {
+    expect(
+      buildDiagnosticQuery(["jobs.lever.co", "jobs.eu.lever.co"], "react"),
+    ).toBe("(site:jobs.lever.co OR site:jobs.eu.lever.co) react");
+  });
 });
 
 describe("countWords", () => {
@@ -167,12 +173,18 @@ describe("countWords", () => {
 });
 
 describe("PLATFORMS", () => {
+  it("has unique ids", () => {
+    const ids = PLATFORMS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("has a non-empty list with required fields", () => {
     expect(PLATFORMS.length).toBeGreaterThan(0);
     for (const p of PLATFORMS) {
       expect(p.id).toBeTruthy();
       expect(p.name).toBeTruthy();
-      expect(p.site).toBeTruthy();
+      expect(p.sites.length).toBeGreaterThan(0);
+      for (const s of p.sites) expect(s).toBeTruthy();
       expect(["good", "mid", "bad"]).toContain(p.idx);
     }
   });
