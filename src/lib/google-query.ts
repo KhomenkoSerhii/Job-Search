@@ -126,20 +126,6 @@ export const PLATFORMS: Platform[] = [
     note: "🟢 стартапи",
     idx: "good",
   },
-  {
-    id: "dou",
-    name: "DOU",
-    sites: ["jobs.dou.ua"],
-    note: "🟢 Україна",
-    idx: "good",
-  },
-  {
-    id: "djinni",
-    name: "Djinni",
-    sites: ["djinni.co/jobs"],
-    note: "🟢 Україна",
-    idx: "good",
-  },
 ];
 
 // Слабко індексовані платформи не переживають жорсткий фільтр дати —
