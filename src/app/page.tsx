@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 const DirectTab = dynamic(() => import("@/components/direct/DirectTab"));
 const StartupsTab = dynamic(() => import("@/components/direct/StartupsTab"));
-import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe, AtSign, Rocket } from "lucide-react";
+const ApplyTab = dynamic(() => import("@/components/direct/ApplyTab"));
+import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe, AtSign, Rocket, Send } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
@@ -23,7 +24,7 @@ const KEY_ACTIVE_TAB = "jobSearchBuilder.activeTab.v1";
 
 // Stable, language-independent slugs — tab *labels* are localized via t(),
 // but the URL/localStorage value must stay the same regardless of `lang`.
-const TAB_IDS = ["google", "jobs", "direct", "startups", "board", "resources", "threads"] as const;
+const TAB_IDS = ["google", "jobs", "direct", "startups", "apply", "board", "resources", "threads"] as const;
 
 function isTabId(value: string | null): value is (typeof TAB_IDS)[number] {
   return !!value && (TAB_IDS as readonly string[]).includes(value);
@@ -72,6 +73,7 @@ export default function Home() {
     },
     [setActiveTabStorage],
   );
+  const openApplications = useCallback(() => setActiveTab("apply"), [setActiveTab]);
   // Mounting useTheme here applies the persisted accent/mode as soon as the
   // page loads, even before the settings modal is ever opened.
   useTheme();
@@ -161,12 +163,17 @@ export default function Home() {
             {
               id: "direct",
               label: <><Zap size={14} /> Прямі вакансії</>,
-              content: activeTab === "direct" ? <DirectTab /> : null,
+              content: activeTab === "direct" ? <DirectTab onOpenApplications={openApplications} /> : null,
             },
             {
               id: "startups",
               label: <><Rocket size={14} /> Стартапи</>,
-              content: activeTab === "startups" ? <StartupsTab /> : null,
+              content: activeTab === "startups" ? <StartupsTab onOpenApplications={openApplications} /> : null,
+            },
+            {
+              id: "apply",
+              label: <><Send size={14} /> Заявки</>,
+              content: activeTab === "apply" ? <ApplyTab /> : null,
             },
             {
               id: "board",
