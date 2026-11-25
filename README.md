@@ -1,5 +1,7 @@
 # Job Search Next
 
+[![CI](https://github.com/KhomenkoSerhii/Job-Search/actions/workflows/ci.yml/badge.svg)](https://github.com/KhomenkoSerhii/Job-Search/actions/workflows/ci.yml)
+
 A self-hosted job search toolkit: a Google X-ray query builder for ATS platforms
 plus direct job fetching from Ashby / Lever / Greenhouse / Workable /
 SmartRecruiters / BambooHR / Workday and job boards (Remotive, RemoteOK,
@@ -58,6 +60,10 @@ Type check and production build:
 npx tsc --noEmit
 npm run build
 ```
+
+The same four checks (lint, type check, unit tests, build) run in GitHub
+Actions on every pull request and on pushes to `main`
+(`.github/workflows/ci.yml`).
 
 ## API routes (server-side, no CORS proxy needed)
 
