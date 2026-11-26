@@ -2,40 +2,100 @@
 
 [![CI](https://github.com/KhomenkoSerhii/Job-Search/actions/workflows/ci.yml/badge.svg)](https://github.com/KhomenkoSerhii/Job-Search/actions/workflows/ci.yml)
 
-A self-hosted job search toolkit: a Google X-ray query builder for ATS platforms
-plus direct job fetching from Ashby / Lever / Greenhouse / Workable /
-SmartRecruiters / BambooHR / Workday and job boards (Remotive, RemoteOK,
-Arbeitnow, Jobicy, HN "Who is hiring", DOU) — with filters, cross-source
-deduplication, application statuses (mini-CRM), stats, AI-powered job scoring,
-and a Telegram digest with inline triage buttons, delivered via Vercel Cron.
+A self-hosted job search toolkit that finds frontend jobs in four ways and
+tracks what you do with them:
 
-UI is bilingual (English / Ukrainian, auto-detected from the browser) with a
-light/dark/auto theme and configurable accent color.
+- **Google X-ray search** over 16 ATS platforms and job boards (Ashby, Lever,
+  Greenhouse, Teamtailor, Personio, Workday, LinkedIn…), with EU domains and
+  per-platform date limits.
+- **Direct API fetch** from 7 ATS platforms and 7 job boards, with filters,
+  cross-source deduplication and AI scoring.
+- **Direct monitor**: about 2,800 company career sites are checked on the
+  server every 10 minutes, even when the browser is closed.
+- **Startups**: a separate lane for startup job pages, refreshed weekly.
+
+Applications go through a kanban board (mini-CRM), a Telegram digest with
+inline triage buttons, and an optional local worker that fills application
+forms.
+
+UI is bilingual (English / Ukrainian), with a light "glass" and a dark
+"bento" theme, a configurable accent colour and animated tab transitions.
 
 **🔗 Live demo:** https://job-search-ruddy-ten.vercel.app/
 
-| Google search | Jobs | Board |
-|---|---|---|
-| ![Google search tab](docs/screenshots/google-light.png) | ![Jobs tab](docs/screenshots/jobs-light.png) | ![Board tab](docs/screenshots/board-light.png) |
+| Google search | Jobs | Direct monitor | Board |
+|---|---|---|---|
+| ![Google search tab](docs/screenshots/google-light.png) | ![Jobs tab](docs/screenshots/jobs-light.png) | ![Direct monitor tab](docs/screenshots/direct-light.png) | ![Board tab](docs/screenshots/board-light.png) |
+| ![Google search tab, dark theme](docs/screenshots/google-dark.png) | ![Jobs tab, dark theme](docs/screenshots/jobs-dark.png) | ![Direct monitor tab, dark theme](docs/screenshots/direct-dark.png) | ![Board tab, dark theme](docs/screenshots/board-dark.png) |
 
-- 🔌 **13 sources** — 7 ATS platforms (Ashby, Lever, Greenhouse, Workable,
-  SmartRecruiters, BambooHR, Workday) + 6 job boards (Remotive, RemoteOK,
-  Arbeitnow, Jobicy, HN "Who is hiring", DOU)
-- 🤖 **AI scoring & cover letters** — Claude-powered job fit scoring and
-  cover-letter drafts grounded in your candidate profile
-- 📬 **Telegram digest** — scheduled summaries with inline ⭐/🙈/📨 triage
-  buttons, per-user filters, and follow-up reminders
-- 🗂️ **Kanban board** — a lightweight application-tracking mini-CRM with
-  drag-and-drop statuses
-- 🌍 **i18n** — bilingual UI (English / Ukrainian), auto-detected from the
-  browser
-- 📱 **PWA** — installable, works from a phone home screen
+- 🔌 **14 direct sources**: 7 ATS platforms (Ashby, Lever, Greenhouse,
+  Workable, SmartRecruiters, BambooHR, Workday) and 7 job boards (Remotive,
+  RemoteOK, Arbeitnow, Jobicy, HN "Who is hiring", DOU, Djinni)
+- 📡 **Direct monitor**: Supabase `pg_cron` calls a Vercel function every
+  10 minutes; it scans company sources in batches under a time budget and
+  flags new React matches
+- 🤖 **AI scoring and cover letters** via Groq, grounded in your candidate
+  profile
+- 📬 **Telegram digest**: scheduled summaries with inline ⭐/🙈/📨 triage
+  buttons, per-user filters and follow-up reminders
+- 🗂️ **Kanban board**: drag-and-drop application statuses
+- 🌍 **i18n**: English / Ukrainian, auto-detected from the browser
+- 📱 **PWA**: installable from a phone home screen
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Browser<br/>Next.js 16 · React 19"]
+
+  subgraph Vercel["Vercel · Hobby · dub1"]
+    API["Route handlers<br/>/api/jobs · /api/direct · /api/ai-score"]
+    TICK["/api/direct/tick"]
+    CRON["Vercel Cron<br/>3× daily digest"]
+  end
+
+  subgraph Supabase["Supabase · Postgres 17 · eu-west-1"]
+    PGCRON["pg_cron<br/>every 10 min"]
+    DB[("direct_* tables<br/>RLS + RPCs")]
+    CV[("Storage<br/>CV PDF")]
+  end
+
+  KV[("Upstash KV<br/>statuses, settings")]
+  SRC["ATS APIs, job boards,<br/>career pages"]
+  LLM["Groq LLM"]
+  TG["Telegram bot"]
+  GHA["GitHub Actions<br/>weekly startups refresh"]
+  WORKER["Local Playwright worker<br/>(optional auto-apply)"]
+
+  UI --> API
+  API --> SRC
+  API --> KV
+  API --> LLM
+  API --> DB
+  API --> CV
+  PGCRON -- "HTTP + Bearer secret" --> TICK
+  TICK --> SRC
+  TICK --> DB
+  CRON --> TG
+  GHA --> DB
+  WORKER -- "worker token" --> API
+```
+
+- **Browser tabs** (Google, Jobs, Board) keep their state in `localStorage`;
+  with Upstash KV configured, statuses and settings sync across devices.
+- **Direct monitor** state lives only in Supabase. All tables have RLS on and
+  no policies: the app reaches them through security-definer RPCs that only
+  the service role can call, so the browser never holds a database key.
+- **Ticks** are leased per lane (main, startups), so two runs never scan the
+  same batch; each tick stops at an 80-second budget.
+- **CI**: lint, type check, unit tests and a production build run on every
+  pull request (`.github/workflows/ci.yml`).
 
 ## Stack
 
-Next.js (App Router, `src/`), TypeScript strict, Tailwind CSS, vitest.
-Minimal dependencies — native `fetch` everywhere; the only runtime dependency
-beyond Next/React is `groq-sdk` (AI scoring, cover letters).
+Next.js 16 (App Router, `src/`), React 19, TypeScript strict, Tailwind CSS v4,
+Radix UI, `motion`, `@dnd-kit`, Zod, Supabase (`@supabase/supabase-js`),
+`groq-sdk`, Vitest with jsdom, Playwright. Fetchers use native `fetch`.
 
 ## Local development
 

@@ -7,6 +7,8 @@
 // Optional env:
 //   SCREENSHOT_URL      site to capture (default: the live Vercel deployment)
 //   PLAYWRIGHT_CHANNEL  browser channel, e.g. "chrome" to use installed Chrome
+//   DIRECT_OWNER_SECRET log in to the Direct tab so its screenshot shows the
+//                       monitor instead of the login form (read from env only)
 //
 // Saves docs/screenshots/{google,jobs,board,direct}-{light,dark}.png at
 // 1440x900 (8 files). Each tab is opened via ?tab=<id> with the theme and
@@ -19,6 +21,7 @@ import path from "node:path";
 
 const SITE_URL = process.env.SCREENSHOT_URL || "https://job-search-ruddy-ten.vercel.app/";
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL || undefined;
+const OWNER_SECRET = process.env.DIRECT_OWNER_SECRET || "";
 const OUT_DIR = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -59,11 +62,23 @@ async function main() {
 
       const page = await context.newPage();
       await page.emulateMedia({ reducedMotion: "reduce" });
+      if (OWNER_SECRET) {
+        // The login route sets the owner cookie on this context.
+        const res = await context.request.post(new URL("/api/direct/login", SITE_URL).toString(), {
+          data: { secret: OWNER_SECRET },
+        });
+        if (!res.ok()) throw new Error(`Direct login failed: HTTP ${res.status()}`);
+      }
 
       for (const tab of TABS) {
         const url = new URL(SITE_URL);
         url.searchParams.set("tab", tab);
         await page.goto(url.toString(), { waitUntil: "networkidle" });
+        if (tab === "direct" && OWNER_SECRET) {
+          // The snapshot loads after first paint; wait for the monitor panel.
+          await page.getByText("DIRECT WATCH").first().waitFor();
+          await page.locator("article").first().waitFor({ timeout: 30000 });
+        }
         await page.waitForTimeout(TRANSITION_MS);
 
         const file = `${tab}-${themeName}.png`;
