@@ -48,3 +48,8 @@ next-env.d.ts
 
 # Superpowers scratch (brainstorm mockups, SDD ledgers)
 /.superpowers/
+
+# playwright e2e
+/test-results/
+/playwright-report/
+/blob-report/
