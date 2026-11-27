@@ -88,8 +88,8 @@ flowchart LR
   the service role can call, so the browser never holds a database key.
 - **Ticks** are leased per lane (main, startups), so two runs never scan the
   same batch; each tick stops at an 80-second budget.
-- **CI**: lint, type check, unit tests and a production build run on every
-  pull request (`.github/workflows/ci.yml`).
+- **CI**: lint, type check, unit tests, a production build and Playwright
+  E2E smoke tests run on every pull request (`.github/workflows/ci.yml`).
 
 ## Stack
 
@@ -112,6 +112,14 @@ Unit tests for the pure logic (`src/lib`):
 
 ```bash
 npm test
+```
+
+E2E smoke tests (every tab opens without runtime errors, tab switching,
+Google platforms, Direct login) against a production build on port 3100:
+
+```bash
+npm run build
+npm run test:e2e   # PLAYWRIGHT_CHANNEL=chrome to use installed Chrome
 ```
 
 Type check and production build:
