@@ -258,6 +258,7 @@ function BoardColumn({
   return (
     <div
       ref={setNodeRef}
+      data-board-column={status}
       className={
         "panel backdrop-blur-none flex min-w-[280px] shrink-0 snap-start flex-1 flex-col rounded-[14px] p-2.5 " +
         (isOver ? "outline-2 -outline-offset-2 outline-(--accent)" : "")

@@ -114,12 +114,14 @@ Unit tests for the pure logic (`src/lib`):
 npm test
 ```
 
-E2E smoke tests (every tab opens without runtime errors, tab switching,
-Google platforms, Direct login) against a production build on port 3100:
+Playwright E2E tests against a production build on port 3100: every tab
+opens without runtime errors, tab switching, the Google query builder
+(keywords, platform selection) and dragging cards between Board columns:
 
 ```bash
+npx playwright install chromium   # once
 npm run build
-npm run test:e2e   # PLAYWRIGHT_CHANNEL=chrome to use installed Chrome
+npm run test:e2e
 ```
 
 Type check and production build:

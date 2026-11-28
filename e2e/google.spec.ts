@@ -1,0 +1,49 @@
+import { test, expect, type Page } from "@playwright/test";
+import { seedStorage } from "./helpers";
+
+test.beforeEach(async ({ context }) => {
+  await seedStorage(context);
+});
+
+// Query rows link to Google; Bing/DDG links sit next to them.
+const googleLinks = (page: Page) => page.locator('a[href^="https://www.google.com/search"]');
+const platformCheckbox = (page: Page, name: string) =>
+  page.locator("label").filter({ has: page.getByText(name, { exact: true }) }).getByRole("checkbox");
+
+test("keywords typed in the form end up in the Google query", async ({ page }) => {
+  await page.goto("/?tab=google");
+  // Defaults: Ashby is selected and a combined query row is shown.
+  await expect(googleLinks(page).first()).toContainText("site:jobs.ashbyhq.com");
+
+  await page.locator("textarea").first().fill('"rust engineer"');
+  const query = googleLinks(page).first();
+  await expect(query).toContainText('"rust engineer"');
+  await expect(query).not.toContainText("react developer");
+
+  const href = await query.getAttribute("href");
+  const q = new URL(href!).searchParams.get("q");
+  expect(q).toContain("site:jobs.ashbyhq.com");
+  expect(q).toContain('"rust engineer"');
+});
+
+test("selecting a platform adds its sites to the query and persists", async ({ page }) => {
+  await page.goto("/?tab=google");
+  const lever = platformCheckbox(page, "Lever");
+  await expect(lever).toHaveAttribute("aria-checked", "false");
+
+  await lever.click();
+  await expect(lever).toHaveAttribute("aria-checked", "true");
+  // Lever has two domains, ORed in one group.
+  await expect(
+    googleLinks(page).filter({ hasText: "(site:jobs.lever.co OR site:jobs.eu.lever.co)" }).first(),
+  ).toBeVisible();
+
+  await page.reload();
+  await expect(platformCheckbox(page, "Lever")).toHaveAttribute("aria-checked", "true");
+});
+
+test("deselecting every platform leaves no query rows", async ({ page }) => {
+  await page.goto("/?tab=google");
+  await platformCheckbox(page, "Ashby").click();
+  await expect(googleLinks(page)).toHaveCount(0);
+});
