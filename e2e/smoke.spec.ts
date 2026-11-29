@@ -1,17 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
+import { seedStorage } from "./helpers";
 
 // Mirrors TAB_IDS in src/app/page.tsx.
 const TABS = ["google", "jobs", "direct", "startups", "apply", "board", "resources", "threads"] as const;
 
 test.beforeEach(async ({ context }) => {
-  // Keep the product tour closed so its overlay doesn't cover the page.
-  await context.addInitScript(() => {
-    try {
-      localStorage.setItem("jobSearchBuilder.tour.v1", JSON.stringify({ completed: true }));
-    } catch {
-      // Storage unavailable: the tour may show, assertions below still hold.
-    }
-  });
+  await seedStorage(context);
 });
 
 function collectPageErrors(page: Page) {

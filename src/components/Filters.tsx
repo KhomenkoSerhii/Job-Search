@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { Target, Waves } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import type { FilterState } from "@/lib/types";
@@ -52,6 +53,7 @@ export function Filters({
   onChange: (next: FilterState) => void;
 }) {
   const { t } = useI18n();
+  const fid = useId();
 
   const DAYS_OPTIONS: { value: string; label: string }[] = [
     { value: "", label: t("filters.days.any") },
@@ -89,8 +91,9 @@ export function Filters({
         </Button>
       </div>
       <div className="mb-3.5">
-        <Label className="mb-1.5">{t("filters.keywordsLabel")}</Label>
+        <Label className="mb-1.5" htmlFor={`${fid}-keywords`}>{t("filters.keywordsLabel")}</Label>
         <Input
+          id={`${fid}-keywords`}
           type="text"
           value={value.keywords}
           onChange={(e) => onChange({ ...value, keywords: e.target.value })}
@@ -98,22 +101,27 @@ export function Filters({
       </div>
       <div className="mb-3.5 flex flex-wrap gap-3.5">
         <div className="min-w-[200px] flex-1">
-          <Label className="mb-1.5">{t("filters.regionsLabel")}</Label>
+          <Label className="mb-1.5" htmlFor={`${fid}-regions`}>{t("filters.regionsLabel")}</Label>
           <Input
+            id={`${fid}-regions`}
             type="text"
             value={value.regions}
             onChange={(e) => onChange({ ...value, regions: e.target.value })}
           />
         </div>
         <div className="min-w-[200px] flex-1">
-          <Label className="mb-1.5">{t("filters.daysLabel")}</Label>
+          <Label className="mb-1.5" id={`${fid}-days-label`} htmlFor={`${fid}-days`}>{t("filters.daysLabel")}</Label>
           <Select
             value={value.days || "any"}
             onValueChange={(v) =>
               onChange({ ...value, days: v === "any" ? "" : v })
             }
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger
+              id={`${fid}-days`}
+              aria-labelledby={`${fid}-days-label ${fid}-days`}
+              className="w-full"
+            >
               <SelectValue>{DAYS_LABEL}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -126,7 +134,7 @@ export function Filters({
           </Select>
         </div>
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-2.5">
         <Label className="cursor-pointer font-semibold">
           <Checkbox
             checked={value.remoteOnly}

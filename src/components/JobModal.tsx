@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import type { JobStatus, JobStatusEntry, StatusMap } from "@/lib/types";
 import { PanelFooter } from "@/components/layout/Panel";
@@ -58,6 +58,7 @@ export function JobModal({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const fid = useId();
   const isEdit = urlKey !== null && entry !== null;
 
   const [company, setCompany] = useState(entry?.company ?? "");
@@ -141,19 +142,19 @@ export function JobModal({
 
         <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
           <div>
-            <Label className="mb-1.5">{t("job.company")} *</Label>
-            <Input type="text" value={company} onChange={(e) => setCompany(e.target.value)} />
+            <Label className="mb-1.5" htmlFor={`${fid}-company`}>{t("job.company")} *</Label>
+            <Input id={`${fid}-company`} type="text" value={company} onChange={(e) => setCompany(e.target.value)} />
           </div>
           <div>
-            <Label className="mb-1.5">{t("job.title")} *</Label>
-            <Input type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Label className="mb-1.5" htmlFor={`${fid}-title`}>{t("job.title")} *</Label>
+            <Input id={`${fid}-title`} type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
         </div>
 
         <div className="mb-3">
-          <Label className="mb-1.5">{t("job.column")}</Label>
+          <Label className="mb-1.5" id={`${fid}-column-label`} htmlFor={`${fid}-column`}>{t("job.column")}</Label>
           <Select value={status} onValueChange={(v) => setStatus(v as JobStatus)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger id={`${fid}-column`} aria-labelledby={`${fid}-column-label ${fid}-column`} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -167,8 +168,9 @@ export function JobModal({
         </div>
 
         <div className="mb-3">
-          <Label className="mb-1.5">{t("job.description")}</Label>
+          <Label className="mb-1.5" htmlFor={`${fid}-description`}>{t("job.description")}</Label>
           <Textarea
+            id={`${fid}-description`}
             value={description}
             onChange={(e) => setDescription(e.target.value.slice(0, MAX_DESCRIPTION_LEN))}
             rows={6}
@@ -182,8 +184,9 @@ export function JobModal({
         {isEdit ? (
           <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
-              <Label className="mb-1.5">{t("job.note")}</Label>
+              <Label className="mb-1.5" htmlFor={`${fid}-note`}>{t("job.note")}</Label>
               <Textarea
+                id={`${fid}-note`}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 rows={2}
@@ -191,8 +194,8 @@ export function JobModal({
               />
             </div>
             <div>
-              <Label className="mb-1.5">{t("job.followup")}</Label>
-              <Input type="date" value={followup} onChange={(e) => setFollowup(e.target.value)} />
+              <Label className="mb-1.5" htmlFor={`${fid}-followup`}>{t("job.followup")}</Label>
+              <Input id={`${fid}-followup`} type="date" value={followup} onChange={(e) => setFollowup(e.target.value)} />
             </div>
           </div>
         ) : null}

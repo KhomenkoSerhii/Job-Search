@@ -1,9 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Smoke E2E against a production build. Run locally with:
+// E2E tests against a production build. Run locally with:
+//   npx playwright install chromium   (once)
 //   npm run build && npm run test:e2e
-// Set PLAYWRIGHT_CHANNEL=chrome to use installed Chrome instead of the
-// bundled Chromium (npx playwright install chromium).
+// PLAYWRIGHT_CHANNEL=chrome switches to installed Chrome, but its workers can
+// hang on teardown locally; the bundled Chromium (as in CI) does not.
 const PORT = Number(process.env.E2E_PORT || 3100);
 
 export default defineConfig({
@@ -15,6 +16,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
+    // The app honours prefers-reduced-motion, so tab transitions finish
+    // instantly and element positions are stable when tests measure them.
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
     {

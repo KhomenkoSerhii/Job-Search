@@ -137,6 +137,7 @@ const uk: Record<string, string> = {
   "jobs.tooManySelected":
     "Вибрано {n} — за раз можна оцінити не більше {max} (ліміт токенів Groq). Зніми зайві.",
   "jobs.scoring": "Оцінюю…",
+  "jobs.viewLabel": "Показати вакансії",
   "jobs.view.all": "Всі (без прихованих)",
   "jobs.view.new": "Нові",
   "jobs.view.star": "Обрані",

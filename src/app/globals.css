@@ -30,7 +30,7 @@
   --accent-2-fg: #fff;
   --chip: #e4e8fb;
   --ok: #16a34a;
-  --ok-strong: #15803d;
+  --ok-strong: #166534;
   --accent-text: #4338ca;
   /* Базовий радіус для shadcn-компонентів (≈ наші rounded-[9px]). */
   --radius: 0.5rem;
@@ -193,7 +193,7 @@
   --accent-2-fg: #fff;
   --chip: #e4e8fb;
   --ok: #16a34a;
-  --ok-strong: #15803d;
+  --ok-strong: #166534;
   --accent-text: #4338ca;
 }
 
