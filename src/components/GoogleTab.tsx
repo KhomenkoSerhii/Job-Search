@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   Check,
@@ -179,6 +179,7 @@ function LinkRow({
 
 export function GoogleTab() {
   const { t } = useI18n();
+  const fid = useId();
   const [state, setState] = useLocalStorage<GoogleState>(KEY, DEFAULT_STATE);
   const [openedLog, setOpenedLog] = useLocalStorage<Record<string, number>>(
     KEY_OPENED,
@@ -299,8 +300,8 @@ export function GoogleTab() {
               {t("google.paramsTitle")}
             </h3>
             <div className="mb-3.5">
-              <Label className="mb-1.5">
-                {t("google.keywordsLabel")}
+              <Label className="mb-1.5" htmlFor={`${fid}-keywords`}>
+                <span id={`${fid}-keywords-label`}>{t("google.keywordsLabel")}</span>
                 <Button
                   variant="outline"
                   size="sm"
@@ -313,6 +314,8 @@ export function GoogleTab() {
                 </Button>
               </Label>
               <Textarea
+                id={`${fid}-keywords`}
+                aria-labelledby={`${fid}-keywords-label`}
                 value={state.keywords}
                 onChange={(e) =>
                   setState((s) => ({ ...s, keywords: e.target.value }))
@@ -322,8 +325,9 @@ export function GoogleTab() {
             </div>
             <div className="mb-3.5 flex flex-col gap-3.5">
               <div className="min-w-0">
-                <Label className="mb-1.5">{t("google.excludeLabel")}</Label>
+                <Label className="mb-1.5" htmlFor={`${fid}-exclude`}>{t("google.excludeLabel")}</Label>
                 <Input
+                  id={`${fid}-exclude`}
                   type="text"
                   value={state.exclude}
                   onChange={(e) =>
@@ -333,8 +337,9 @@ export function GoogleTab() {
                 />
               </div>
               <div className="min-w-0">
-                <Label className="mb-1.5">{t("google.locationLabel")}</Label>
+                <Label className="mb-1.5" htmlFor={`${fid}-location`}>{t("google.locationLabel")}</Label>
                 <Input
+                  id={`${fid}-location`}
                   type="text"
                   value={state.location}
                   onChange={(e) =>
@@ -343,14 +348,18 @@ export function GoogleTab() {
                 />
               </div>
               <div className="min-w-0">
-                <Label className="mb-1.5">{t("google.dateLabel")}</Label>
+                <Label className="mb-1.5" id={`${fid}-date-label`} htmlFor={`${fid}-date`}>{t("google.dateLabel")}</Label>
                 <Select
                   value={state.date || "any"}
                   onValueChange={(v) =>
                     setState((s) => ({ ...s, date: v === "any" ? "" : v }))
                   }
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger
+                    id={`${fid}-date`}
+                    aria-labelledby={`${fid}-date-label ${fid}-date`}
+                    className="w-full"
+                  >
                     <SelectValue>
                       {DATE_OPTIONS.find((o) => o.value === state.date)?.label}
                     </SelectValue>

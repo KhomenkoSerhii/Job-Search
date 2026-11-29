@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Cloud, Sparkles, TriangleAlert, Zap } from "lucide-react";
 import { useLocalStorage, loadJSON, saveJSON } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
@@ -134,6 +134,7 @@ function parseCompanyLines(text: string): string[] {
 
 function JobsWorkspace({ workspace }: { workspace: Workspace }) {
   const { t } = useI18n();
+  const fid = useId();
   // Each workspace's state is under suffixed keys. Statuses/seen/profile are
   // deliberately shared (a job's status by URL is the same across workspaces).
   const kApi = `${KEY_API}:${workspace}`;
@@ -603,8 +604,9 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
         <section>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">{t("jobs.companiesTitle")}</h3>
           <div className="mb-3.5">
-            <Label className="mb-1.5">{t("jobs.companiesLabel")}</Label>
+            <Label className="mb-1.5" htmlFor={`${fid}-companies`}>{t("jobs.companiesLabel")}</Label>
             <Textarea
+              id={`${fid}-companies`}
               value={state.companies}
               onChange={(e) => setState((s) => ({ ...s, companies: e.target.value }))}
               className="min-h-[110px] resize-y"
@@ -675,7 +677,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
                   value={state.view}
                   onValueChange={(v) => setState((s) => ({ ...s, view: v as ViewMode }))}
                 >
-                  <SelectTrigger size="sm">
+                  <SelectTrigger size="sm" aria-label={t("jobs.viewLabel")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

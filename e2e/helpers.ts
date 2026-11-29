@@ -17,3 +17,4 @@ export async function seedStorage(context: BrowserContext, entries: Record<strin
     }
   }, { [TOUR_KEY]: { completed: true }, ...entries });
 }
+export const THEME_KEY = "jobSearchBuilder.theme";

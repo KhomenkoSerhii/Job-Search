@@ -136,6 +136,7 @@ const en: Record<string, string> = {
   "jobs.tooManySelected":
     "{n} selected — at most {max} per run (Groq token limit). Untick some.",
   "jobs.scoring": "Scoring…",
+  "jobs.viewLabel": "Show jobs",
   "jobs.view.all": "All (excluding hidden)",
   "jobs.view.new": "New",
   "jobs.view.star": "Starred",
