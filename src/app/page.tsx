@@ -5,6 +5,15 @@ import dynamic from "next/dynamic";
 const DirectTab = dynamic(() => import("@/components/direct/DirectTab"));
 const StartupsTab = dynamic(() => import("@/components/direct/StartupsTab"));
 const ApplyTab = dynamic(() => import("@/components/direct/ApplyTab"));
+// Tabs without mount-time side effects load on first visit, so the initial
+// bundle only carries the landing tab. JobsTab stays eager: it syncs job
+// statuses from KV on mount, which the Board relies on.
+const BoardTab = dynamic(() => import("@/components/BoardTab").then((mod) => mod.BoardTab));
+const ResourcesTab = dynamic(() => import("@/components/ResourcesTab").then((mod) => mod.ResourcesTab));
+const ThreadsSearchTab = dynamic(() =>
+  import("@/components/ThreadsSearchTab").then((mod) => mod.ThreadsSearchTab),
+);
+const SettingsModal = dynamic(() => import("@/components/SettingsModal").then((mod) => mod.SettingsModal));
 import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe, AtSign, Rocket, Send } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
@@ -13,10 +22,6 @@ import { Tabs } from "@/components/Tabs";
 import { Button } from "@/components/ui/button";
 import { GoogleTab } from "@/components/GoogleTab";
 import { JobsTab } from "@/components/JobsTab";
-import { BoardTab } from "@/components/BoardTab";
-import { ResourcesTab } from "@/components/ResourcesTab";
-import { ThreadsSearchTab } from "@/components/ThreadsSearchTab";
-import { SettingsModal } from "@/components/SettingsModal";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { ProductTour } from "@/components/ProductTour";
 
@@ -74,6 +79,10 @@ export default function Home() {
     [setActiveTabStorage],
   );
   const openApplications = useCallback(() => setActiveTab("apply"), [setActiveTab]);
+  // Lazy tabs mount on first visit and then stay mounted, so their state
+  // survives switching away (same as the eager tabs).
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set([activeTab]));
+  if (!visited.has(activeTab)) setVisited(new Set(visited).add(activeTab));
   // Mounting useTheme here applies the persisted accent/mode as soon as the
   // page loads, even before the settings modal is ever opened.
   useTheme();
@@ -182,7 +191,7 @@ export default function Home() {
                   <SquareKanban size={14} className="inline shrink-0" /> {t("tabs.board")}
                 </>
               ),
-              content: <BoardTab />,
+              content: visited.has("board") ? <BoardTab /> : null,
             },
             {
               id: "resources",
@@ -191,7 +200,7 @@ export default function Home() {
                   <Globe size={14} className="inline shrink-0" /> {t("tabs.resources")}
                 </>
               ),
-              content: <ResourcesTab />,
+              content: visited.has("resources") ? <ResourcesTab /> : null,
             },
             {
               id: "threads",
@@ -200,7 +209,7 @@ export default function Home() {
                   <AtSign size={14} className="inline shrink-0" /> {t("tabs.threads")}
                 </>
               ),
-              content: <ThreadsSearchTab />,
+              content: visited.has("threads") ? <ThreadsSearchTab /> : null,
             },
           ]}
         />

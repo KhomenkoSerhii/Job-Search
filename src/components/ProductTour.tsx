@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { CircleQuestionMark } from "lucide-react";
-import { driver, type Config, type Driver } from "driver.js";
+import type { Config, Driver } from "driver.js";
 // driver.css is imported from globals.css so the theme overrides there load
 // after it — see the note at the top of that file.
 import { useI18n } from "@/hooks/useI18n";
@@ -66,6 +66,7 @@ const decoratePopover: NonNullable<Config["onPopoverRender"]> = (popover, { conf
 export function ProductTour() {
   const { t } = useI18n();
   const driverRef = useRef<Driver | null>(null);
+  const mountedRef = useRef(true);
 
   // The driver instance is built on demand from the *current* translator, but
   // `start` must stay referentially stable so the auto-start effect below fires
@@ -76,13 +77,17 @@ export function ProductTour() {
     tRef.current = t;
   }, [t]);
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
     const translate = tRef.current;
-    driverRef.current?.destroy();
-
     const steps = buildSteps(translate);
     if (steps.length === 0) return;
 
+    // driver.js is only needed while the tour runs (first visit or the replay
+    // button), so it is fetched on demand instead of shipping in the main bundle.
+    const { driver } = await import("driver.js");
+    if (!mountedRef.current) return;
+    // Destroy after the await so a double click can't leave two tours open.
+    driverRef.current?.destroy();
     const instance = driver({
       steps,
       showProgress: true,
@@ -125,7 +130,9 @@ export function ProductTour() {
   }, [start]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       driverRef.current?.destroy();
       driverRef.current = null;
     };
