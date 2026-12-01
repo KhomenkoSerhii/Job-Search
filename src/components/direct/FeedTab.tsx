@@ -84,8 +84,23 @@ export default function FeedTab() {
   };
   const jobs = query.data?.pages.flatMap((p) => p.jobs) ?? [];
   const total = query.data?.pages[0]?.total ?? 0;
-  const star = (job: FeedJob) =>
-    setStatusMap((prev) => (prev[job.url] ? prev : { ...prev, [job.url]: { status: "star", ts: Date.now(), title: job.title, company: job.company, url: job.url } }));
+  // Adds the job to the Board's starred column, or removes it from the Board.
+  const toggleBoard = (job: FeedJob) => {
+    const current = statusMap[job.url];
+    if (
+      current &&
+      (current.status !== "star" || current.note) &&
+      !window.confirm("Вакансія вже рухається по Борду або має нотатку. Прибрати її з Борду разом із нотатками?")
+    ) {
+      return;
+    }
+    setStatusMap((prev) => {
+      if (!prev[job.url]) return { ...prev, [job.url]: { status: "star", ts: Date.now(), title: job.title, company: job.company, url: job.url } };
+      const next = { ...prev };
+      delete next[job.url];
+      return next;
+    });
+  };
 
   return (
     <SidebarLayout
@@ -135,7 +150,7 @@ export default function FeedTab() {
         ) : null}
         <div className="flex flex-col gap-3">
           {jobs.map((job) => (
-            <FeedJobCard key={job.id} job={job} starred={!!statusMap[job.url]} onDetails={() => setDetails(job)} onStar={() => star(job)} />
+            <FeedJobCard key={job.id} job={job} starred={!!statusMap[job.url]} onDetails={() => setDetails(job)} onStar={() => toggleBoard(job)} />
           ))}
         </div>
         <div ref={sentinel} aria-hidden />

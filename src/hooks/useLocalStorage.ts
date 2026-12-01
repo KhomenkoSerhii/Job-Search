@@ -10,14 +10,17 @@ function emit(key: string) {
   listeners.get(key)?.forEach((cb) => cb());
 }
 
-function subscribe(key: string, cb: () => void) {
+/** Same-tab change notifications for a key (from useLocalStorage writes, saveJSON and notifyKey). Returns an unsubscribe. */
+export function subscribe(key: string, cb: () => void) {
   let set = listeners.get(key);
   if (!set) {
     set = new Set();
     listeners.set(key, set);
   }
   set.add(cb);
-  return () => set!.delete(cb);
+  return () => {
+    set!.delete(cb);
+  };
 }
 
 function readRaw(key: string): string | null {
