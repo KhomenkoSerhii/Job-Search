@@ -13,7 +13,7 @@ const ROLE_RULES: [JobRole, RegExp][] = [
   ["frontend", /front[ -]?end|\bUI (?:engineer|developer)\b/i],
   ["backend", /back[ -]?end|server[ -]side/i],
   ["frontend", /\b(react|angular|vue|svelte|next\.?js|javascript|typescript|web (?:developer|engineer))\b/i],
-  ["backend", /\b(node(?:\.?js)?|python|java|golang|ruby|rails|php|\.net|c#|scala|elixir|rust|kotlin)\b/i],
+  ["backend", /\b(node(?:\.?js)?|python|java|golang|ruby|rails|php|scala|elixir|rust|kotlin)\b|(?:^|[^a-z0-9])(?:c#|\.net)(?![a-z0-9])/i],
   ["general", /\b(software|application|platform|product)\s+(engineer|developer)\b|\b(developer|programmer)\b/i],
 ];
 
@@ -49,8 +49,16 @@ const STACK = [...new Set([...Object.values(profile.technologies).flat(), ...EXT
 }));
 
 const CURRENCY: Record<string, Salary["currency"]> = { $: "USD", usd: "USD", "€": "EUR", eur: "EUR", "£": "GBP", gbp: "GBP", pln: "PLN", "zł": "PLN", uah: "UAH", "₴": "UAH" };
-const SALARY =
-  /([$€£₴]|\b(?:USD|EUR|GBP|PLN|UAH)\b)\s?(\d[\d,.\s]*\d|\d)\s?(k)?(?:\s?(?:-|–|—|to)\s?(?:[$€£₴]|\b(?:USD|EUR|GBP|PLN|UAH)\b)?\s?(\d[\d,.\s]*\d|\d)\s?(k)?)?(?!\s?(?:m|mm|b|bn|million|billion)\b)(?:\s*(?:\/|per|a|an)\s*(year|yr|annum|month|mo|hour|hr)\b)?/i;
+// Each number is followed by NUM_END so it can never be cut short by backtracking
+// ("$150M" must not become "$15"): no further digit and no magnitude suffix.
+const NUM_END = String.raw`(?!\d|\s?(?:m|mm|b|bn|million|billion)\b)`;
+const CUR = String.raw`(?:[$€£₴]|\b(?:USD|EUR|GBP|PLN|UAH)\b)`;
+const NUM = String.raw`(\d[\d,.\s]*\d|\d)`;
+const SALARY = new RegExp(
+  `(${CUR})\\s?${NUM}\\s?(k)?${NUM_END}(?:\\s?(?:-|–|—|to)\\s?${CUR}?\\s?${NUM}\\s?(k)?${NUM_END})?(?:\\s*(?:\\/|per|a|an)\\s*(year|yr|annum|month|mo|hour|hr)\\b)?`,
+  "gi",
+);
+const SALARY_HINT = /salary|compensation|\bpay\b|per (?:year|month|hour)|\/(?:year|yr|month|mo|hour|hr)/i;
 
 function amount(raw: string | undefined, k: string | undefined): number | null {
   if (!raw) return null;
@@ -61,15 +69,20 @@ function amount(raw: string | undefined, k: string | undefined): number | null {
 }
 
 function salaryOf(text: string): Salary | null {
-  const m = SALARY.exec(text);
-  if (!m) return null;
-  const min = amount(m[2], m[3]);
-  const max = amount(m[4], m[5] ?? m[3]);
-  if (min === null || min < 15) return null;
-  const unit = m[6]?.toLowerCase();
-  const period: Salary["period"] =
-    unit === "hour" || unit === "hr" ? "hour" : unit === "month" || unit === "mo" ? "month" : unit ? "year" : min < 500 ? "hour" : min < 20000 ? "month" : "year";
-  return { min, max, currency: CURRENCY[m[1].toLowerCase()] ?? "USD", period };
+  let first: Salary | null = null;
+  for (const m of text.matchAll(SALARY)) {
+    const min = amount(m[2], m[3]);
+    const max = amount(m[4], m[5] ?? m[3]);
+    if (min === null || min < 15) continue;
+    const unit = m[6]?.toLowerCase();
+    const period: Salary["period"] =
+      unit === "hour" || unit === "hr" ? "hour" : unit === "month" || unit === "mo" ? "month" : unit ? "year" : min < 500 ? "hour" : min < 20000 ? "month" : "year";
+    const salary: Salary = { min, max, currency: CURRENCY[m[1].toLowerCase()] ?? "USD", period };
+    const near = text.slice(Math.max(0, m.index - 40), m.index) + m[0];
+    if (SALARY_HINT.test(near)) return salary;
+    first ??= salary;
+  }
+  return first;
 }
 
 export function classifyJob(input: { title: string; description: string; locations: string[]; flags?: JobFlag[] }): JobClass {

@@ -14,6 +14,8 @@ describe("role", () => {
     ["Backend Engineer (TypeScript)", "backend"],
     ["Senior Golang Engineer", "backend"],
     ["Node.js Developer", "backend"],
+    ["C# Developer", "backend"],
+    ["Senior .NET Developer", "backend"],
     ["Software Engineer", "general"],
     ["Senior Software Developer", "general"],
   ])("%s -> %s", (title, role) => expect(cls(title).role).toBe(role));
@@ -78,6 +80,12 @@ describe("salary", () => {
   it("ignores funding amounts and tiny numbers", () => {
     expect(cls("Frontend Engineer", "We raised $100M in Series B.").salary).toBeNull();
     expect(cls("Frontend Engineer", "Get a $5 coffee voucher.").salary).toBeNull();
+  });
+  it.each(["We raised $150M in Series B.", "We raised $250 million.", "Valued at $1.2B."])("%s is not a salary", (text) =>
+    expect(cls("Frontend Engineer", text).salary).toBeNull(),
+  );
+  it("prefers the salary over an earlier unrelated amount", () => {
+    expect(cls("Frontend Engineer", "$1,000 learning budget. Salary $100k-120k").salary).toEqual({ min: 100000, max: 120000, currency: "USD", period: "year" });
   });
 });
 
