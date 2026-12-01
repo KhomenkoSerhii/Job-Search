@@ -121,6 +121,23 @@ describe("feed rows", () => {
     expect(newJobs).toBe(0);
     expect(payload.queue).toEqual([]);
   });
+  it("on a baselined source a feed row is not new, not counted and not queued", () => {
+    const { payload, newJobs } = applyResult({ ...base, source: source({ baseline: true, known: { x: "y" } }), result: ok([backend]) });
+    const row = payload.upsert.find((j) => j.url === backend.url)!;
+    expect(row.match.kind).toBe("skip");
+    expect(row.isNew).toBe(false);
+    expect(newJobs).toBe(0);
+    expect(payload.queue).toEqual([]);
+  });
+  it("a stored feed row that later becomes a match keeps isNew false", () => {
+    const id = idFor(raw.url);
+    const prev = { id, sourceId: "s", firstSeen: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z", isNew: false, viewed: false };
+    const r = applyResult({ ...base, source: source({ baseline: true, known: { [id]: "old" } }), old: [prev], result: ok() });
+    expect(r.payload.upsert[0].match.kind).toBe("match");
+    expect(r.payload.upsert[0].isNew).toBe(false);
+    expect(r.newJobs).toBe(0);
+    expect(r.payload.queue).toEqual([]);
+  });
   it("drops office jobs and non-engineering roles as before", () => {
     const office = { ...backend, url: "https://jobs.example.com/o", remote: "office" as const };
     const manager = { ...backend, url: "https://jobs.example.com/m", title: "Engineering Manager" };

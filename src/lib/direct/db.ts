@@ -563,7 +563,7 @@ export async function loadStateForMcp(opts: { withDescriptions?: boolean } = {})
   const [settingsRow, sourceRows, jobRows, appRows, laneRows, rawSettings] = await Promise.all([
     getSettings(),
     pageAll((from, to) => db.from("direct_sources_view").select(SOURCE_VIEW_COLS).order("id").range(from, to)),
-    pageAll((from, to) => db.from("direct_jobs").select(jobCols).order("id").range(from, to)),
+    pageAll((from, to) => db.from("direct_jobs").select(jobCols).neq("match_kind", "skip").order("id").range(from, to)),
     pageAll((from, to) => db.from("direct_applications").select(APP_COLS).order("id").range(from, to)),
     db.from("direct_lanes").select("*").then(check),
     db.from("direct_settings").select("worker_mode").eq("id", 1).single().then(check),

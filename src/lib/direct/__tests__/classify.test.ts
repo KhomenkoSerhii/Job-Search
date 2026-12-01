@@ -74,6 +74,8 @@ describe("salary", () => {
     ["€60,000 per year", { min: 60000, max: null, currency: "EUR", period: "year" }],
     ["$50/hour", { min: 50, max: null, currency: "USD", period: "hour" }],
     ["£4,500 - £5,500 per month", { min: 4500, max: 5500, currency: "GBP", period: "month" }],
+    ["Salary: $80-120k", { min: 80000, max: 120000, currency: "USD", period: "year" }],
+    ["$120k - $150,000", { min: 120000, max: 150000, currency: "USD", period: "year" }],
     ["USD 90 000 - 110 000", { min: 90000, max: 110000, currency: "USD", period: "year" }],
   ])("%s", (text, salary) => expect(cls("Frontend Engineer", text).salary).toEqual(salary));
 

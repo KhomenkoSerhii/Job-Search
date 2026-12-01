@@ -71,8 +71,14 @@ function amount(raw: string | undefined, k: string | undefined): number | null {
 function salaryOf(text: string): Salary | null {
   let first: Salary | null = null;
   for (const m of text.matchAll(SALARY)) {
-    const min = amount(m[2], m[3]);
-    const max = amount(m[4], m[5] ?? m[3]);
+    let min = amount(m[2], m[3]);
+    // The min's k carries over to a bare max ("120k-150") but not to a full amount ("120k - 150,000").
+    const bareMax = amount(m[4], undefined);
+    let max = m[5] || bareMax === null || bareMax >= 1000 ? amount(m[4], m[5]) : amount(m[4], m[3]);
+    // "$80-120k": the k applies to both ends.
+    if (min !== null && max !== null && !m[3] && m[5] && min < 1000) min *= 1000;
+    // Implausible range ("$120k - $150,000" misread): drop the max.
+    if (min !== null && max !== null && (max < min || max > 10 * min)) max = null;
     if (min === null || min < 15) continue;
     const unit = m[6]?.toLowerCase();
     const period: Salary["period"] =

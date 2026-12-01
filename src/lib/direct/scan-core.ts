@@ -119,7 +119,7 @@ export function applyResult(input: {
       firstSeen: previous?.firstSeen ?? nowIso,
       lastSeen: nowIso,
       updatedAt: previous && source.known[id] === fingerprint ? previous.updatedAt : nowIso,
-      isNew: !!previous?.isNew || fresh,
+      isNew: !!previous?.isNew || (fresh && match.kind !== "skip"),
       viewed: previous?.viewed ?? false,
       closed: false,
       match,
