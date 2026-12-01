@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { QueryClientProvider, notifyManager } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "@/hooks/useI18n";
+import { MotionProvider } from "@/components/layout/MotionProvider";
+import { makeQueryClient } from "@/components/QueryProvider";
+import MonitorTab from "../MonitorTab";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+notifyManager.setScheduler((cb) => cb());
+
+const snapshot = {
+  revision: 1, jobs: [], applications: [], ticks: [], totalCatalog: 10, lastScan: null, workerHeartbeat: null,
+  sources: [{ id: "s1", name: "Acme", url: "https://acme.example", enabled: true, status: "ok", known: {}, count: 3, baseline: true }],
+  settings: { monitoring: true, autoApply: false, intervalMinutes: 30, dailyLimit: 10 },
+  candidate: { name: "", email: "", phone: "", linkedin: "", github: "", location: "", resumeName: "" },
+  lanes: { main: null, startups: null }, progress: { main: null, startups: null }, startupsRefresh: null,
+};
+
+let container: HTMLDivElement;
+let root: Root;
+
+async function mount(status: number) {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(status === 200 ? snapshot : { error: "no" }), { status })));
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <I18nProvider><MotionProvider><MonitorTab /></MotionProvider></I18nProvider>
+      </QueryClientProvider>,
+    );
+  });
+}
+
+beforeEach(() => {
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, String(v)),
+    removeItem: (k: string) => void store.delete(k),
+    clear: () => store.clear(),
+  });
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+const buttons = () => [...container.querySelectorAll("button")].map((b) => b.textContent?.trim() ?? "");
+
+const headings = () => [...container.querySelectorAll("h2")].map((h) => h.textContent?.trim() ?? "");
+
+describe("MonitorTab", () => {
+  it("renders the monitor panel with scan controls and collapsible sections", async () => {
+    await mount(200);
+    expect(headings()).toContain("Монітор");
+    expect(buttons().some((t) => t.includes("Перевірити зараз"))).toBe(true);
+    expect(buttons().some((t) => t.includes("Пауза моніторингу"))).toBe(true);
+    const titles = headings();
+    expect(titles).toContain("Джерела");
+    expect(titles).toContain("CV і подача");
+    const toggles = [...container.querySelectorAll("button[aria-expanded]")];
+    expect(toggles.length).toBe(2);
+    expect(toggles.every((b) => b.getAttribute("aria-expanded") === "false")).toBe(true);
+  });
+
+  it("shows the login form on 401", async () => {
+    await mount(401);
+    expect(container.querySelector('input[type="password"]')).not.toBeNull();
+  });
+});

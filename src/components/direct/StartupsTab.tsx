@@ -1,33 +1,22 @@
 "use client";
 import { useState, useMemo } from 'react';
-import { Rocket, Search, RefreshCw } from 'lucide-react';
+import { Rocket, Search } from 'lucide-react';
 import { filterJobs, startupIds } from "@/lib/direct/filter";
 import { DirectJobCards } from "./DirectJobCards";
-import { FullScanPanel } from "./FullScanPanel";
-import { Panel, PanelFooter } from '@/components/layout/Panel';
+import { Panel } from '@/components/layout/Panel';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { refreshStatus } from '@/lib/direct/startups-refresh';
-import { useDirectData, useScanPump } from './useDirectData';
+import { useDirectData } from './useDirectData';
 import { DirectLogin } from './DirectLogin';
 import { applicationStatusLabels as labels } from './labels';
 export default function StartupsTab({onOpenApplications}:{onOpenApplications:()=>void}){
  const {data,error,busy,needsLogin,action,login,loadJob}=useDirectData();
  const [query,setQuery]=useState(''),[onlyNew,setOnlyNew]=useState(false),[onlyRemote,setOnlyRemote]=useState(false),[showReview,setShowReview]=useState(false),[hideFlagged,setHideFlagged]=useState(false),[uaEuOnly,setUaEuOnly]=useState(true);
- useScanPump(data?.lanes.startups?.status==='running'?['startups']:[]);
  const st=useMemo(()=>startupIds(data?.sources||[]),[data?.sources]);
  const jobs=useMemo(()=>data?filterJobs(data.jobs.filter(j=>st.has(j.sourceId)),{query,showReview,onlyNew,onlyRemote,hideFlagged,uaEuOnly}):[],[data,st,showReview,onlyNew,onlyRemote,hideFlagged,uaEuOnly,query]);
  if(needsLogin)return <DirectLogin onLogin={login} error={error}/>;
  if(!data)return <Panel title="Стартапи" icon={<Rocket size={16}/>}><p role="status" className="text-sm">{error||'Завантажуємо стартапи…'}</p></Panel>;
- const sources=data.sources.filter(s=>st.has(s.id)),rs=refreshStatus(data.startupsRefresh??undefined),r=data.startupsRefresh;
- const refreshText=rs==='running'?'Збираємо стартапи… це займає ~7 хвилин':rs==='done'?`Список оновлено: ${new Date(r?.finishedAt||r?.startedAt||'').toLocaleString('uk-UA')}, ${r?.count??0} стартапів. Нові з’являться після наступних перевірок.`:rs==='error'?`Не вдалося оновити: ${r?.error||'невідома помилка'}`:rs==='stale'?'Не вдалося оновити: Оновлення перервалося':'';
  return <section className="space-y-4">
-  <Panel title="Стартапи" icon={<Rocket size={16}/>} count={jobs.length} footer={<PanelFooter end={<Button disabled={busy||rs==='running'} onClick={()=>void action({action:'startups_refresh'})}><RefreshCw size={14} className={rs==='running'?'animate-spin':''}/>Оновити список стартапів</Button>}/>}>
-   <p className="text-sm text-(--muted)">Джерел: {sources.length} · читаються: {sources.filter(s=>s.status==='ok').length} · вакансій показано: {jobs.length}{!sources.length?'. Додай research/startups/startups.json — джерела з’являться після наступної перевірки.':''}</p>
-   {refreshText?<p className={`mt-2 text-sm ${rs==='error'||rs==='stale'?'text-red-500':'text-(--muted)'}`} role="status">{refreshText}</p>:null}
-   {error?<p className="mt-2 text-sm text-red-500" role="alert">{error}</p>:null}
-  </Panel>
-  <FullScanPanel scan={data.lanes.startups} progress={data.progress.startups} busy={busy} title="Повний обхід стартапів" description="Вакансії стартапів видаляються, усі стартапи скануються заново партіями до 40. Прямі вакансії не зачіпаються. Подача заявок на паузі." startLabel="Просканувати всі стартапи" onAction={a=>void action({action:a,lane:'startups'})}/>
+  {error?<div role="alert" className="rounded-lg border border-red-400/40 bg-red-500/5 p-3 text-sm text-red-600">{error}</div>:null}
   <div className="flex flex-wrap items-center gap-4"><label className="relative min-w-60 flex-1"><Search className="absolute left-3 top-2.5 text-(--muted)" size={15}/><Input aria-label="Пошук" placeholder="Назва, компанія, технологія…" value={query} onChange={e=>setQuery(e.target.value)} className="pl-9"/></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyNew} onChange={e=>setOnlyNew(e.target.checked)}/>Лише нові</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyRemote} onChange={e=>setOnlyRemote(e.target.checked)}/>Лише remote</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={uaEuOnly} onChange={e=>setUaEuOnly(e.target.checked)}/>Лише Україна / Європа</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showReview} onChange={e=>setShowReview(e.target.checked)}/>Сумнівні збіги</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={hideFlagged} onChange={e=>setHideFlagged(e.target.checked)}/>Сховати з червоними прапорцями</label></div>
   <DirectJobCards jobs={jobs} applications={data.applications} busy={busy} statusLabels={labels} onAction={action} loadJob={loadJob} onApplications={onOpenApplications}/>
  </section>;
