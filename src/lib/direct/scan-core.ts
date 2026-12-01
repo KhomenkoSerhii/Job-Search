@@ -10,6 +10,12 @@ import type { DirectJob, DirectState, Lane, OldJob, ScanSource, SnapshotJob, Sou
 export const FEED_DESCRIPTION_MAX = 8000;
 export const HTML_RECHECK_MINUTES = 720;
 export const STARTUP_RECHECK_MINUTES = 60;
+/**
+ * Sources whose last pass kept no job we store (no React match, no review, no
+ * Feed row) are rechecked this many times less often. Almost every catalog
+ * source is quiet, so this frees the 10-minute ticks for active companies.
+ */
+export const QUIET_FACTOR = 4;
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -18,11 +24,12 @@ export function nextCheckFor(
   intervalMinutes: number,
   recheckMinutes: number | undefined,
   now: number,
+  quiet = false,
 ): string {
   const base = src.group === "startups"
     ? Math.max(intervalMinutes, STARTUP_RECHECK_MINUTES)
     : src.ats ? intervalMinutes : HTML_RECHECK_MINUTES;
-  return iso(now + Math.max(base, recheckMinutes ?? 0) * 60000);
+  return iso(now + Math.max(base * (quiet ? QUIET_FACTOR : 1), recheckMinutes ?? 0) * 60000);
 }
 
 export function errorNextCheck(error: string, now: number): string {
@@ -133,6 +140,7 @@ export function applyResult(input: {
   }
 
   upsert.push(...upserted.values());
+  const quiet = !upsert.some((job) => job.match.kind !== "skip" || (job.role ?? null) !== null);
 
   if (data.complete) {
     // Only this source's own jobs may be closed; rows found via another source are looked up for marks only.
@@ -144,7 +152,7 @@ export function applyResult(input: {
     status: "ok",
     error: null,
     lastChecked: nowIso,
-    nextCheck: nextCheckFor(source, settings.intervalMinutes, data.recheckMinutes, now),
+    nextCheck: nextCheckFor(source, settings.intervalMinutes, data.recheckMinutes, now, quiet),
     count: data.jobs.length,
     ats: data.ats ?? null,
     url: data.url,

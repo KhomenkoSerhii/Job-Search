@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { jobIdsOf, applyResult, nextCheckFor, errorNextCheck, sortSnapshotJobs, HTML_RECHECK_MINUTES, FEED_DESCRIPTION_MAX } from "../scan-core";
+import { jobIdsOf, applyResult, nextCheckFor, errorNextCheck, sortSnapshotJobs, HTML_RECHECK_MINUTES, FEED_DESCRIPTION_MAX, QUIET_FACTOR } from "../scan-core";
 import { idFor } from "../ids";
 import type { ScanSource, DirectState } from "../types";
 const NOW = Date.parse("2026-11-12T10:00:00Z");
@@ -99,6 +99,29 @@ describe("nextCheckFor", () => {
     expect(Date.parse(nextCheckFor({}, 30, undefined, NOW)) - NOW).toBe(HTML_RECHECK_MINUTES * 60000);
     expect(Date.parse(nextCheckFor({ ats: "ashby:x", group: "startups" }, 30, undefined, NOW)) - NOW).toBe(60 * 60000);
     expect(Date.parse(nextCheckFor({ ats: "lever:x" }, 30, 360, NOW)) - NOW).toBe(360 * 60000);
+  });
+  it("rechecks quiet sources QUIET_FACTOR times less often", () => {
+    expect(Date.parse(nextCheckFor({ ats: "lever:x" }, 30, undefined, NOW, true)) - NOW).toBe(30 * QUIET_FACTOR * 60000);
+    expect(Date.parse(nextCheckFor({}, 30, undefined, NOW, true)) - NOW).toBe(HTML_RECHECK_MINUTES * QUIET_FACTOR * 60000);
+    expect(Date.parse(nextCheckFor({ ats: "ashby:x", group: "startups" }, 30, undefined, NOW, true)) - NOW).toBe(60 * QUIET_FACTOR * 60000);
+    // A longer recheck requested by the source (DOU: 6 h) still wins when it is longer.
+    expect(Date.parse(nextCheckFor({ ats: "lever:x" }, 30, 360, NOW, true)) - NOW).toBe(360 * 60000);
+  });
+});
+
+describe("quiet sources in applyResult", () => {
+  const due = (r: ReturnType<typeof applyResult>) => Date.parse(r.payload.source.nextCheck!) - NOW;
+  it("a pass that keeps a React match is not quiet", () => {
+    expect(due(applyResult({ ...base, source: source(), result: ok() }))).toBe(30 * 60000);
+  });
+  it("a pass that keeps only a Feed row is not quiet", () => {
+    const backend = { ...raw, title: "Backend Engineer", url: "https://jobs.example.com/q1", description: "Go services." };
+    expect(due(applyResult({ ...base, source: source(), result: ok([backend]) }))).toBe(30 * 60000);
+  });
+  it("a pass with nothing kept is quiet", () => {
+    const designer = { ...raw, title: "Product Designer", url: "https://jobs.example.com/q2", description: "Figma." };
+    expect(due(applyResult({ ...base, source: source(), result: ok([designer]) }))).toBe(30 * QUIET_FACTOR * 60000);
+    expect(due(applyResult({ ...base, source: source(), result: ok([]) }))).toBe(30 * QUIET_FACTOR * 60000);
   });
 });
 describe("sortSnapshotJobs", () => {
