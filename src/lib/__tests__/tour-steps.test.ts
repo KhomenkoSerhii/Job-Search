@@ -10,10 +10,11 @@ const echo = (key: string) => key;
 
 const ALL_ANCHORS = `
   <div data-tour="lang"></div>
-  <button data-tour-tab="google"></button>
-  <button data-tour-tab="jobs"></button>
+  <button data-tour-tab="inbox"></button>
   <button data-tour-tab="board"></button>
-  <button data-tour-tab="resources"></button>
+  <button data-tour-tab="search"></button>
+  <button data-tour-tab="monitor"></button>
+  <button data-tour="resources"></button>
   <button data-tour="settings"></button>
   <a data-tour="feedback"></a>
 `;
@@ -23,18 +24,19 @@ describe("buildSteps", () => {
     document.body.innerHTML = "";
   });
 
-  it("builds all 8 steps when every anchor is in the DOM", () => {
+  it("builds all 9 steps when every anchor is in the DOM", () => {
     document.body.innerHTML = ALL_ANCHORS;
     const steps = buildSteps(echo);
 
-    expect(steps).toHaveLength(8);
+    expect(steps).toHaveLength(9);
     expect(steps.map((s) => s.element)).toEqual([
       undefined,
       '[data-tour="lang"]',
-      '[data-tour-tab="google"]',
-      '[data-tour-tab="jobs"]',
+      '[data-tour-tab="inbox"]',
       '[data-tour-tab="board"]',
-      '[data-tour-tab="resources"]',
+      '[data-tour-tab="search"]',
+      '[data-tour-tab="monitor"]',
+      '[data-tour="resources"]',
       '[data-tour="settings"]',
       '[data-tour="feedback"]',
     ]);
@@ -82,7 +84,7 @@ describe("buildSteps", () => {
     document.body.innerHTML = ALL_ANCHORS;
     const anchored = buildSteps(echo).filter((s) => s.element);
 
-    expect(anchored).toHaveLength(7);
+    expect(anchored).toHaveLength(8);
     for (const step of anchored) {
       expect(step.popover?.side).toBeDefined();
       expect(step.popover?.align).toBeDefined();
