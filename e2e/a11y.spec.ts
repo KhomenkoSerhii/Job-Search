@@ -2,8 +2,16 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { STATUS_KEY, THEME_KEY, seedStorage } from "./helpers";
 
-// Mirrors TAB_IDS in src/app/page.tsx.
-const TABS = ["google", "jobs", "direct", "startups", "feed", "apply", "board", "resources", "threads"] as const;
+const PAGES = [
+  { name: "inbox", url: "/?tab=inbox", pressed: "inbox" },
+  { name: "board", url: "/?tab=board", pressed: "board" },
+  { name: "search", url: "/?tab=search", pressed: "search" },
+  { name: "monitor", url: "/?tab=monitor", pressed: "monitor" },
+  { name: "search/jobs", url: "/?tab=search&view=jobs", pressed: "jobs" },
+  { name: "search/threads", url: "/?tab=search&view=threads", pressed: "threads" },
+  { name: "board/applications", url: "/?tab=board&view=applications", pressed: "applications" },
+  { name: "inbox/feed", url: "/?tab=inbox&view=feed", pressed: "feed" },
+] as const;
 const THEMES = ["light", "dark"] as const;
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -30,24 +38,31 @@ for (const theme of THEMES) {
       });
     });
 
-    for (const id of TABS) {
-      test(`${id} tab has no WCAG A/AA violations`, async ({ page }) => {
-        await page.goto(`/?tab=${id}`);
-        await expect(page.locator(`[data-tour-tab="${id}"]`)).toHaveAttribute("aria-pressed", "true");
+    for (const { name, url, pressed } of PAGES) {
+      test(`${name} has no WCAG A/AA violations`, async ({ page }) => {
+        await page.goto(url);
+        await expect(page.locator(`[data-tour-tab="${pressed}"]`)).toHaveAttribute("aria-pressed", "true");
         await page.waitForLoadState("networkidle");
         await expectNoViolations(page);
       });
     }
 
     test("Board job modal has no WCAG A/AA violations", async ({ page }) => {
-      await page.goto("/?tab=board");
+      await page.goto("/?tab=board&view=kanban");
       await page.locator('[data-board-column="applied"]').getByText("A11y Frontend Engineer").click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await expectNoViolations(page);
     });
 
+    test("Resources dialog has no WCAG A/AA violations", async ({ page }) => {
+      await page.goto("/?tab=inbox");
+      await page.locator('[data-tour="resources"]').click();
+      await expect(page.getByRole("dialog", { name: /Ресурси|Resources/ })).toBeVisible();
+      await expectNoViolations(page);
+    });
+
     test("Settings modal has no WCAG A/AA violations", async ({ page }) => {
-      await page.goto("/?tab=google");
+      await page.goto("/?tab=search&view=google");
       await page.locator('[data-tour="settings"]').click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await expectNoViolations(page);

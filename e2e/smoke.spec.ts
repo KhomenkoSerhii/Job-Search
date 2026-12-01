@@ -1,8 +1,18 @@
 import { test, expect, type Page } from "@playwright/test";
 import { seedStorage } from "./helpers";
 
-// Mirrors TAB_IDS in src/app/page.tsx.
-const TABS = ["google", "jobs", "direct", "startups", "feed", "apply", "board", "resources", "threads"] as const;
+const SECTIONS = ["inbox", "board", "search", "monitor"] as const;
+
+const LEGACY = [
+  ["google", "search", "google"],
+  ["jobs", "search", "jobs"],
+  ["threads", "search", "threads"],
+  ["board", "board", "kanban"],
+  ["apply", "board", "applications"],
+  ["direct", "inbox", "direct"],
+  ["startups", "inbox", "startups"],
+  ["feed", "inbox", "feed"],
+] as const;
 
 test.beforeEach(async ({ context }) => {
   await seedStorage(context);
@@ -16,8 +26,8 @@ function collectPageErrors(page: Page) {
 
 const tabButton = (page: Page, id: string) => page.locator(`[data-tour-tab="${id}"]`);
 
-for (const id of TABS) {
-  test(`?tab=${id} opens that tab without runtime errors`, async ({ page }) => {
+for (const id of SECTIONS) {
+  test(`?tab=${id} opens that section without runtime errors`, async ({ page }) => {
     const errors = collectPageErrors(page);
     await page.goto(`/?tab=${id}`);
     await expect(tabButton(page, id)).toHaveAttribute("aria-pressed", "true");
@@ -26,23 +36,43 @@ for (const id of TABS) {
   });
 }
 
-test("clicking a tab activates it and syncs ?tab=", async ({ page }) => {
-  await page.goto("/?tab=google");
-  for (const id of ["board", "resources", "jobs"]) {
-    await tabButton(page, id).click();
-    await expect(tabButton(page, id)).toHaveAttribute("aria-pressed", "true");
-    await expect(page).toHaveURL(new RegExp(`[?&]tab=${id}(&|$)`));
-  }
+for (const [legacy, section, view] of LEGACY) {
+  test(`legacy ?tab=${legacy} maps to ${section}/${view}`, async ({ page }) => {
+    await page.goto(`/?tab=${legacy}`);
+    await expect(tabButton(page, section)).toHaveAttribute("aria-pressed", "true");
+    await expect(tabButton(page, view)).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(new RegExp(`[?&]tab=${section}&view=${view}$`));
+  });
+}
+
+test("legacy ?tab=resources opens the Resources dialog", async ({ page }) => {
+  await page.goto("/?tab=resources");
+  await expect(page.getByRole("dialog", { name: /Ресурси|Resources/ })).toBeVisible();
+});
+
+test("clicking sections and sub-views syncs ?tab= and ?view=", async ({ page }) => {
+  await page.goto("/?tab=search&view=google");
+  await tabButton(page, "board").click();
+  await expect(tabButton(page, "board")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/[?&]tab=board(&|$)/);
+  await tabButton(page, "applications").click();
+  await expect(tabButton(page, "applications")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/[?&]tab=board&view=applications$/);
+  await tabButton(page, "search").click();
+  await tabButton(page, "jobs").click();
+  await expect(page).toHaveURL(/[?&]tab=search&view=jobs$/);
   await expect(tabButton(page, "google")).toHaveAttribute("aria-pressed", "false");
+  await tabButton(page, "monitor").click();
+  await expect(page).toHaveURL(/[?&]tab=monitor(&|$)/);
 });
 
-test("an unknown ?tab= falls back to a real tab", async ({ page }) => {
+test("an unknown ?tab= falls back to a real section", async ({ page }) => {
   await page.goto("/?tab=nope");
-  await expect(page.locator('[data-tour-tab][aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.locator('[data-tour-tab][aria-pressed="true"]')).toHaveCount(2); // section + its sub-view
 });
 
-test("Google tab lists ATS platforms by site: operator", async ({ page }) => {
-  await page.goto("/?tab=google");
+test("Google view lists ATS platforms by site: operator", async ({ page }) => {
+  await page.goto("/?tab=search&view=google");
   await expect(page.getByText("site:jobs.ashbyhq.com").first()).toBeVisible();
   await expect(page.getByText("site:jobs.eu.lever.co").first()).toBeVisible();
   // DOU and Djinni were removed from the Google tab.
@@ -61,5 +91,10 @@ test("Direct tab asks for the owner secret when logged out", async ({ page }) =>
 
 test("Feed tab asks for the owner secret when logged out", async ({ page }) => {
   await page.goto("/?tab=feed");
+  await expect(page.locator('input[type="password"]')).toBeVisible();
+});
+
+test("Monitor asks for the owner secret when logged out", async ({ page }) => {
+  await page.goto("/?tab=monitor");
   await expect(page.locator('input[type="password"]')).toBeVisible();
 });
