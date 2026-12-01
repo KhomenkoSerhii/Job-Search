@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { jobIdsOf, applyResult, nextCheckFor, errorNextCheck, sortSnapshotJobs, HTML_RECHECK_MINUTES } from "../scan-core";
+import { jobIdsOf, applyResult, nextCheckFor, errorNextCheck, sortSnapshotJobs, HTML_RECHECK_MINUTES, FEED_DESCRIPTION_MAX } from "../scan-core";
 import { idFor } from "../ids";
 import type { ScanSource, DirectState } from "../types";
 const NOW = Date.parse("2026-11-12T10:00:00Z");
@@ -106,5 +106,32 @@ describe("sortSnapshotJobs", () => {
     const j = (id: string, o: object) => ({ id, viewed: false, isNew: false, remote: "office", match: { score: 1 }, ...o }) as never;
     expect(sortSnapshotJobs([j("v", { viewed: true, isNew: true }), j("s", { match: { score: 5 } }), j("n", { isNew: true }), j("r", { remote: "remote" })]).map((x: { id: string }) => x.id))
       .toEqual(["n", "r", "s", "v"]);
+  });
+});
+
+describe("feed rows", () => {
+  const backend = { ...raw, title: "Senior Backend Engineer", url: "https://jobs.example.com/b", description: "Go and PostgreSQL services. ".repeat(500), remote: "remote" as const };
+  it("stores a remote engineering job that is not a React match, with its class and a capped description", () => {
+    const { payload, newJobs } = applyResult({ ...base, source: source(), result: ok([backend]) });
+    const row = payload.upsert.find((j) => j.url === backend.url)!;
+    expect(row.match.kind).toBe("skip");
+    expect(row.role).toBe("backend");
+    expect(row.seniority).toBe("senior");
+    expect(row.description.length).toBe(FEED_DESCRIPTION_MAX);
+    expect(newJobs).toBe(0);
+    expect(payload.queue).toEqual([]);
+  });
+  it("drops office jobs and non-engineering roles as before", () => {
+    const office = { ...backend, url: "https://jobs.example.com/o", remote: "office" as const };
+    const manager = { ...backend, url: "https://jobs.example.com/m", title: "Engineering Manager" };
+    const { payload } = applyResult({ ...base, source: source(), result: ok([office, manager]) });
+    expect(payload.upsert).toEqual([]);
+  });
+  it("classifies React matches too and keeps their full description", () => {
+    const long = { ...raw, description: "Build React interfaces with TypeScript. ".repeat(400) };
+    const { payload } = applyResult({ ...base, source: source(), result: ok([long]) });
+    expect(payload.upsert[0].match.kind).toBe("match");
+    expect(payload.upsert[0].role).toBe("frontend");
+    expect(payload.upsert[0].description.length).toBe(long.description.length);
   });
 });
