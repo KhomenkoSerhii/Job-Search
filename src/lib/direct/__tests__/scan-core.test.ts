@@ -4,7 +4,7 @@ import { idFor } from "../ids";
 import type { ScanSource, DirectState } from "../types";
 const NOW = Date.parse("2026-11-12T10:00:00Z");
 const settings: DirectState["settings"] = { monitoring: true, autoApply: true, intervalMinutes: 30, dailyLimit: 10 };
-const raw = { title: "Frontend Engineer", url: "https://jobs.example.com/1", applyUrl: "https://jobs.example.com/1/apply", description: "Build React interfaces with TypeScript.", locations: ["Remote"], remote: "remote" as const, published: null };
+const raw = { title: "Frontend Engineer", url: "https://jobs.example.com/1", applyUrl: "https://jobs.example.com/1/apply", description: "Build React interfaces with TypeScript.", locations: ["Remote"], remote: "remote" as "remote" | "office", published: null };
 const source = (over: Partial<ScanSource> = {}): ScanSource => ({ id: "s", name: "Example", url: "https://example.com", ats: "lever:example", enabled: true, status: "pending", known: {}, ...over });
 const ok = (jobs = [raw], complete = true) => ({ status: "fulfilled" as const, value: { jobs, url: "https://example.com", ats: "lever:example", complete } });
 const base = { lane: "main" as const, old: [], settings, fullScanRunning: false, queueApplications: true, hasApplication: () => false, now: NOW, manual: false };

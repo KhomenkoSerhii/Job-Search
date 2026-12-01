@@ -18,6 +18,8 @@ export function useFeed(filter: FeedFilter) {
     queryFn: async ({ pageParam }): Promise<FeedPage> => {
       const r = await fetch(`/api/direct/feed?${feedSearchParams(filter, pageParam)}`, { cache: "no-store" });
       if (r.status === 401) {
+        // Drain the body so the request completes; an unread response keeps the page from going network-idle.
+        await r.text().catch(() => "");
         setNeedsLogin(true);
         throw new FeedUnauthorized("Потрібен вхід");
       }

@@ -13,7 +13,9 @@ tracks what you do with them:
 - **Direct monitor**: about 2,800 company career sites are checked on the
   server every 10 minutes, even when the browser is closed.
 - **Startups**: a separate lane for startup job pages, refreshed weekly.
-- 📡 **Feed** — every remote engineering vacancy (frontend, fullstack, backend, mobile) the Direct monitor sees, classified by role, seniority, region, salary and stack, with filters and infinite scroll.
+- **Feed**: every remote engineering vacancy (frontend, fullstack, backend,
+  mobile) the Direct monitor sees, classified by role, seniority, region,
+  salary and stack, with filters and infinite scroll.
 
 Applications go through a kanban board (mini-CRM), a Telegram digest with
 inline triage buttons, and an optional local worker that fills application
