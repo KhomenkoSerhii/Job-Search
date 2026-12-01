@@ -3,6 +3,7 @@
 const uk: Record<string, string> = {
   // ---- app shell ----
   "app.title": "Job Search Builder",
+  "nav.sections": "Розділи",
   "sections.inbox": "Вхідні",
   "sections.board": "Борд",
   "sections.search": "Пошук",

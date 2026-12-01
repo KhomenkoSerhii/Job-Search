@@ -21,7 +21,7 @@ export function DirectLogin({ onLogin, error }: { onLogin: (secret: string) => P
 
   return (
     <form className="mx-auto max-w-md" onSubmit={submit}>
-      <Panel title="DIRECT WATCH" footer={<PanelFooter end={<Button type="submit" disabled={pending || !secret}>Увійти</Button>} />} bodyClassName="space-y-3">
+      <Panel title="Вхід" footer={<PanelFooter end={<Button type="submit" disabled={pending || !secret}>Увійти</Button>} />} bodyClassName="space-y-3">
         <label className="block text-sm">
           Секрет власника
           <Input className="mt-1" type="password" autoComplete="current-password" value={secret} onChange={(e) => setSecret(e.target.value)} />

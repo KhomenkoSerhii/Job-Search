@@ -2,6 +2,7 @@
 const en: Record<string, string> = {
   // ---- app shell ----
   "app.title": "Job Search Builder",
+  "nav.sections": "Sections",
   "sections.inbox": "Inbox",
   "sections.board": "Board",
   "sections.search": "Search",

@@ -101,3 +101,22 @@ describe("TabStage with motion enabled", () => {
       expect(panel("b").hidden).toBe(true);
     });
   });
+
+describe("TabStage guard", () => {
+  it("does not leave the stage unsettled when the previous active id has no panel", async () => {
+    function Ghost() {
+      const [active, setActive] = useState("ghost");
+      return (
+        <>
+          <button data-testid="go" onClick={() => setActive("a")} />
+          <TabStage active={active} tabs={[{ id: "a", label: "A", content: <span>a</span> }]} />
+        </>
+      );
+    }
+    await act(async () => root.render(<Ghost />));
+    await click("go");
+    const stage = container.querySelector("[data-tab-panel]")!.parentElement as HTMLElement;
+    expect(stage.style.perspective).toBe("");
+    expect(stage.style.overflowX).toBe("");
+  });
+});

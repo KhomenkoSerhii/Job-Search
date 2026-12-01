@@ -84,7 +84,7 @@ test("clicking sections and sub-views syncs ?tab= and ?view=", async ({ page }) 
 
 test("an unknown ?tab= falls back to a real section", async ({ page }) => {
   await page.goto("/?tab=nope");
-  await expect(page.locator('[data-tour-tab][aria-pressed="true"]')).toHaveCount(2); // section + its sub-view
+  await expect(page.locator('[data-tour-tab][aria-pressed="true"]:visible')).toHaveCount(2); // section + its sub-view
   for (const id of ["inbox", "direct"]) {
     await expect(tabButton(page, id)).toBeVisible();
     await expect(tabButton(page, id)).toHaveAttribute("aria-pressed", "true");

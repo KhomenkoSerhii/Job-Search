@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 const DirectTab = dynamic(() => import("@/components/direct/DirectTab"));
 const StartupsTab = dynamic(() => import("@/components/direct/StartupsTab"));
@@ -35,6 +35,8 @@ interface Nav {
   view: string | null;
 }
 const DEFAULT_NAV: Nav = { section: "inbox", view: "direct" };
+const KEY_LEGACY_TAB = "jobSearchBuilder.activeTab.v1";
+const DEFAULT_VIEWS: Record<SectionId, string | null> = { inbox: "direct", board: "kanban", search: "google", monitor: null };
 
 function writeNavToUrl(nav: Nav) {
   const { tab, view } = navParams(nav.section, nav.view);
@@ -64,16 +66,18 @@ export default function Home() {
     return { section: r.section, view: r.view };
   }, [storedNav]);
 
-  // Remember the last sub-view per section for this session.
-  const lastViews = useRef<Partial<Record<SectionId, string | null>>>({});
+  // Last sub-view per section: each rail shows its own section's view, and
+  // switching sections restores it. Seeded from the resolved nav on first load.
+  const [views, setViews] = useState<Record<SectionId, string | null>>(DEFAULT_VIEWS);
+  const recordView = useCallback((n: Nav) => setViews((v) => ({ ...v, [n.section]: n.view })), []);
 
   const applyNav = useCallback(
     (next: Nav) => {
-      lastViews.current[next.section] = next.view;
+      recordView(next);
       setStoredNav(next);
       writeNavToUrl(next);
     },
-    [setStoredNav],
+    [setStoredNav, recordView],
   );
 
   // URL wins over localStorage on first load (e.g. a shared /?tab=board link
@@ -88,8 +92,18 @@ export default function Home() {
       if (r.resources) setResourcesOpen(true);
       applyNav({ section: r.section, view: r.view });
     } else {
-      const r = resolveNav(loadJSON<Nav | null>(KEY_NAV, null)?.section ?? null, loadJSON<Nav | null>(KEY_NAV, null)?.view ?? null);
-      writeNavToUrl({ section: r.section, view: r.view });
+      const stored = loadJSON<Nav | null>(KEY_NAV, null);
+      // Migrate the pre-redesign single-tab key when no nav has been stored yet.
+      const legacy = stored ? null : loadJSON<string | null>(KEY_LEGACY_TAB, null);
+      const r = stored
+        ? resolveNav(stored.section ?? null, stored.view ?? null)
+        : resolveNav(typeof legacy === "string" ? legacy : null, null);
+      const resolved = { section: r.section, view: r.view };
+      if (!stored && typeof legacy === "string") applyNav(resolved);
+      else {
+        recordView(resolved);
+        writeNavToUrl(resolved);
+      }
     }
     setNavReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,19 +114,21 @@ export default function Home() {
       const params = new URL(window.location.href).searchParams;
       const r = resolveNav(params.get("tab"), params.get("view"));
       if (r.resources) setResourcesOpen(true);
-      setStoredNav({ section: r.section, view: r.view });
+      const next = { section: r.section, view: r.view };
+      recordView(next);
+      setStoredNav(next);
     }
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [setStoredNav]);
+  }, [setStoredNav, recordView]);
 
 
   const setSection = useCallback(
     (id: string) => {
-      const r = resolveNav(id, lastViews.current[id as SectionId] ?? null);
+      const r = resolveNav(id, views[id as SectionId] ?? null);
       applyNav({ section: r.section, view: r.view });
     },
-    [applyNav],
+    [applyNav, views],
   );
   const setView = useCallback(
     (view: string) => {
@@ -206,6 +222,7 @@ export default function Home() {
         <div className="mb-5.5" />
 
         <Tabs
+          label={t("nav.sections")}
           active={section}
           onChange={setSection}
           tabs={[
@@ -214,7 +231,8 @@ export default function Home() {
               label: icon(<Inbox size={14} className="inline shrink-0" />, t("sections.inbox")),
               content: (
                 <Tabs
-                  active={view ?? "direct"}
+                  label={t("sections.inbox")}
+                  active={views.inbox ?? "direct"}
                   onChange={setView}
                   tabs={[
                     {
@@ -241,7 +259,8 @@ export default function Home() {
               label: icon(<SquareKanban size={14} className="inline shrink-0" />, t("sections.board")),
               content: (
                 <Tabs
-                  active={view ?? "kanban"}
+                  label={t("sections.board")}
+                  active={views.board ?? "kanban"}
                   onChange={setView}
                   tabs={[
                     {
@@ -263,7 +282,8 @@ export default function Home() {
               label: icon(<Search size={14} className="inline shrink-0" />, t("sections.search")),
               content: (
                 <Tabs
-                  active={view ?? "google"}
+                  label={t("sections.search")}
+                  active={views.search ?? "google"}
                   onChange={setView}
                   tabs={[
                     {

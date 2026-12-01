@@ -91,8 +91,10 @@ export function TabStage({ tabs, active }: { tabs: TabDef[]; active: string }) {
   // wrappers are dropped (hidden) immediately.
   if (prev !== active) {
     setPrev(active);
-    setOutgoing(reduce ? null : prev);
-    setEntering(!reduce);
+    // A previous id with no panel has nothing to animate out: skip the stage.
+    const animate = !reduce && tabs.some((t) => t.id === prev);
+    setOutgoing(animate ? prev : null);
+    setEntering(animate);
   }
   const leaving = reduce ? null : outgoing !== active ? outgoing : null;
   const settled = !leaving && !entering;

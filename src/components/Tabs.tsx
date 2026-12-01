@@ -11,10 +11,12 @@ export function Tabs({
   tabs,
   active,
   onChange,
+  label,
 }: {
   tabs: TabDef[];
   active: string;
   onChange: (id: string) => void;
+  label?: string;
 }) {
   const railRef = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
@@ -41,6 +43,8 @@ export function Tabs({
       <div className="mb-4.5 overflow-x-auto pb-1">
         <div
           ref={railRef}
+          role={label ? "group" : undefined}
+          aria-label={label}
           className="panel relative inline-flex flex-nowrap gap-1 whitespace-nowrap rounded-full p-1"
         >
           {pill ? (
