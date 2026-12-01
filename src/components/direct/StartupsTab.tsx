@@ -5,7 +5,8 @@ import { filterJobs, startupIds } from "@/lib/direct/filter";
 import { DirectJobCards } from "./DirectJobCards";
 import { Panel } from '@/components/layout/Panel';
 import { Input } from '@/components/ui/input';
-import { useDirectData } from './useDirectData';
+import { useDirectData, useScanPump } from './useDirectData';
+import { useDirectNotifier } from './useDirectNotifier';
 import { DirectLogin } from './DirectLogin';
 import { applicationStatusLabels as labels } from './labels';
 export default function StartupsTab({onOpenApplications}:{onOpenApplications:()=>void}){
@@ -13,6 +14,8 @@ export default function StartupsTab({onOpenApplications}:{onOpenApplications:()=
  const [query,setQuery]=useState(''),[onlyNew,setOnlyNew]=useState(false),[onlyRemote,setOnlyRemote]=useState(false),[showReview,setShowReview]=useState(false),[hideFlagged,setHideFlagged]=useState(false),[uaEuOnly,setUaEuOnly]=useState(true);
  const st=useMemo(()=>startupIds(data?.sources||[]),[data?.sources]);
  const jobs=useMemo(()=>data?filterJobs(data.jobs.filter(j=>st.has(j.sourceId)),{query,showReview,onlyNew,onlyRemote,hideFlagged,uaEuOnly}):[],[data,st,showReview,onlyNew,onlyRemote,hideFlagged,uaEuOnly,query]);
+ useDirectNotifier(data);
+ useScanPump((['main','startups'] as const).filter(l=>data?.lanes[l]?.status==='running'));
  if(needsLogin)return <DirectLogin onLogin={login} error={error}/>;
  if(!data)return <Panel title="Стартапи" icon={<Rocket size={16}/>}><p role="status" className="text-sm">{error||'Завантажуємо стартапи…'}</p></Panel>;
  return <section className="space-y-4">

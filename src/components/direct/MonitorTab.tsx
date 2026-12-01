@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Radio, RefreshCw, Rocket, Search, Play, Pause } from 'lucide-react';
 import { sourceIssue, issueLabels } from "@/lib/direct/issues";
 import { startupIds } from "@/lib/direct/filter";
@@ -11,6 +11,7 @@ import { StatTiles } from '@/components/layout/StatTiles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useDirectData, useScanPump } from './useDirectData';
+import { useDirectNotifier } from './useDirectNotifier';
 import { DirectLogin } from './DirectLogin';
 import { TickLog } from './TickLog';
 import { formatTime as time } from './labels';
@@ -23,17 +24,8 @@ export default function MonitorTab(){
  const [query,setQuery]=useState('');
  const [candidateDraft,setCandidate]=useState<Candidate|null>(null);
  const cvInput=useRef<HTMLInputElement>(null);
- const notified=useRef<Set<string>|null>(null);
- const [notifications,setNotifications]=useState(false);
+ const [notifications,setNotifications]=useDirectNotifier(data);
  useScanPump((['main','startups'] as const).filter(l=>data?.lanes[l]?.status==='running'));
- useEffect(()=>{
-  if(!data)return;
-  const fresh=data.jobs.filter(j=>j.isNew&&!j.viewed&&!j.closed&&j.match.kind==='match');
-  if(notified.current===null){notified.current=new Set(fresh.map(j=>j.id));return;}
-  const added=fresh.filter(j=>!notified.current!.has(j.id));
-  for(const job of fresh)notified.current.add(job.id);
-  if(notifications&&added.length&&Notification.permission==='granted'){const n=new Notification(`Нові вакансії: ${added.length}`,{body:added.slice(0,3).map(j=>`${j.company}: ${j.title}`).join('\n'),tag:'direct-watch'});n.onclick=()=>{window.focus();n.close();};}
- },[data,notifications]);
  if(needsLogin)return <DirectLogin onLogin={login} error={error}/>;
  if(!data)return <Panel title="Монітор" icon={<Radio size={15}/>}><p role="status" className="text-sm">{error||'Завантажуємо монітор…'}</p></Panel>;
  const candidate=candidateDraft??data.candidate;
@@ -51,7 +43,7 @@ export default function MonitorTab(){
    <p className="text-sm">Перевірки працюють на сервері кожні ~10 хв, навіть коли вкладка закрита. ATS-джерела — раз на {data.settings.intervalMinutes} хв, сайти компаній — раз на 12 год.</p>
    <div className="flex flex-wrap gap-3 text-xs">{Object.entries(issueLabels).map(([key,label])=><span key={key}>{label}: {data.sources.filter(s=>s.status!=='ok'&&s.error&&sourceIssue(s.error)===key).length}</span>)}</div>
    <p className="text-xs text-(--muted)">Ці помилки означають, що вакансії не вдалося отримати, а не що їх немає. Для сайтів без парсера потрібне окреме підключення. Лічильник повного обходу — результат того обходу; поточні стани можуть змінюватися.</p>
-   <p className="text-xs text-(--muted)">Сповіщення діють, поки відкрита вкладка DIRECT WATCH. Фонові перевірки працюють на сервері. Першість серед усіх кандидатів гарантувати неможливо.</p>
+   <p className="text-xs text-(--muted)">Сповіщення діють, поки відкриті Вхідні або Монітор. Фонові перевірки працюють на сервері. Першість серед усіх кандидатів гарантувати неможливо.</p>
   </Panel>
   <FullScanPanel scan={data.lanes.main} progress={data.progress.main} busy={busy} title="Повний обхід бази" description="Старі вакансії видаляються, усі ввімкнені компанії скануються заново партіями до 40. Стартапи не зачіпаються. Подача заявок на паузі." startLabel="Просканувати всю базу" onAction={a=>void action({action:a})}/>
   <TickLog ticks={data.ticks}/>
@@ -62,9 +54,9 @@ export default function MonitorTab(){
    {refreshText?<p className={`mt-2 text-sm ${rs==='error'||rs==='stale'?'text-red-500':'text-(--muted)'}`} role="status">{refreshText}</p>:null}
   </Panel>
   <FullScanPanel scan={data.lanes.startups} progress={data.progress.startups} busy={busy} title="Повний обхід стартапів" description="Вакансії стартапів видаляються, усі стартапи скануються заново партіями до 40. Прямі вакансії не зачіпаються. Подача заявок на паузі." startLabel="Просканувати всі стартапи" onAction={a=>void action({action:a,lane:'startups'})}/>
-  <Panel title="Джерела" collapsible defaultOpen={false}><div className="space-y-5">
+  <Panel title="Джерела" count={catalogSources.length} collapsible defaultOpen={false}><div className="space-y-5">
 <label className="relative block"><Search className="absolute left-3 top-2.5 text-(--muted)" size={15}/><Input aria-label="Пошук джерел" placeholder="Назва компанії, сайт або помилка…" value={query} onChange={e=>setQuery(e.target.value)} className="pl-9"/></label>
-<Panel title="Джерела" count={catalogSources.length}><p className="mb-4 text-sm text-(--muted)">{catalogSources.length} сайтів із каталогу на {data.totalCatalog.toLocaleString('uk-UA')} записів. «Перевірено» означає, що пряме джерело вакансій читається. Для решти система шукає кар’єрну сторінку або показує причину помилки.</p><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-(--border) text-xs text-(--muted)"><th className="pb-3">Компанія</th><th>Джерело</th><th>Стан</th><th>Перевірка</th><th/></tr></thead><tbody>{catalogSources.slice(0,100).map(s=><tr key={s.id} className="border-b border-(--border)"><td className="py-3 pr-3 font-medium">{s.name}</td><td className="max-w-64 truncate pr-3"><a href={s.url} target="_blank" rel="noreferrer" className="underline">{s.ats||new URL(s.url).hostname}</a></td><td className="max-w-72 py-2 pr-3">{s.status==='ok'?`Перевірено · ${s.count} вакансій`:s.status==='pending'?'Очікує перевірки':s.error}<div className="text-xs text-(--muted)">{!s.enabled?'Призупинено':''}</div></td><td className="whitespace-nowrap pr-3 text-xs text-(--muted)">{time(s.lastChecked)}</td><td className="flex gap-1"><Button size="sm" variant="ghost" disabled={busy||!s.enabled} onClick={()=>action({action:'scan_source',id:s.id})}>Перевірити</Button><Button size="sm" variant="ghost" disabled={busy} onClick={()=>action({action:'source',id:s.id,enabled:!s.enabled})}>{s.enabled?'Пауза':'Увімкнути'}</Button></td></tr>)}</tbody></table></div>{catalogSources.length>100?<p className="mt-3 text-xs text-(--muted)">Показано 100 із {catalogSources.length}. Скористайся пошуком.</p>:null}</Panel>
+<div><p className="mb-4 text-sm text-(--muted)">{catalogSources.length} сайтів із каталогу на {data.totalCatalog.toLocaleString('uk-UA')} записів. «Перевірено» означає, що пряме джерело вакансій читається. Для решти система шукає кар’єрну сторінку або показує причину помилки.</p><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-(--border) text-xs text-(--muted)"><th className="pb-3">Компанія</th><th>Джерело</th><th>Стан</th><th>Перевірка</th><th/></tr></thead><tbody>{catalogSources.slice(0,100).map(s=><tr key={s.id} className="border-b border-(--border)"><td className="py-3 pr-3 font-medium">{s.name}</td><td className="max-w-64 truncate pr-3"><a href={s.url} target="_blank" rel="noreferrer" className="underline">{s.ats||new URL(s.url).hostname}</a></td><td className="max-w-72 py-2 pr-3">{s.status==='ok'?`Перевірено · ${s.count} вакансій`:s.status==='pending'?'Очікує перевірки':s.error}<div className="text-xs text-(--muted)">{!s.enabled?'Призупинено':''}</div></td><td className="whitespace-nowrap pr-3 text-xs text-(--muted)">{time(s.lastChecked)}</td><td className="flex gap-1"><Button size="sm" variant="ghost" disabled={busy||!s.enabled} onClick={()=>action({action:'scan_source',id:s.id})}>Перевірити</Button><Button size="sm" variant="ghost" disabled={busy} onClick={()=>action({action:'source',id:s.id,enabled:!s.enabled})}>{s.enabled?'Пауза':'Увімкнути'}</Button></td></tr>)}</tbody></table></div>{catalogSources.length>100?<p className="mt-3 text-xs text-(--muted)">Показано 100 із {catalogSources.length}. Скористайся пошуком.</p>:null}</div>
   </div></Panel>
   <Panel title="CV і подача" collapsible defaultOpen={false}>
 <div className="grid gap-5 lg:grid-cols-2"><div className="space-y-5"><Panel title="Дані для заявки" bodyClassName="space-y-3" footer={<PanelFooter end={<Button disabled={busy} onClick={()=>action({action:'candidate',...candidate})}>Зберегти дані</Button>}/>}>{([['name','Повне ім’я'],['email','Email'],['phone','Телефон (якщо потрібен)'],['linkedin','LinkedIn'],['github','GitHub'],['location','Поточне місто']] as const).map(([k,label])=><label className="block text-sm" key={k}>{label}<Input className="mt-1" value={candidate[k]} onChange={e=>setCandidate({...candidate,[k]:e.target.value})}/></label>)}</Panel><Panel title="Резюме" footer={<PanelFooter end={<Button type="button" disabled={busy} onClick={()=>cvInput.current?.click()}>Завантажити CV</Button>}/>}><p className="text-sm">Резюме: {data.candidate.resumeName||'не завантажено'}</p><input ref={cvInput} className="sr-only" aria-label="Резюме (PDF)" type="file" accept="application/pdf" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;const form=new FormData();form.append('resume',file);try{const r=await fetch('/api/direct',{method:'POST',body:form});const d=await r.json();if(!r.ok)throw new Error(d.error);await reload();}catch(e){setError(String(e instanceof Error?e.message:e));}}}/></Panel></div><div className="space-y-5"><Panel title="Автоматична подача"><label className="flex items-center gap-3 font-medium"><input type="checkbox" disabled={busy} checked={data.settings.autoApply} onChange={e=>action({action:'settings',autoApply:e.target.checked})}/>Подаватися на нові відповідні вакансії</label><p className="mt-3 text-sm text-(--muted)">Лише нові React frontend-збіги після першої перевірки джерела. Старі вакансії можна подати окремо. CAPTCHA, додаткові запитання й непідтримувані форми потраплять у «Потрібна увага».</p><div className="mt-4 grid grid-cols-2 gap-3"><label className="text-sm">Ліміт на день<Input type="number" min={1} max={100} value={data.settings.dailyLimit} onChange={e=>action({action:'settings',dailyLimit:Number(e.target.value)})}/></label><label className="text-sm">Інтервал, хв<Input type="number" min={10} max={1440} value={data.settings.intervalMinutes} onChange={e=>action({action:'settings',intervalMinutes:Number(e.target.value)})}/></label></div></Panel><Panel title="Профіль відповідності"><p className="text-sm leading-6">React · TypeScript · JavaScript · Next.js · Redux<br/>Node.js · MongoDB · GraphQL · REST · Socket.IO</p><p className="mt-3 text-sm text-(--muted)">Інші технології з CV підсилюють збіг. Backend — лише із суттєвими frontend-обов’язками. Remote має пріоритет; зарплата й рівень не фільтруються.</p></Panel><p className="text-xs text-(--muted)">Перевірки працюють на сервері, закривати вкладку можна.</p></div></div>
