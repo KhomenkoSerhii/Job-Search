@@ -13,6 +13,7 @@ tracks what you do with them:
 - **Direct monitor**: about 2,800 company career sites are checked on the
   server every 10 minutes, even when the browser is closed.
 - **Startups**: a separate lane for startup job pages, refreshed weekly.
+- 📡 **Feed** — every remote engineering vacancy (frontend, fullstack, backend, mobile) the Direct monitor sees, classified by role, seniority, region, salary and stack, with filters and infinite scroll.
 
 Applications go through a kanban board (mini-CRM), a Telegram digest with
 inline triage buttons, and an optional local worker that fills application
@@ -84,7 +85,7 @@ flowchart LR
 - **Browser tabs** (Google, Jobs, Board) keep their state in `localStorage`;
   with Upstash KV configured, statuses and settings sync across devices.
 - **Direct monitor** state lives only in Supabase. All tables have RLS on and
-  no policies: the app reaches them through security-definer RPCs that only
+  no policies: the app reaches them through security-definer RPCs (such as `direct_feed`) that only
   the service role can call, so the browser never holds a database key.
 - **Ticks** are leased per lane (main, startups), so two runs never scan the
   same batch; each tick stops at an 80-second budget.

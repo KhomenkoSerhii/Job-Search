@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { STATUS_KEY, THEME_KEY, seedStorage } from "./helpers";
 
 // Mirrors TAB_IDS in src/app/page.tsx.
-const TABS = ["google", "jobs", "direct", "startups", "apply", "board", "resources", "threads"] as const;
+const TABS = ["google", "jobs", "direct", "startups", "feed", "apply", "board", "resources", "threads"] as const;
 const THEMES = ["light", "dark"] as const;
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
