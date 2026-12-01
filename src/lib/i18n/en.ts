@@ -139,6 +139,7 @@ const en: Record<string, string> = {
   "jobs.boardsLabel": "Job boards",
   "jobs.resultsTitle": "Results",
   "jobs.load": "Load",
+  "jobs.market": "Market",
   "jobs.ws.ua": "🇺🇦 Ukrainian",
   "jobs.ws.global": "🌍 Global",
   "jobs.aiScoreButton": "AI score",

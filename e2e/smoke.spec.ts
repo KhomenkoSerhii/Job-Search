@@ -119,3 +119,16 @@ test("Monitor asks for the owner secret when logged out", async ({ page }) => {
   await page.goto("/?tab=monitor");
   await expect(page.locator('input[type="password"]')).toBeVisible();
 });
+
+test("market switch lives in the Jobs sidebar and toggles", async ({ page }) => {
+  await page.goto("/?tab=search&view=jobs");
+  const group = page.getByRole("group", { name: /^(Ринок|Market)$/ });
+  await expect(group).toBeVisible();
+  const buttons = group.getByRole("button");
+  await expect(buttons).toHaveCount(2);
+  const pressedBefore = await buttons.evaluateAll((els) => els.map((e) => e.getAttribute("aria-pressed")));
+  expect(pressedBefore.filter((v) => v === "true")).toHaveLength(1);
+  const idx = pressedBefore.indexOf("false");
+  await buttons.nth(idx).click();
+  await expect(buttons.nth(idx)).toHaveAttribute("aria-pressed", "true");
+});

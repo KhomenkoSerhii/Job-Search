@@ -140,6 +140,7 @@ const uk: Record<string, string> = {
   "jobs.boardsLabel": "Джоб-борди",
   "jobs.resultsTitle": "Результати",
   "jobs.load": "Завантажити",
+  "jobs.market": "Ринок",
   "jobs.ws.ua": "🇺🇦 Українські",
   "jobs.ws.global": "🌍 Світові",
   "jobs.aiScoreButton": "AI-оцінка",

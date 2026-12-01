@@ -132,7 +132,7 @@ function parseCompanyLines(text: string): string[] {
     .filter((l) => l && !l.startsWith("#"));
 }
 
-function JobsWorkspace({ workspace }: { workspace: Workspace }) {
+function JobsWorkspace({ workspace, marketSwitch }: { workspace: Workspace; marketSwitch: ReactNode }) {
   const { t } = useI18n();
   const fid = useId();
   // Each workspace's state is under suffixed keys. Statuses/seen/profile are
@@ -606,6 +606,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
           />
         }
       >
+        {marketSwitch}
         <section>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">{t("jobs.companiesTitle")}</h3>
           <div className="mb-3.5">
@@ -759,28 +760,27 @@ export function JobsTab() {
   const [ws, setWs] = useLocalStorage<Workspace>(KEY_WORKSPACE, "global");
   const active = WORKSPACES.includes(ws) ? ws : "global";
 
-  return (
-    <div>
-      <div className="mb-4.5 overflow-x-auto">
-        <div className="panel inline-flex gap-1 whitespace-nowrap rounded-full p-1">
-          {WORKSPACES.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={active === id}
-              onClick={() => setWs(id)}
-              className={cn(
-                "inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)",
-                active === id ? "text-(--accent-fg)" : "text-(--muted) hover:text-(--fg)",
-              )}
-              style={active === id ? { background: "var(--accent-grad)" } : undefined}
-            >
-              {t(id === "ua" ? "jobs.ws.ua" : "jobs.ws.global")}
-            </button>
-          ))}
-        </div>
+  const marketSwitch = (
+    <div className="mb-3.5 flex items-center gap-2">
+      <span className="text-xs font-semibold uppercase tracking-wide text-(--muted)">{t("jobs.market")}</span>
+      <div role="group" aria-label={t("jobs.market")} className="inline-flex overflow-hidden rounded-lg border border-(--border)">
+        {WORKSPACES.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={active === id}
+            onClick={() => setWs(id)}
+            className={cn(
+              "px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--accent)",
+              active === id ? "bg-(--chip) text-(--fg)" : "text-(--muted) hover:text-(--fg)",
+            )}
+          >
+            {t(id === "ua" ? "jobs.ws.ua" : "jobs.ws.global")}
+          </button>
+        ))}
       </div>
-      <JobsWorkspace key={active} workspace={active} />
     </div>
   );
+
+  return <JobsWorkspace key={active} workspace={active} marketSwitch={marketSwitch} />;
 }

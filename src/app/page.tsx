@@ -232,6 +232,7 @@ export default function Home() {
               content: (
                 <Tabs
                   label={t("sections.inbox")}
+                  variant="underline"
                   active={views.inbox ?? "direct"}
                   onChange={setView}
                   tabs={[
@@ -260,6 +261,7 @@ export default function Home() {
               content: (
                 <Tabs
                   label={t("sections.board")}
+                  variant="underline"
                   active={views.board ?? "kanban"}
                   onChange={setView}
                   tabs={[
@@ -283,6 +285,7 @@ export default function Home() {
               content: (
                 <Tabs
                   label={t("sections.search")}
+                  variant="underline"
                   active={views.search ?? "google"}
                   onChange={setView}
                   tabs={[
