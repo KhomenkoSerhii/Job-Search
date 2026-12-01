@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/hooks/useI18n";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { makeQueryClient } from "@/components/QueryProvider";
+import { notifyKey } from "@/hooks/useLocalStorage";
 import FeedTab from "../FeedTab";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -59,6 +60,29 @@ afterEach(() => {
 });
 
 describe("FeedTab", () => {
+  it("toggles a job on the Board: adds it as starred, shows it pressed, removes it on a second click", async () => {
+    const button = () => [...container.querySelectorAll("button")].find((b) => /У Борд/.test(b.textContent ?? ""))!;
+    const board = () => JSON.parse(localStorage.getItem("jobSearchBuilder.status.v1") ?? "{}");
+    await act(async () => { button().click(); });
+    expect(board()["https://acme.example/0"]).toMatchObject({ status: "star", title: "Senior Backend Engineer", company: "Acme" });
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    expect(button().textContent).toContain("У Борді");
+    await act(async () => { button().click(); });
+    expect(board()["https://acme.example/0"]).toBeUndefined();
+    expect(button().getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("asks before removing a job that has moved on the Board", async () => {
+    localStorage.setItem("jobSearchBuilder.status.v1", JSON.stringify({ "https://acme.example/0": { status: "interview", ts: 1 } }));
+    await act(async () => { notifyKey("jobSearchBuilder.status.v1"); });
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal("confirm", confirm);
+    const button = [...container.querySelectorAll("button")].find((b) => /У Борд/.test(b.textContent ?? ""))!;
+    await act(async () => { button.click(); });
+    expect(confirm).toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem("jobSearchBuilder.status.v1")!)["https://acme.example/0"].status).toBe("interview");
+  });
+
   it("loads the first page with the default Ukraine/Europe filter and renders cards", () => {
     expect(feedUrls()[0]).toContain("openToUa=1");
     expect(container.textContent).toContain("Senior Backend Engineer");

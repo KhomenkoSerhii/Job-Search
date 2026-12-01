@@ -413,7 +413,7 @@ export function GoogleTab() {
               <div className="mt-1.5">
                 {t("google.dateNotePrefix")} <b>after:</b>{" "}
                 {t("google.dateNoteSuffix")}{" "}
-                <Zap size={12} className="inline shrink-0" /> {t("tabs.jobs")}.
+                <Zap size={12} className="inline shrink-0" /> {t("views.jobs")}.
               </div>
             </details>
           </section>
@@ -542,7 +542,7 @@ export function GoogleTab() {
 
         <Panel title={t("google.apiTitle")}>
           <div className="text-[13px] leading-relaxed text-(--muted)">
-            {t("google.apiTextPrefix")} <b>{t("tabs.jobs")}</b> —{" "}
+            {t("google.apiTextPrefix")} <b>{t("views.jobs")}</b> —{" "}
             {t("google.apiTextSuffix")}
           </div>
         </Panel>

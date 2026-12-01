@@ -34,7 +34,7 @@ async function storedStatus(page: Page) {
 }
 
 test("dragging a card to another column changes its status", async ({ page }) => {
-  await page.goto("/?tab=board");
+  await page.goto("/?tab=board&view=kanban");
   await expect(column(page, "star").getByText(TITLE)).toBeVisible();
 
   await drag(page, column(page, "star").getByText(TITLE), column(page, "applied"));
@@ -50,15 +50,15 @@ test("dragging a card to another column changes its status", async ({ page }) =>
 });
 
 test("dropping a card outside any column leaves it in place", async ({ page }) => {
-  await page.goto("/?tab=board");
-  await drag(page, column(page, "star").getByText(TITLE), page.locator('[data-tour-tab="google"]'));
+  await page.goto("/?tab=board&view=kanban");
+  await drag(page, column(page, "star").getByText(TITLE), page.locator('[data-tour-tab="search"]'));
 
   await expect(column(page, "star").getByText(TITLE)).toBeVisible();
   expect(await storedStatus(page)).toBe("star");
 });
 
 test("clicking a card opens its details", async ({ page }) => {
-  await page.goto("/?tab=board");
+  await page.goto("/?tab=board&view=kanban");
   await column(page, "star").getByText(TITLE).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });

@@ -11,7 +11,7 @@ const platformCheckbox = (page: Page, name: string) =>
   page.locator("label").filter({ has: page.getByText(name, { exact: true }) }).getByRole("checkbox");
 
 test("keywords typed in the form end up in the Google query", async ({ page }) => {
-  await page.goto("/?tab=google");
+  await page.goto("/?tab=search&view=google");
   // Defaults: Ashby is selected and a combined query row is shown.
   await expect(googleLinks(page).first()).toContainText("site:jobs.ashbyhq.com");
 
@@ -27,7 +27,7 @@ test("keywords typed in the form end up in the Google query", async ({ page }) =
 });
 
 test("selecting a platform adds its sites to the query and persists", async ({ page }) => {
-  await page.goto("/?tab=google");
+  await page.goto("/?tab=search&view=google");
   const lever = platformCheckbox(page, "Lever");
   await expect(lever).toHaveAttribute("aria-checked", "false");
 
@@ -43,7 +43,7 @@ test("selecting a platform adds its sites to the query and persists", async ({ p
 });
 
 test("deselecting every platform leaves no query rows", async ({ page }) => {
-  await page.goto("/?tab=google");
+  await page.goto("/?tab=search&view=google");
   await platformCheckbox(page, "Ashby").click();
   await expect(googleLinks(page)).toHaveCount(0);
 });

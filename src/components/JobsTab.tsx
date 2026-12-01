@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Cloud, Sparkles, TriangleAlert, Zap } from "lucide-react";
-import { useLocalStorage, loadJSON, saveJSON } from "@/hooks/useLocalStorage";
+import { useLocalStorage, loadJSON, saveJSON, subscribe } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
 import { getUserId } from "@/hooks/useUserId";
 import type {
@@ -132,7 +132,7 @@ function parseCompanyLines(text: string): string[] {
     .filter((l) => l && !l.startsWith("#"));
 }
 
-function JobsWorkspace({ workspace }: { workspace: Workspace }) {
+function JobsWorkspace({ workspace, marketSwitch }: { workspace: Workspace; marketSwitch: ReactNode }) {
   const { t } = useI18n();
   const fid = useId();
   // Each workspace's state is under suffixed keys. Statuses/seen/profile are
@@ -249,6 +249,10 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     };
   }, [statusMap, seen]);
 
+  // The Board and the Feed write the same key. Follow their writes so this
+  // copy (and the KV sync below) never resurrects a card they removed.
+  useEffect(() => subscribe(KEY_STATUS, () => setStatusMap(loadJSON<StatusMap>(KEY_STATUS, {}))), []);
+
   // IMPORTANT: saveJSON must not be called inside a setState updater —
   // React runs updaters during render, and emit() inside saveJSON
   // synchronously updates subscribers' state (BoardTab) → error
@@ -259,7 +263,8 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     status: JobStatus | "",
     snapshot?: { title?: string; company?: string; url?: string },
   ) => {
-    const next = { ...statusMap };
+    // Start from storage, not state: another tab may have written since the last render.
+    const next = { ...loadJSON<StatusMap>(KEY_STATUS, {}) };
     if (!status) delete next[url];
     else
       next[url] = {
@@ -278,7 +283,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     followupAt: number | null,
     snapshot?: { title?: string; company?: string; url?: string },
   ) => {
-    const next = { ...statusMap };
+    const next = { ...loadJSON<StatusMap>(KEY_STATUS, {}) };
     const cur = next[url];
     const entry: JobStatusEntry = {
       ...(cur || {}),
@@ -601,6 +606,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
           />
         }
       >
+        {marketSwitch}
         <section>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">{t("jobs.companiesTitle")}</h3>
           <div className="mb-3.5">
@@ -754,28 +760,27 @@ export function JobsTab() {
   const [ws, setWs] = useLocalStorage<Workspace>(KEY_WORKSPACE, "global");
   const active = WORKSPACES.includes(ws) ? ws : "global";
 
-  return (
-    <div>
-      <div className="mb-4.5 overflow-x-auto">
-        <div className="panel inline-flex gap-1 whitespace-nowrap rounded-full p-1">
-          {WORKSPACES.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={active === id}
-              onClick={() => setWs(id)}
-              className={cn(
-                "inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)",
-                active === id ? "text-(--accent-fg)" : "text-(--muted) hover:text-(--fg)",
-              )}
-              style={active === id ? { background: "var(--accent-grad)" } : undefined}
-            >
-              {t(id === "ua" ? "jobs.ws.ua" : "jobs.ws.global")}
-            </button>
-          ))}
-        </div>
+  const marketSwitch = (
+    <div className="mb-3.5 flex items-center gap-2">
+      <span className="text-xs font-semibold uppercase tracking-wide text-(--muted)">{t("jobs.market")}</span>
+      <div role="group" aria-label={t("jobs.market")} className="inline-flex overflow-hidden rounded-lg border border-(--border)">
+        {WORKSPACES.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={active === id}
+            onClick={() => setWs(id)}
+            className={cn(
+              "px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--accent)",
+              active === id ? "bg-(--chip) text-(--fg)" : "text-(--muted) hover:text-(--fg)",
+            )}
+          >
+            {t(id === "ua" ? "jobs.ws.ua" : "jobs.ws.global")}
+          </button>
+        ))}
       </div>
-      <JobsWorkspace key={active} workspace={active} />
     </div>
   );
+
+  return <JobsWorkspace key={active} workspace={active} marketSwitch={marketSwitch} />;
 }

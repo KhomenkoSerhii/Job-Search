@@ -1,80 +1,151 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 const DirectTab = dynamic(() => import("@/components/direct/DirectTab"));
 const StartupsTab = dynamic(() => import("@/components/direct/StartupsTab"));
 const FeedTab = dynamic(() => import("@/components/direct/FeedTab"));
 const ApplyTab = dynamic(() => import("@/components/direct/ApplyTab"));
-import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe, AtSign, Rocket, Send, Rss } from "lucide-react";
-import { useLocalStorage } from "@/hooks/useLocalStorage";
+const MonitorTab = dynamic(() => import("@/components/direct/MonitorTab"));
+// Tabs without mount-time side effects load on first visit, so the initial
+// bundle only carries the landing tab. JobsTab stays eager: it syncs job
+// statuses from KV on mount, which the Board relies on.
+const BoardTab = dynamic(() => import("@/components/BoardTab").then((mod) => mod.BoardTab));
+const ThreadsSearchTab = dynamic(() =>
+  import("@/components/ThreadsSearchTab").then((mod) => mod.ThreadsSearchTab),
+);
+const SettingsModal = dynamic(() => import("@/components/SettingsModal").then((mod) => mod.SettingsModal));
+import { Search, MessageSquare, Settings, Zap, SquareKanban, Rocket, Send, Rss, AtSign, BookOpen, Inbox, Radio } from "lucide-react";
+import { loadJSON, useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { Tabs } from "@/components/Tabs";
 import { Button } from "@/components/ui/button";
 import { GoogleTab } from "@/components/GoogleTab";
 import { JobsTab } from "@/components/JobsTab";
-import { BoardTab } from "@/components/BoardTab";
-import { ResourcesTab } from "@/components/ResourcesTab";
-import { ThreadsSearchTab } from "@/components/ThreadsSearchTab";
-import { SettingsModal } from "@/components/SettingsModal";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { ProductTour } from "@/components/ProductTour";
+import { ResourcesDialog } from "@/components/ResourcesDialog";
+import { navParams, resolveNav, type SectionId } from "@/lib/sections";
 
-const KEY_ACTIVE_TAB = "jobSearchBuilder.activeTab.v1";
+const KEY_NAV = "jobSearchBuilder.nav.v1";
 
-// Stable, language-independent slugs — tab *labels* are localized via t(),
-// but the URL/localStorage value must stay the same regardless of `lang`.
-const TAB_IDS = ["google", "jobs", "direct", "startups", "feed", "apply", "board", "resources", "threads"] as const;
-
-function isTabId(value: string | null): value is (typeof TAB_IDS)[number] {
-  return !!value && (TAB_IDS as readonly string[]).includes(value);
+interface Nav {
+  section: SectionId;
+  view: string | null;
 }
+const DEFAULT_NAV: Nav = { section: "inbox", view: "direct" };
+const KEY_LEGACY_TAB = "jobSearchBuilder.activeTab.v1";
+const DEFAULT_VIEWS: Record<SectionId, string | null> = { inbox: "direct", board: "kanban", search: "google", monitor: null };
 
-function readTabFromUrl(): string | null {
-  if (typeof window === "undefined") return null;
-  return new URL(window.location.href).searchParams.get("tab");
-}
-
-function writeTabToUrl(id: string) {
+function writeNavToUrl(nav: Nav) {
+  const { tab, view } = navParams(nav.section, nav.view);
   const url = new URL(window.location.href);
-  url.searchParams.set("tab", id);
+  url.searchParams.set("tab", tab);
+  if (view) url.searchParams.set("view", view);
+  else url.searchParams.delete("view");
   window.history.replaceState(null, "", url);
 }
 
-export default function Home() {
-  const [activeTab, setActiveTabStorage] = useLocalStorage<string>(KEY_ACTIVE_TAB, "google");
-  const { t, lang, setLang } = useI18n();
+const icon = (node: React.ReactNode, label: string) => (
+  <>
+    {node} {label}
+  </>
+);
 
-  // URL wins over localStorage on first load (e.g. a shared /?tab=board link),
-  // then keeps ?tab= in sync with the active tab without adding history entries.
+export default function Home() {
+  const [storedNav, setStoredNav] = useLocalStorage<Nav>(KEY_NAV, DEFAULT_NAV);
+  const { t, lang, setLang } = useI18n();
+  const [resourcesOpen, setResourcesOpen] = useState(false);
+  // False until the first client-side resolution (URL or storage); the hydration
+  // pass renders DEFAULT_NAV, which must not mount notifier tabs.
+  const [navReady, setNavReady] = useState(false);
+  // Sanitize whatever is stored (stale ids, hand-edited values).
+  const nav = useMemo<Nav>(() => {
+    const r = resolveNav(storedNav?.section ?? null, storedNav?.view ?? null);
+    return { section: r.section, view: r.view };
+  }, [storedNav]);
+
+  // Last sub-view per section: each rail shows its own section's view, and
+  // switching sections restores it. Seeded from the resolved nav on first load.
+  const [views, setViews] = useState<Record<SectionId, string | null>>(DEFAULT_VIEWS);
+  const recordView = useCallback((n: Nav) => setViews((v) => ({ ...v, [n.section]: n.view })), []);
+
+  const applyNav = useCallback(
+    (next: Nav) => {
+      recordView(next);
+      setStoredNav(next);
+      writeNavToUrl(next);
+    },
+    [setStoredNav, recordView],
+  );
+
+  // URL wins over localStorage on first load (e.g. a shared /?tab=board link
+  // or a legacy ?tab=apply), then keeps ?tab=&view= in sync via replaceState.
   useEffect(() => {
-    const fromUrl = readTabFromUrl();
-    if (isTabId(fromUrl)) {
-      if (fromUrl !== activeTab) setActiveTabStorage(fromUrl);
+    const params = new URL(window.location.href).searchParams;
+    const tab = params.get("tab");
+    if (tab) {
+      const r = resolveNav(tab, params.get("view"));
+      // One-time init from the URL on mount; the URL isn't readable during SSR.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (r.resources) setResourcesOpen(true);
+      applyNav({ section: r.section, view: r.view });
     } else {
-      writeTabToUrl(activeTab);
+      const stored = loadJSON<Nav | null>(KEY_NAV, null);
+      // Migrate the pre-redesign single-tab key when no nav has been stored yet.
+      const legacy = stored ? null : loadJSON<string | null>(KEY_LEGACY_TAB, null);
+      const r = stored
+        ? resolveNav(stored.section ?? null, stored.view ?? null)
+        : resolveNav(typeof legacy === "string" ? legacy : null, null);
+      const resolved = { section: r.section, view: r.view };
+      if (!stored && typeof legacy === "string") applyNav(resolved);
+      else {
+        recordView(resolved);
+        writeNavToUrl(resolved);
+      }
     }
+    setNavReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     function onPopState() {
-      const fromUrl = readTabFromUrl();
-      if (isTabId(fromUrl)) setActiveTabStorage(fromUrl);
+      const params = new URL(window.location.href).searchParams;
+      const r = resolveNav(params.get("tab"), params.get("view"));
+      if (r.resources) setResourcesOpen(true);
+      const next = { section: r.section, view: r.view };
+      recordView(next);
+      setStoredNav(next);
     }
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [setActiveTabStorage]);
+  }, [setStoredNav, recordView]);
 
-  const setActiveTab = useCallback(
+
+  const setSection = useCallback(
     (id: string) => {
-      setActiveTabStorage(id);
-      writeTabToUrl(id);
+      const r = resolveNav(id, views[id as SectionId] ?? null);
+      applyNav({ section: r.section, view: r.view });
     },
-    [setActiveTabStorage],
+    [applyNav, views],
   );
-  const openApplications = useCallback(() => setActiveTab("apply"), [setActiveTab]);
+  const setView = useCallback(
+    (view: string) => {
+      const r = resolveNav(nav.section, view);
+      applyNav({ section: r.section, view: r.view });
+    },
+    [applyNav, nav.section],
+  );
+  const openApplications = useCallback(() => applyNav({ section: "board", view: "applications" }), [applyNav]);
+
+  const { section, view } = nav;
+  // Lazy tabs mount on first visit and then stay mounted, so their state
+  // survives switching away. Keys: "<section>" and "<section>/<view>".
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
+  const navKeys = [section, `${section}/${view}`];
+  if (navKeys.some((k) => !visited.has(k))) setVisited(new Set([...visited, ...navKeys]));
+  const seen = (k: string) => visited.has(k) || navKeys.includes(k);
   // Mounting useTheme here applies the persisted accent/mode as soon as the
   // page loads, even before the settings modal is ever opened.
   useTheme();
@@ -122,6 +193,17 @@ export default function Home() {
                 <MessageSquare size={15} className="inline shrink-0" />
               </a>
             </Button>
+            <Button
+              data-tour="resources"
+              variant="ghost"
+              size="icon"
+              title={t("nav.resources")}
+              aria-label={t("nav.resources")}
+              onClick={() => setResourcesOpen(true)}
+              className="rounded-full"
+            >
+              <BookOpen size={15} className="inline shrink-0" />
+            </Button>
             <ThemeToggle />
             <Button
               data-tour="settings"
@@ -137,80 +219,104 @@ export default function Home() {
             <ProductTour />
           </div>
         </div>
-        <div className="mb-5.5 text-[13px] text-(--muted)">{t("app.subtitle")}</div>
+        <div className="mb-5.5" />
 
         <Tabs
-          active={activeTab}
-          onChange={setActiveTab}
+          label={t("nav.sections")}
+          active={section}
+          onChange={setSection}
           tabs={[
             {
-              id: "google",
-              label: (
-                <>
-                  <Search size={14} className="inline shrink-0" /> {t("tabs.google")}
-                </>
+              id: "inbox",
+              label: icon(<Inbox size={14} className="inline shrink-0" />, t("sections.inbox")),
+              content: (
+                <Tabs
+                  label={t("sections.inbox")}
+                  variant="underline"
+                  active={views.inbox ?? "direct"}
+                  onChange={setView}
+                  tabs={[
+                    {
+                      id: "direct",
+                      label: icon(<Zap size={14} className="inline shrink-0" />, t("views.direct")),
+                      content: navReady && section === "inbox" && view === "direct" ? <DirectTab onOpenApplications={openApplications} /> : null,
+                    },
+                    {
+                      id: "startups",
+                      label: icon(<Rocket size={14} className="inline shrink-0" />, t("views.startups")),
+                      content: navReady && section === "inbox" && view === "startups" ? <StartupsTab onOpenApplications={openApplications} /> : null,
+                    },
+                    {
+                      id: "feed",
+                      label: icon(<Rss size={14} className="inline shrink-0" />, t("views.feed")),
+                      content: navReady && section === "inbox" && view === "feed" ? <FeedTab /> : null,
+                    },
+                  ]}
+                />
               ),
-              content: <GoogleTab />,
-            },
-            {
-              id: "jobs",
-              label: (
-                <>
-                  <Zap size={14} className="inline shrink-0" /> {t("tabs.jobs")}
-                </>
-              ),
-              content: <JobsTab />,
-            },
-            {
-              id: "direct",
-              label: <><Zap size={14} /> Прямі вакансії</>,
-              content: activeTab === "direct" ? <DirectTab onOpenApplications={openApplications} /> : null,
-            },
-            {
-              id: "startups",
-              label: <><Rocket size={14} /> Стартапи</>,
-              content: activeTab === "startups" ? <StartupsTab onOpenApplications={openApplications} /> : null,
-            },
-            {
-              id: "feed",
-              label: <><Rss size={14} /> Стрічка</>,
-              content: activeTab === "feed" ? <FeedTab /> : null,
-            },
-            {
-              id: "apply",
-              label: <><Send size={14} /> Заявки</>,
-              content: activeTab === "apply" ? <ApplyTab /> : null,
             },
             {
               id: "board",
-              label: (
-                <>
-                  <SquareKanban size={14} className="inline shrink-0" /> {t("tabs.board")}
-                </>
+              label: icon(<SquareKanban size={14} className="inline shrink-0" />, t("sections.board")),
+              content: (
+                <Tabs
+                  label={t("sections.board")}
+                  variant="underline"
+                  active={views.board ?? "kanban"}
+                  onChange={setView}
+                  tabs={[
+                    {
+                      id: "kanban",
+                      label: icon(<SquareKanban size={14} className="inline shrink-0" />, t("views.kanban")),
+                      content: seen("board/kanban") ? <BoardTab /> : null,
+                    },
+                    {
+                      id: "applications",
+                      label: icon(<Send size={14} className="inline shrink-0" />, t("views.applications")),
+                      content: navReady && section === "board" && view === "applications" ? <ApplyTab /> : null,
+                    },
+                  ]}
+                />
               ),
-              content: <BoardTab />,
             },
             {
-              id: "resources",
-              label: (
-                <>
-                  <Globe size={14} className="inline shrink-0" /> {t("tabs.resources")}
-                </>
+              id: "search",
+              label: icon(<Search size={14} className="inline shrink-0" />, t("sections.search")),
+              content: (
+                <Tabs
+                  label={t("sections.search")}
+                  variant="underline"
+                  active={views.search ?? "google"}
+                  onChange={setView}
+                  tabs={[
+                    {
+                      id: "google",
+                      label: icon(<Search size={14} className="inline shrink-0" />, t("views.google")),
+                      content: <GoogleTab />,
+                    },
+                    {
+                      id: "jobs",
+                      label: icon(<Zap size={14} className="inline shrink-0" />, t("views.jobs")),
+                      content: <JobsTab />,
+                    },
+                    {
+                      id: "threads",
+                      label: icon(<AtSign size={14} className="inline shrink-0" />, t("views.threads")),
+                      content: seen("search/threads") ? <ThreadsSearchTab /> : null,
+                    },
+                  ]}
+                />
               ),
-              content: <ResourcesTab />,
             },
             {
-              id: "threads",
-              label: (
-                <>
-                  <AtSign size={14} className="inline shrink-0" /> {t("tabs.threads")}
-                </>
-              ),
-              content: <ThreadsSearchTab />,
+              id: "monitor",
+              label: icon(<Radio size={14} className="inline shrink-0" />, t("sections.monitor")),
+              content: navReady && section === "monitor" ? <MonitorTab /> : null,
             },
           ]}
         />
       </div>
+      <ResourcesDialog open={resourcesOpen} onOpenChange={setResourcesOpen} />
       {settingsOpen ? <SettingsModal onClose={() => setSettingsOpen(false)} /> : null}
     </div>
   );

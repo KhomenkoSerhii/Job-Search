@@ -2,8 +2,20 @@
 const en: Record<string, string> = {
   // ---- app shell ----
   "app.title": "Job Search Builder",
-  "app.subtitle":
-    "Pick platforms and parameters — the tool generates Google searches and opens them, or pulls jobs directly via API. Your choices are saved in the browser.",
+  "nav.sections": "Sections",
+  "sections.inbox": "Inbox",
+  "sections.board": "Board",
+  "sections.search": "Search",
+  "sections.monitor": "Monitor",
+  "views.direct": "Direct",
+  "views.startups": "Startups",
+  "views.feed": "Feed",
+  "views.kanban": "Kanban",
+  "views.applications": "Applications",
+  "views.google": "Google",
+  "views.jobs": "Job boards",
+  "views.threads": "Threads",
+  "nav.resources": "Resources",
   "nav.settings": "Settings",
   "theme.toggle.toLight": "Switch to light theme",
   "theme.toggle.toDark": "Switch to dark theme",
@@ -33,18 +45,18 @@ const en: Record<string, string> = {
 
   "tour.welcome.title": "Welcome to Job Search Builder",
   "tour.welcome.body":
-    "A job hunting toolkit: it builds Google searches, pulls jobs through APIs, scores how well they match you using AI, and tracks your applications on a board. Eight quick steps.",
+    "A job hunting toolkit: it builds Google searches, pulls jobs through APIs, scores how well they match you using AI, and tracks your applications on a board. Nine quick steps.",
   "tour.lang.title": "Interface language",
   "tour.lang.body": "Switch between Ukrainian and English at any time. Your choice is saved in the browser.",
-  "tour.google.title": "Google search",
-  "tour.google.body":
-    "Builds boolean queries from keywords, minus words and a date filter, then opens them across the platforms you pick. The fastest way to start with no setup at all.",
-  "tour.jobs.title": "Jobs and AI scoring",
-  "tour.jobs.body":
-    "Pulls jobs straight from APIs, filters them, and scores each one against your profile with AI - including a short explanation of why it scored that way.",
-  "tour.board.title": "Application board",
-  "tour.board.body":
-    "A kanban for your applications: drag cards between columns so you never lose track of who you replied to and what stage you are at.",
+  "tour.inbox.title": "Inbox",
+  "tour.inbox.body":
+    "Vacancies from company sites, startups and DOU: React matches, all remote engineering roles and startups.",
+  "tour.board.title": "Board",
+  "tour.board.body": "Kanban of your applications from Starred to Offer, plus auto-apply applications.",
+  "tour.search.title": "Search",
+  "tour.search.body": "Manual tools: Google queries over ATS boards, job boards with APIs and Threads search.",
+  "tour.monitor.title": "Monitor",
+  "tour.monitor.body": "Scan status, source errors, full scan, CV and auto-apply.",
   "tour.resources.title": "Resources",
   "tour.resources.body": "A curated list of job boards and useful links, including Ukrainian ones.",
   "tour.settings.title": "Settings",
@@ -127,6 +139,7 @@ const en: Record<string, string> = {
   "jobs.boardsLabel": "Job boards",
   "jobs.resultsTitle": "Results",
   "jobs.load": "Load",
+  "jobs.market": "Market",
   "jobs.ws.ua": "🇺🇦 Ukrainian",
   "jobs.ws.global": "🌍 Global",
   "jobs.aiScoreButton": "AI score",

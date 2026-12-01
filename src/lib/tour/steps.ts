@@ -12,10 +12,10 @@ interface TourStepDef {
   align?: "start" | "center" | "end";
 }
 
-// The tour anchors only to permanently visible chrome: header icon buttons, the
-// language switcher, and the tab *buttons*. Tab panels are rendered but hidden
-// via the `hidden` attribute (see Tabs.tsx), so they have zero layout size and
-// driver.js cannot position a popover against them.
+// The tour anchors only to permanently visible chrome: the top-level section
+// buttons (inbox / board / search / monitor), the header buttons, and the
+// language switcher. Sub-view rails are not anchored because some are hidden
+// (see Tabs.tsx) and driver.js cannot position a popover against zero-size elements.
 const TOUR_STEPS: TourStepDef[] = [
   {
     selector: null,
@@ -30,16 +30,9 @@ const TOUR_STEPS: TourStepDef[] = [
     align: "end",
   },
   {
-    selector: '[data-tour-tab="google"]',
-    titleKey: "tour.google.title",
-    bodyKey: "tour.google.body",
-    side: "bottom",
-    align: "start",
-  },
-  {
-    selector: '[data-tour-tab="jobs"]',
-    titleKey: "tour.jobs.title",
-    bodyKey: "tour.jobs.body",
+    selector: '[data-tour-tab="inbox"]',
+    titleKey: "tour.inbox.title",
+    bodyKey: "tour.inbox.body",
     side: "bottom",
     align: "start",
   },
@@ -51,11 +44,25 @@ const TOUR_STEPS: TourStepDef[] = [
     align: "start",
   },
   {
-    selector: '[data-tour-tab="resources"]',
+    selector: '[data-tour-tab="search"]',
+    titleKey: "tour.search.title",
+    bodyKey: "tour.search.body",
+    side: "bottom",
+    align: "start",
+  },
+  {
+    selector: '[data-tour-tab="monitor"]',
+    titleKey: "tour.monitor.title",
+    bodyKey: "tour.monitor.body",
+    side: "bottom",
+    align: "start",
+  },
+  {
+    selector: '[data-tour="resources"]',
     titleKey: "tour.resources.title",
     bodyKey: "tour.resources.body",
     side: "bottom",
-    align: "start",
+    align: "end",
   },
   {
     selector: '[data-tour="settings"]',

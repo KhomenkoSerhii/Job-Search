@@ -5,6 +5,8 @@ import { MotionProvider } from "@/components/layout/MotionProvider";
 import { QueryProvider } from "@/components/QueryProvider";
 import { Footer } from "@/components/Footer";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
+import { SkeletonTheme } from "react-loading-skeleton";
+import "react-loading-skeleton/dist/skeleton.css";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -79,8 +81,10 @@ export default function RootLayout({
         <I18nProvider>
           <QueryProvider>
             <MotionProvider>
-              <div className="flex-1">{children}</div>
-              <Footer />
+              <SkeletonTheme baseColor="var(--chip)" highlightColor="var(--card)" borderRadius="0.375rem">
+                <div className="flex-1">{children}</div>
+                <Footer />
+              </SkeletonTheme>
             </MotionProvider>
           </QueryProvider>
         </I18nProvider>

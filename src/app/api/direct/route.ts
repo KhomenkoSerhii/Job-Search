@@ -133,6 +133,10 @@ async function ownerAction(body: Body): Promise<NextResponse> {
       if (typeof body.id !== 'string') throw new Error('Неможливо скасувати на цьому етапі');
       await db.cancelApplication(body.id);
       break;
+    case 'delete_application':
+      if (typeof body.id !== 'string') throw new Error('Заявку не знайдено');
+      await db.deleteApplication(body.id);
+      break;
     case 'answers': {
       if (typeof body.id !== 'string') throw new Error('Заявка не очікує відповіді');
       if (typeof body.answers !== 'object' || body.answers === null) throw new Error('Невалідні відповіді');

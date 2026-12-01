@@ -15,6 +15,7 @@ vi.mock('@/lib/direct/db', () => {
     setSourceEnabled: vi.fn(),
     prepareApplication: vi.fn(),
     cancelApplication: vi.fn(),
+    deleteApplication: vi.fn(),
     saveAnswers: vi.fn(),
     applyWorkerResult: vi.fn(),
     setStartupsRefresh: vi.fn(),
@@ -113,6 +114,17 @@ describe('/api/direct', () => {
     expect(init.headers.Authorization).toBe('Bearer gh-token');
     expect(JSON.parse(init.body)).toEqual({ ref: 'main' });
     expect(db.setStartupsRefresh).toHaveBeenCalledWith(expect.objectContaining({ status: 'running' }));
+  });
+
+  it('delete_application calls the db for the owner, 400 without id, 401 logged out', async () => {
+    const ok = await POST(post({ action: 'delete_application', id: 'a1' }, ownerHeaders));
+    expect(ok.status).toBe(200);
+    expect(db.deleteApplication).toHaveBeenCalledWith('a1');
+    const bad = await POST(post({ action: 'delete_application' }, ownerHeaders));
+    expect(bad.status).toBe(400);
+    const out = await POST(post({ action: 'delete_application', id: 'a1' }));
+    expect(out.status).toBe(401);
+    expect(db.deleteApplication).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a second startups refresh while one is running', async () => {
