@@ -19,6 +19,7 @@ import type {
   SourceResultPayload,
   TickLogEntry,
 } from "./types.ts";
+import type { FeedCursor, FeedFilter, FeedJob } from "./feed.ts";
 
 export class DirectDbMissing extends Error {}
 
@@ -361,6 +362,40 @@ export async function snapshot(): Promise<DirectSnapshot> {
 export async function getJob(id: string): Promise<DirectJob | null> {
   const row = check(await client().from("direct_jobs").select(JOB_COLS).eq("id", id).maybeSingle());
   return row ? toJob(row) : null;
+}
+
+/** One page of the Feed (no descriptions), newest first. */
+export async function feed(filter: FeedFilter, cursor: FeedCursor | null, limit: number): Promise<{ jobs: FeedJob[]; total: number }> {
+  // ilike wildcards in user text are matched literally.
+  const q = filter.q.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const res = check(
+    await client().rpc("direct_feed", {
+      p_filter: { ...filter, q },
+      p_cursor: cursor,
+      p_limit: limit,
+    }),
+  ) as { total: number; jobs: Row[] };
+  return {
+    total: Number(res.total),
+    jobs: res.jobs.map((row) => ({
+      id: row.id,
+      sourceId: row.source_id,
+      company: row.company,
+      title: row.title,
+      url: row.url,
+      applyUrl: row.apply_url ?? "",
+      locations: row.locations ?? [],
+      published: row.published ?? null,
+      firstSeen: ts(row.first_seen) ?? "",
+      role: row.role,
+      seniority: row.seniority ?? null,
+      regions: row.regions ?? [],
+      openToUa: row.open_to_ua ?? null,
+      salary: row.salary ?? null,
+      stack: row.stack ?? [],
+      flags: row.flags ?? [],
+    })),
+  };
 }
 
 // ---------- mutations ----------
