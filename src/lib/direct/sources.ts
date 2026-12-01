@@ -1,11 +1,12 @@
 import { publicText } from "./network";
 import { fetchIntellias } from "./intellias";
 import { fetchCapgemini, CAPGEMINI_HOSTS } from "./capgemini";
-import { fetchDouCompany, DOU_RECHECK_MINUTES } from "./dou";
+import { fetchDouCompany, fetchDouCategory, isDouCategoryUrl, DOU_RECHECK_MINUTES } from "./dou";
 import { stripHtml } from "../fetchers/shared";
 import type { DirectSource, DirectJob } from "./types";
 import { arrangement } from "./match";
-export type RawJob=Pick<DirectJob,"title"|"url"|"applyUrl"|"description"|"locations"|"remote"|"published">;
+/** A vacancy as fetched; `company` is set only by multi-company feeds (DOU categories), otherwise the source name is used. */
+export type RawJob=Pick<DirectJob,"title"|"url"|"applyUrl"|"description"|"locations"|"remote"|"published">&{company?:string};
 type Obj=Record<string,unknown>;
 const object=(x:unknown):Obj=>x&&typeof x==="object"&&!Array.isArray(x)?x as Obj:{};
 const array=(x:unknown):unknown[]=>Array.isArray(x)?x:[];
@@ -83,6 +84,7 @@ export type SourceResult={jobs:RawJob[];ats?:string;url:string;complete:boolean;
 export async function fetchSource(source:DirectSource):Promise<SourceResult> {
  if(new URL(source.url).hostname==='career.intellias.com')return fetchIntellias(source);
  if(CAPGEMINI_HOSTS.has(new URL(source.url).hostname))return fetchCapgemini(source);
+ if(isDouCategoryUrl(source.url))return fetchDouCategory(source.url);
  if(source.ats)return {jobs:await atsJobs(source.ats),ats:source.ats,url:source.url,complete:true};
  try{return await fetchSite(source);}
  catch(siteError){
