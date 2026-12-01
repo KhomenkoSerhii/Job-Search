@@ -21,4 +21,8 @@ for migration in 0001_direct 0005_feed; do
 done
 "${PSQL[@]}" -f "$ROOT/supabase/tests/direct.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/tests/feed.sql"
+# Data migrations run after the schema tests, which count their own seeded sources. Applied twice: must be idempotent.
+"${PSQL[@]}" -f "$ROOT/supabase/migrations/0007_dou_categories.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/migrations/0007_dou_categories.sql"
+"${PSQL[@]}" -c "do \$\$ begin if (select count(*) from direct_sources where url like 'https://jobs.dou.ua/vacancies/feeds/?category=%') <> 4 then raise exception 'FAILED: 0007 inserts 4 DOU category sources once'; end if; end \$\$;"
 echo "SQL tests passed"

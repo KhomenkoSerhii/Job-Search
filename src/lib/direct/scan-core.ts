@@ -1,4 +1,4 @@
-import { idFor, canonical } from "./ids.ts";
+import { idFor, canonical, isDouCategoryUrl } from "./ids.ts";
 import { matchJob } from "./match.ts";
 import { sourceIssue } from "./issues.ts";
 import { jobFlags } from "./flags.ts";
@@ -20,7 +20,7 @@ export const QUIET_FACTOR = 4;
 const iso = (ms: number) => new Date(ms).toISOString();
 
 export function nextCheckFor(
-  src: Pick<ScanSource, "ats" | "group">,
+  src: Pick<ScanSource, "ats" | "group"> & { url?: string },
   intervalMinutes: number,
   recheckMinutes: number | undefined,
   now: number,
@@ -28,7 +28,8 @@ export function nextCheckFor(
 ): string {
   const base = src.group === "startups"
     ? Math.max(intervalMinutes, STARTUP_RECHECK_MINUTES)
-    : src.ats ? intervalMinutes : HTML_RECHECK_MINUTES;
+    // ATS APIs and DOU category feeds are cheap, fresh lists: checked every interval.
+    : src.ats || (src.url && isDouCategoryUrl(src.url)) ? intervalMinutes : HTML_RECHECK_MINUTES;
   return iso(now + Math.max(base * (quiet ? QUIET_FACTOR : 1), recheckMinutes ?? 0) * 60000);
 }
 
@@ -122,7 +123,7 @@ export function applyResult(input: {
       url,
       id,
       sourceId: source.id,
-      company: source.name,
+      company: raw.company || source.name,
       firstSeen: previous?.firstSeen ?? nowIso,
       lastSeen: nowIso,
       updatedAt: previous && source.known[id] === fingerprint ? previous.updatedAt : nowIso,

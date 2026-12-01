@@ -5,6 +5,8 @@
 // Requests are spaced across the process, and these sources are rechecked every 6 hours.
 import { publicText } from "./network";
 import { arrangement } from "./match";
+import { isDouCategoryUrl } from "./ids";
+export { isDouCategoryUrl };
 import { parseDouFeed } from "../fetchers/dou";
 import { toIso } from "../fetchers/shared";
 import type { RawJob } from "./sources";
@@ -41,6 +43,33 @@ function spaced<T>(work: () => Promise<T>): Promise<T> {
   const run = queue.then(work);
   queue = run.then(pause, pause);
   return run;
+}
+
+/** DOU category feeds (jobs.dou.ua/vacancies/feeds/?category=…): the 25 newest vacancies of a category across all companies. */
+export const DOU_CATEGORIES = ["Front End", "Fullstack", "JavaScript", "Node.js"] as const;
+
+export function douCategoryUrl(category: string): string {
+  return `https://jobs.dou.ua/vacancies/feeds/?category=${encodeURIComponent(category)}`;
+}
+
+/** Jobs of a category feed with each vacancy's own company; never complete (the feed is truncated). */
+export function douCategoryJobs(xml: string): RawJob[] {
+  if (!/<rss[\s>]/i.test(xml)) throw new Error("DOU: відповідь не схожа на RSS");
+  return parseDouFeed(xml)
+    .filter((i) => i.title && i.link)
+    .map((i) => ({
+      title: i.title, url: i.link, applyUrl: i.link, description: i.description,
+      locations: i.location ? [i.location] : [],
+      remote: arrangement(i.location),
+      published: toIso(i.pubDate),
+      ...(i.company ? { company: i.company } : {}),
+    }));
+}
+
+export async function fetchDouCategory(url: string): Promise<{ jobs: RawJob[]; url: string; complete: boolean }> {
+  if (!isDouCategoryUrl(url)) throw new Error("DOU category adapter received a non-category source");
+  const page = await spaced(() => publicText(url));
+  return { jobs: douCategoryJobs(page.text), url, complete: false };
 }
 
 export async function fetchDouCompany(slug: string): Promise<{ jobs: RawJob[]; complete: boolean }> {
