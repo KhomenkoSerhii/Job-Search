@@ -61,7 +61,7 @@ export function Panel({
     <section id={id} data-tour={dataTour} className={cn("panel overflow-clip", className)}>
       <header className="flex items-center gap-2 px-4 pt-3">
         {icon ? <span className="text-muted-foreground inline-flex">{icon}</span> : null}
-        <Heading id={titleId} className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</Heading>
+        <Heading id={titleId} className="text-[13px] font-semibold text-muted-foreground">{title}</Heading>
         {count !== undefined ? <Badge variant="muted">{count}</Badge> : null}
         {collapsible ? (
           <button

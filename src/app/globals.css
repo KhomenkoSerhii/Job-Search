@@ -7,28 +7,32 @@
 @import "driver.js/dist/driver.css";
 
 :root {
-  --background: #eef2ff;
-  --foreground: #1a1a2e;
-  --bg: #eef2ff;
+  /* "Cleaner glass": a calm neutral base with two soft colour glows instead of
+     a full-screen gradient, hairline borders and quieter panels. */
+  --background: #f4f5fb;
+  --foreground: #14162a;
+  --bg: #f4f5fb;
   --bg-mesh:
-    radial-gradient(60rem 40rem at 0% 0%, #c7d2fe 0%, transparent 60%),
-    radial-gradient(55rem 40rem at 100% 100%, #99f6e4 0%, transparent 60%);
+    radial-gradient(48rem 34rem at 100% 0%, rgba(99, 102, 241, 0.16) 0%, transparent 62%),
+    radial-gradient(44rem 32rem at 0% 100%, rgba(16, 185, 129, 0.12) 0%, transparent 62%);
   --card: #ffffff;
-  --card-bg: rgba(255, 255, 255, 0.8);
-  --fg: #1a1a2e;
-  --muted: #565d70;
-  --border: #d9def0;
-  --panel: rgba(255, 255, 255, 0.6);
-  --panel-border: rgba(255, 255, 255, 0.9);
-  --panel-blur: 14px;
-  --panel-shadow: 0 10px 30px rgba(30, 27, 75, 0.08);
+  --card-bg: rgba(255, 255, 255, 0.78);
+  --fg: #14162a;
+  --muted: #5d6178;
+  --border: #e3e5ef;
+  --panel: rgba(255, 255, 255, 0.62);
+  --panel-border: rgba(20, 22, 42, 0.07);
+  --panel-blur: 16px;
+  --panel-shadow: 0 1px 2px rgba(20, 22, 42, 0.04);
   --glow: 0 22px 40px rgba(30, 27, 75, 0.22);
   --accent: #4338ca;
   --accent-fg: #fff;
   --accent-grad: var(--accent);
   --accent-2: #0d9488;
   --accent-2-fg: #fff;
-  --chip: #e4e8fb;
+  --chip: #eceef6;
+  --nav-active: #14162a;
+  --nav-active-fg: #ffffff;
   --ok: #16a34a;
   --ok-strong: #166534;
   --accent-text: #4338ca;
@@ -134,6 +138,8 @@
     --accent-2: #2dd4bf;
     --accent-2-fg: #0b0b12;
     --chip: #1e1e33;
+  --nav-active: var(--accent-grad);
+  --nav-active-fg: var(--accent-fg);
     --ok: #4ade80;
     --ok-strong: #4ade80;
     --accent-text: #a3e635;
@@ -164,34 +170,40 @@
   --accent-2: #2dd4bf;
   --accent-2-fg: #0b0b12;
   --chip: #1e1e33;
+  --nav-active: var(--accent-grad);
+  --nav-active-fg: var(--accent-fg);
   --ok: #4ade80;
   --ok-strong: #4ade80;
   --accent-text: #a3e635;
 }
 
 :root[data-theme="light"] {
-  --background: #eef2ff;
-  --foreground: #1a1a2e;
-  --bg: #eef2ff;
+  /* "Cleaner glass": a calm neutral base with two soft colour glows instead of
+     a full-screen gradient, hairline borders and quieter panels. */
+  --background: #f4f5fb;
+  --foreground: #14162a;
+  --bg: #f4f5fb;
   --bg-mesh:
-    radial-gradient(60rem 40rem at 0% 0%, #c7d2fe 0%, transparent 60%),
-    radial-gradient(55rem 40rem at 100% 100%, #99f6e4 0%, transparent 60%);
+    radial-gradient(48rem 34rem at 100% 0%, rgba(99, 102, 241, 0.16) 0%, transparent 62%),
+    radial-gradient(44rem 32rem at 0% 100%, rgba(16, 185, 129, 0.12) 0%, transparent 62%);
   --card: #ffffff;
-  --card-bg: rgba(255, 255, 255, 0.8);
-  --fg: #1a1a2e;
-  --muted: #565d70;
-  --border: #d9def0;
-  --panel: rgba(255, 255, 255, 0.6);
-  --panel-border: rgba(255, 255, 255, 0.9);
-  --panel-blur: 14px;
-  --panel-shadow: 0 10px 30px rgba(30, 27, 75, 0.08);
+  --card-bg: rgba(255, 255, 255, 0.78);
+  --fg: #14162a;
+  --muted: #5d6178;
+  --border: #e3e5ef;
+  --panel: rgba(255, 255, 255, 0.62);
+  --panel-border: rgba(20, 22, 42, 0.07);
+  --panel-blur: 16px;
+  --panel-shadow: 0 1px 2px rgba(20, 22, 42, 0.04);
   --glow: 0 22px 40px rgba(30, 27, 75, 0.22);
   --accent: #4338ca;
   --accent-fg: #fff;
   --accent-grad: var(--accent);
   --accent-2: #0d9488;
   --accent-2-fg: #fff;
-  --chip: #e4e8fb;
+  --chip: #eceef6;
+  --nav-active: #14162a;
+  --nav-active-fg: #ffffff;
   --ok: #16a34a;
   --ok-strong: #166534;
   --accent-text: #4338ca;
@@ -219,7 +231,7 @@ body {
   .card-surface {
     background: var(--card-bg);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 10px;
     transition:
       box-shadow 0.2s,
       background 0.2s,
@@ -228,7 +240,7 @@ body {
   /* Hover reads in both themes: an accent bar on the left plus an accent tint
      layered over the card background (so it also works on the dark gradient). */
   .card-surface:hover {
-    box-shadow: inset 4px 0 0 var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent);
     background:
       linear-gradient(color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent) 8%, transparent)),
       var(--card-bg);

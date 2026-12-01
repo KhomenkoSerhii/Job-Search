@@ -264,7 +264,7 @@ function BoardColumn({
         (isOver ? "outline-2 -outline-offset-2 outline-(--accent)" : "")
       }
     >
-      <h3 className="mb-2.5 flex items-center justify-between px-1 text-[13px] font-semibold tracking-wide text-(--muted) uppercase">
+      <h3 className="mb-2.5 flex items-center justify-between px-1 text-[13px] font-semibold text-(--muted)">
         <span className="inline-flex items-center gap-1.5">
           <ColumnIcon size={13} className="inline shrink-0" /> {t(labelKey)}
         </span>

@@ -296,7 +296,7 @@ export function GoogleTab() {
           }
         >
           <section>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">
+            <h3 className="mb-2 text-[12px] font-semibold text-(--muted)">
               {t("google.paramsTitle")}
             </h3>
             <div className="mb-3.5">
