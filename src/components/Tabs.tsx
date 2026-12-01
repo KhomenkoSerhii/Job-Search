@@ -50,7 +50,7 @@ export function Tabs({
           aria-label={label}
           className={cn(
             "relative inline-flex flex-nowrap whitespace-nowrap",
-            underline ? "min-w-full gap-5 border-b border-(--border)" : "panel gap-1 rounded-full p-1",
+            underline ? "min-w-full gap-5 border-b border-(--border)" : "panel gap-1 rounded-xl p-1",
           )}
         >
           {pill && underline ? (
@@ -66,8 +66,8 @@ export function Tabs({
           {pill && !underline ? (
             <m.span
               aria-hidden
-              className="absolute left-0 top-1 bottom-1 rounded-full"
-              style={{ width: pill.w, background: "var(--accent-grad)" }}
+              className="absolute left-0 top-1 bottom-1 rounded-[9px]"
+              style={{ width: pill.w, background: "var(--nav-active, var(--accent-grad))" }}
               initial={false}
               animate={{ x: pill.x }}
               transition={{ type: "spring", stiffness: 500, damping: 40 }}
@@ -80,7 +80,7 @@ export function Tabs({
               data-tour-tab={t.id}
               aria-pressed={active === t.id}
               onClick={() => onChange(t.id)}
-              style={!underline && active === t.id && !pill ? { background: "var(--accent-grad)" } : undefined}
+              style={!underline && active === t.id && !pill ? { background: "var(--nav-active, var(--accent-grad))" } : undefined}
               className={cn(
                 "relative z-1 inline-flex shrink-0 items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)",
                 underline
@@ -90,8 +90,8 @@ export function Tabs({
                       active === t.id && !pill && "shadow-[inset_0_-2px_0_var(--accent)]",
                     )
                   : cn(
-                      "h-8 rounded-full px-3.5 text-sm font-medium",
-                      active === t.id ? "text-(--accent-fg)" : "text-(--muted) hover:text-(--fg)",
+                      "h-8 rounded-[9px] px-3.5 text-sm font-medium",
+                      active === t.id ? "text-(--nav-active-fg)" : "text-(--muted) hover:text-(--fg)",
                     ),
               )}
             >

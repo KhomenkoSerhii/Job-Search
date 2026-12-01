@@ -608,7 +608,7 @@ function JobsWorkspace({ workspace, marketSwitch }: { workspace: Workspace; mark
       >
         {marketSwitch}
         <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">{t("jobs.companiesTitle")}</h3>
+          <h3 className="mb-2 text-[12px] font-semibold text-(--muted)">{t("jobs.companiesTitle")}</h3>
           <div className="mb-3.5">
             <Label className="mb-1.5" htmlFor={`${fid}-companies`}>{t("jobs.companiesLabel")}</Label>
             <Textarea
@@ -655,7 +655,7 @@ function JobsWorkspace({ workspace, marketSwitch }: { workspace: Workspace; mark
         </section>
 
         <section className="mt-4 border-t border-dashed pt-4" style={{ borderColor: "var(--border)" }}>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">{t("filters.title")}</h3>
+          <h3 className="mb-2 text-[12px] font-semibold text-(--muted)">{t("filters.title")}</h3>
           <Filters value={state.filters} onChange={setFilters} />
         </section>
       </Panel>
@@ -762,7 +762,7 @@ export function JobsTab() {
 
   const marketSwitch = (
     <div className="mb-3.5 flex items-center gap-2">
-      <span className="text-xs font-semibold uppercase tracking-wide text-(--muted)">{t("jobs.market")}</span>
+      <span className="text-[12px] font-semibold text-(--muted)">{t("jobs.market")}</span>
       <div role="group" aria-label={t("jobs.market")} className="inline-flex overflow-hidden rounded-lg border border-(--border)">
         {WORKSPACES.map((id) => (
           <button

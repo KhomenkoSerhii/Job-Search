@@ -115,15 +115,15 @@ export default function FeedTab() {
             <Input aria-label="Пошук у стрічці" placeholder="Назва або компанія" value={text} onChange={(e) => setText(e.target.value)} />
             <Button type="submit" variant="outline">Знайти</Button>
           </form>
-          <h3 className="mb-1.5 text-xs font-semibold uppercase text-(--muted)">Роль</h3>
+          <h3 className="mb-1.5 text-[12px] font-semibold text-(--muted)">Роль</h3>
           <div className="mb-3.5 flex flex-wrap gap-1.5">
             {FEED_ROLES.map((role) => <Chip key={role} on={filter.roles.includes(role)} onClick={() => set({ roles: toggle(filter.roles, role) })}>{ROLE_LABEL[role]}</Chip>)}
           </div>
-          <h3 className="mb-1.5 text-xs font-semibold uppercase text-(--muted)">Рівень</h3>
+          <h3 className="mb-1.5 text-[12px] font-semibold text-(--muted)">Рівень</h3>
           <div className="mb-3.5 flex flex-wrap gap-1.5">
             {FEED_SENIORITY.map((level) => <Chip key={level} on={filter.seniority.includes(level)} onClick={() => set({ seniority: toggle(filter.seniority, level) })}>{LEVEL_LABEL[level]}</Chip>)}
           </div>
-          <h3 className="mb-1.5 text-xs font-semibold uppercase text-(--muted)">Стек</h3>
+          <h3 className="mb-1.5 text-[12px] font-semibold text-(--muted)">Стек</h3>
           <div className="mb-3.5 flex flex-wrap gap-1.5">
             {STACK_CHIPS.map((tech) => <Chip key={tech} on={filter.stack.includes(tech)} onClick={() => set({ stack: toggle(filter.stack, tech) })}>{tech}</Chip>)}
           </div>
