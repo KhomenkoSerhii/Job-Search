@@ -70,6 +70,15 @@ describe("TabStage", () => {
     expect(panel("a").hidden).toBe(true);
     expect(panel("b").hidden).toBe(false);
   });
+  it("switches instantly with no transition styles", async () => {
+    await act(async () => root.render(<MotionProvider><Harness /></MotionProvider>));
+    await click("to-c");
+    expect(panel("a").hidden).toBe(true);
+    expect(panel("c").hidden).toBe(false);
+    expect(panel("c").style.transform).toBe("");
+    expect(panel("c").hasAttribute("inert")).toBe(false);
+    expect((panel("c").parentElement as HTMLElement).style.perspective).toBe("");
+  });
   it("preserves child state across switches", async () => {
     await act(async () => root.render(<MotionProvider><Harness /></MotionProvider>));
     await click("ctr");

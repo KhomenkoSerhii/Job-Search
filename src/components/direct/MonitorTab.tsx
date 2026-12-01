@@ -6,6 +6,7 @@ import { startupIds } from "@/lib/direct/filter";
 import { refreshStatus } from '@/lib/direct/startups-refresh';
 import { FullScanPanel } from "./FullScanPanel";
 import { useNow } from '@/hooks/useNow';
+import { TileSkeletons, TextSkeleton, LoadingStatus } from '@/components/ui/skeletons';
 import { Panel, PanelFooter } from '@/components/layout/Panel';
 import { StatTiles } from '@/components/layout/StatTiles';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,7 @@ export default function MonitorTab(){
  const [notifications,setNotifications]=useDirectNotifier(data);
  useScanPump((['main','startups'] as const).filter(l=>data?.lanes[l]?.status==='running'));
  if(needsLogin)return <DirectLogin onLogin={login} error={error}/>;
- if(!data)return <Panel title="Монітор" icon={<Radio size={15}/>}><p role="status" className="text-sm">{error||'Завантажуємо монітор…'}</p></Panel>;
+ if(!data)return error?<Panel title="Монітор" icon={<Radio size={15}/>}><p role="status" className="text-sm">{error}</p></Panel>:<section className="space-y-5"><LoadingStatus/><TileSkeletons count={4}/><Panel title="Монітор" icon={<Radio size={15}/>}><TextSkeleton lines={3}/></Panel><Panel title="Дані для заявки"><TextSkeleton lines={4}/></Panel></section>;
  const candidate=candidateDraft??data.candidate;
  const running=!!data.workerHeartbeat&&now-Date.parse(data.workerHeartbeat)<300000;
  const st=startupIds(data.sources);

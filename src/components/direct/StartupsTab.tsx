@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react';
 import { Rocket, Search } from 'lucide-react';
 import { filterJobs, startupIds } from "@/lib/direct/filter";
 import { DirectJobCards } from "./DirectJobCards";
+import { CardSkeletons, LoadingStatus } from '@/components/ui/skeletons';
 import { Panel } from '@/components/layout/Panel';
 import { Input } from '@/components/ui/input';
 import { useDirectData, useScanPump } from './useDirectData';
@@ -17,7 +18,7 @@ export default function StartupsTab({onOpenApplications}:{onOpenApplications:()=
  useDirectNotifier(data);
  useScanPump((['main','startups'] as const).filter(l=>data?.lanes[l]?.status==='running'));
  if(needsLogin)return <DirectLogin onLogin={login} error={error}/>;
- if(!data)return <Panel title="Стартапи" icon={<Rocket size={16}/>}><p role="status" className="text-sm">{error||'Завантажуємо стартапи…'}</p></Panel>;
+ if(!data)return <Panel title="Стартапи" icon={<Rocket size={16}/>}>{error?<p role="status" className="text-sm">{error}</p>:<><LoadingStatus/><CardSkeletons count={5}/></>}</Panel>;
  return <section className="space-y-4">
   {error?<div role="alert" className="rounded-lg border border-red-400/40 bg-red-500/5 p-3 text-sm text-red-600">{error}</div>:null}
   <div className="flex flex-wrap items-center gap-4"><label className="relative min-w-60 flex-1"><Search className="absolute left-3 top-2.5 text-(--muted)" size={15}/><Input aria-label="Пошук" placeholder="Назва, компанія, технологія…" value={query} onChange={e=>setQuery(e.target.value)} className="pl-9"/></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyNew} onChange={e=>setOnlyNew(e.target.checked)}/>Лише нові</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyRemote} onChange={e=>setOnlyRemote(e.target.checked)}/>Лише remote</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={uaEuOnly} onChange={e=>setUaEuOnly(e.target.checked)}/>Лише Україна / Європа</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showReview} onChange={e=>setShowReview(e.target.checked)}/>Сумнівні збіги</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={hideFlagged} onChange={e=>setHideFlagged(e.target.checked)}/>Сховати з червоними прапорцями</label></div>

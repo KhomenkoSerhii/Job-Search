@@ -7,6 +7,7 @@ import { Panel, PanelFooter } from "@/components/layout/Panel";
 import { SidebarLayout, SIDEBAR_BODY_CLASS } from "@/components/layout/SidebarLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CardSkeletons, TextSkeleton } from "@/components/ui/skeletons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { DEFAULT_FEED_FILTER, FEED_ROLES, FEED_SENIORITY, type FeedFilter, type FeedJob } from "@/lib/direct/feed";
@@ -47,9 +48,13 @@ function JobDetails({ job, onClose }: { job: FeedJob; onClose: () => void }) {
     <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{job.title} · {job.company}</DialogTitle></DialogHeader>
-        <p className="whitespace-pre-line text-sm leading-6">
-          {details.isPending ? "Завантажуємо опис…" : details.error ? "Не вдалося завантажити опис." : details.data?.description || "Опису немає."}
-        </p>
+        {details.isPending ? (
+          <div role="status"><span className="sr-only">Завантаження…</span><TextSkeleton lines={6} /></div>
+        ) : (
+          <p className="whitespace-pre-line text-sm leading-6">
+            {details.error ? "Не вдалося завантажити опис." : details.data?.description || "Опису немає."}
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -138,7 +143,7 @@ export default function FeedTab() {
         footer={hasNextPage ? <PanelFooter end={<Button disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>{isFetchingNextPage ? "Завантажуємо…" : "Показати ще"}</Button>} /> : undefined}
       >
         <p className="mb-3 text-sm text-(--muted)" role="status">
-          {query.isPending ? "Завантажуємо стрічку…" : `знайдено ${total}`}
+          {query.isPending ? <span className="sr-only">Завантаження…</span> : `знайдено ${total}`}
         </p>
         {error ? (
           <div role="alert" className="mb-3 flex items-center gap-3 text-sm text-red-500">
@@ -153,6 +158,8 @@ export default function FeedTab() {
             <FeedJobCard key={job.id} job={job} starred={!!statusMap[job.url]} onDetails={() => setDetails(job)} onStar={() => toggleBoard(job)} />
           ))}
         </div>
+        {query.isPending && !error ? <CardSkeletons count={5} /> : null}
+        {isFetchingNextPage ? <div className="mt-3"><CardSkeletons count={2} /></div> : null}
         <div ref={sentinel} aria-hidden />
       </Panel>
       {details ? <JobDetails job={details} onClose={() => setDetails(null)} /> : null}

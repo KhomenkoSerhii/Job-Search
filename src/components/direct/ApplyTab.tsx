@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Send } from 'lucide-react';
 import { useNow } from '@/hooks/useNow';
+import { RowSkeletons, LoadingStatus } from '@/components/ui/skeletons';
 import { Panel } from '@/components/layout/Panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +15,7 @@ export default function ApplyTab(){
  const {data,error,busy,needsLogin,action,login}=useDirectData();
  const [answers,setAnswers]=useState<Record<string,Record<string,string>>>({});
  if(needsLogin)return <DirectLogin onLogin={login} error={error}/>;
- if(!data)return <Panel title="Заявки" icon={<Send size={15}/>}><p role="status" className="text-sm">{error||'Завантажуємо заявки…'}</p></Panel>;
+ if(!data)return <Panel title="Заявки" icon={<Send size={15}/>}>{error?<p role="status" className="text-sm">{error}</p>:<><LoadingStatus/><RowSkeletons count={3}/></>}</Panel>;
  const running=!!data.workerHeartbeat&&now-Date.parse(data.workerHeartbeat)<300000;
  const waiting=data.applications.filter(a=>a.status==='queued').length;
  return <section className="space-y-5">
