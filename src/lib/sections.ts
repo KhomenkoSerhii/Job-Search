@@ -35,7 +35,7 @@ function validView(section: SectionId, view: string | null): string | null {
 export function resolveNav(tab: string | null, view: string | null): NavState {
   if (tab === "resources") return { section: "inbox", view: validView("inbox", null), resources: true };
   if (isSection(tab)) return { section: tab, view: validView(tab, view), resources: false };
-  const legacy = tab ? LEGACY[tab] : undefined;
+  const legacy = tab && Object.hasOwn(LEGACY, tab) ? LEGACY[tab] : undefined;
   if (legacy) return { ...legacy, resources: false };
   return { section: "inbox", view: validView("inbox", null), resources: false };
 }

@@ -24,6 +24,11 @@ describe("resolveNav", () => {
   ])("maps legacy ?tab=%s to %s/%s", (tab, section, view) => {
     expect(resolveNav(tab, null)).toEqual({ section, view, resources: false });
   });
+  it("ignores inherited Object.prototype keys as legacy tabs", () => {
+    const inboxDefault = { section: "inbox", view: "direct", resources: false };
+    expect(resolveNav("constructor", null)).toEqual(inboxDefault);
+    expect(resolveNav("toString", null)).toEqual(inboxDefault);
+  });
   it("opens the Resources dialog for the legacy resources tab", () => {
     expect(resolveNav("resources", null)).toEqual({ section: "inbox", view: "direct", resources: true });
   });
