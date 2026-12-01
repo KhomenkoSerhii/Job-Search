@@ -462,6 +462,18 @@ export async function cancelApplication(id: string): Promise<void> {
   if (!rows || rows.length === 0) throw new Error("Неможливо скасувати на цьому етапі");
 }
 
+export async function deleteApplication(id: string): Promise<void> {
+  const rows = check(
+    await client()
+      .from("direct_applications")
+      .delete()
+      .eq("id", id)
+      .not("status", "in", "(processing,submitting)")
+      .select("id"),
+  );
+  if (!rows || rows.length === 0) throw new Error("Заявку зараз обробляє worker — спершу дочекайся або скасуй");
+}
+
 export async function saveAnswers(id: string, answers: Record<string, string>): Promise<void> {
   const db = client();
   const app = check(await db.from("direct_applications").select("status,answers").eq("id", id).maybeSingle());
