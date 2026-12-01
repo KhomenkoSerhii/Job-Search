@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { COMPANY_PACKS } from '../../src/lib/catalog.ts';
 import { jobFlags } from '../../src/lib/direct/flags.ts';
 import { idFor, canonical, atsUrl } from '../../src/lib/direct/ids.ts';
+import { dedupeSources, douSlugsById } from '../../src/lib/direct/catalog-sources.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const dataDir = join(root, '.direct');
@@ -63,7 +64,7 @@ async function initialState() {
   }
   return {
     version: 1,
-    sources: [...new Map([...sources, ...startups].map((s) => [s.id, s])).values()],
+    sources: dedupeSources([...sources, ...startups]),
     jobs: [],
     applications: [],
     totalCatalog: catalog.length,
@@ -74,10 +75,11 @@ async function initialState() {
 
 async function backfillDou(sources) {
   const catalog = await readCatalog();
-  const slugs = new Map();
-  for (const c of catalog.filter((x) => x.website_status === 'listed_on_source_not_live_verified')) {
-    slugs.set(idFor(canonical(c.career_url || c.website)), douSlug(c.dou_url || ''));
-  }
+  const slugs = douSlugsById(
+    catalog
+      .filter((x) => x.website_status === 'listed_on_source_not_live_verified')
+      .map((c) => ({ id: idFor(canonical(c.career_url || c.website)), dou: douSlug(c.dou_url || '') })),
+  );
   for (const s of sources) {
     if (s.dou === undefined || s.dou === null) s.dou = slugs.get(s.id) ?? '';
   }
