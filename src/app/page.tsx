@@ -16,7 +16,7 @@ const ThreadsSearchTab = dynamic(() =>
 );
 const SettingsModal = dynamic(() => import("@/components/SettingsModal").then((mod) => mod.SettingsModal));
 import { Search, MessageSquare, Settings, Zap, SquareKanban, Rocket, Send, Rss, AtSign, BookOpen, Inbox, Radio } from "lucide-react";
-import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { loadJSON, useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { Tabs } from "@/components/Tabs";
@@ -55,14 +55,21 @@ export default function Home() {
   const [storedNav, setStoredNav] = useLocalStorage<Nav>(KEY_NAV, DEFAULT_NAV);
   const { t, lang, setLang } = useI18n();
   const [resourcesOpen, setResourcesOpen] = useState(false);
+  // False until the first client-side resolution (URL or storage); the hydration
+  // pass renders DEFAULT_NAV, which must not mount notifier tabs.
+  const [navReady, setNavReady] = useState(false);
   // Sanitize whatever is stored (stale ids, hand-edited values).
   const nav = useMemo<Nav>(() => {
-    const r = resolveNav(storedNav.section, storedNav.view);
+    const r = resolveNav(storedNav?.section ?? null, storedNav?.view ?? null);
     return { section: r.section, view: r.view };
   }, [storedNav]);
 
+  // Remember the last sub-view per section for this session.
+  const lastViews = useRef<Partial<Record<SectionId, string | null>>>({});
+
   const applyNav = useCallback(
     (next: Nav) => {
+      lastViews.current[next.section] = next.view;
       setStoredNav(next);
       writeNavToUrl(next);
     },
@@ -79,8 +86,10 @@ export default function Home() {
       if (r.resources) setResourcesOpen(true);
       applyNav({ section: r.section, view: r.view });
     } else {
-      writeNavToUrl(nav);
+      const r = resolveNav(loadJSON<Nav | null>(KEY_NAV, null)?.section ?? null, loadJSON<Nav | null>(KEY_NAV, null)?.view ?? null);
+      writeNavToUrl({ section: r.section, view: r.view });
     }
+    setNavReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -95,9 +104,6 @@ export default function Home() {
     return () => window.removeEventListener("popstate", onPopState);
   }, [setStoredNav]);
 
-  // Remember the last sub-view per section for this session.
-  const lastViews = useRef<Partial<Record<SectionId, string | null>>>({});
-  lastViews.current[nav.section] = nav.view;
 
   const setSection = useCallback(
     (id: string) => {
@@ -212,17 +218,17 @@ export default function Home() {
                     {
                       id: "direct",
                       label: icon(<Zap size={14} className="inline shrink-0" />, t("views.direct")),
-                      content: section === "inbox" && view === "direct" ? <DirectTab onOpenApplications={openApplications} /> : null,
+                      content: navReady && section === "inbox" && view === "direct" ? <DirectTab onOpenApplications={openApplications} /> : null,
                     },
                     {
                       id: "startups",
                       label: icon(<Rocket size={14} className="inline shrink-0" />, t("views.startups")),
-                      content: section === "inbox" && view === "startups" ? <StartupsTab onOpenApplications={openApplications} /> : null,
+                      content: navReady && section === "inbox" && view === "startups" ? <StartupsTab onOpenApplications={openApplications} /> : null,
                     },
                     {
                       id: "feed",
                       label: icon(<Rss size={14} className="inline shrink-0" />, t("views.feed")),
-                      content: section === "inbox" && view === "feed" ? <FeedTab /> : null,
+                      content: navReady && section === "inbox" && view === "feed" ? <FeedTab /> : null,
                     },
                   ]}
                 />
@@ -244,7 +250,7 @@ export default function Home() {
                     {
                       id: "applications",
                       label: icon(<Send size={14} className="inline shrink-0" />, t("views.applications")),
-                      content: section === "board" && view === "applications" ? <ApplyTab /> : null,
+                      content: navReady && section === "board" && view === "applications" ? <ApplyTab /> : null,
                     },
                   ]}
                 />
@@ -280,7 +286,7 @@ export default function Home() {
             {
               id: "monitor",
               label: icon(<Radio size={14} className="inline shrink-0" />, t("sections.monitor")),
-              content: section === "monitor" ? <MonitorTab /> : null,
+              content: navReady && section === "monitor" ? <MonitorTab /> : null,
             },
           ]}
         />

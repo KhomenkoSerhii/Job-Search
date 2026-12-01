@@ -11,7 +11,7 @@ const snap = (...ids: string[]) => ({ jobs: ids.map(job) }) as never;
 
 let container: HTMLDivElement;
 let root: Root;
-let notify: ReturnType<typeof vi.fn>;
+let notify: ReturnType<typeof vi.fn<(...a: unknown[]) => void>>;
 let setEnabled: (v: boolean) => void;
 
 function Probe({ data }: { data: never }) {
@@ -29,7 +29,7 @@ beforeEach(() => {
     removeItem: (k: string) => void store.delete(k),
     clear: () => store.clear(),
   });
-  notify = vi.fn();
+  notify = vi.fn<(...a: unknown[]) => void>();
   vi.stubGlobal("Notification", Object.assign(function (this: unknown, ...a: unknown[]) { notify(...a); }, { permission: "granted" }));
   container = document.createElement("div");
   root = createRoot(container);
