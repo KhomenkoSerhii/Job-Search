@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { seedStorage } from "./helpers";
 
 const SECTIONS = ["inbox", "board", "search", "monitor"] as const;
+const DEFAULT_VIEW: Record<string, string | undefined> = { inbox: "direct", board: "kanban", search: "google" };
 
 const LEGACY = [
   ["google", "search", "google"],
@@ -30,7 +31,13 @@ for (const id of SECTIONS) {
   test(`?tab=${id} opens that section without runtime errors`, async ({ page }) => {
     const errors = collectPageErrors(page);
     await page.goto(`/?tab=${id}`);
+    await expect(tabButton(page, id)).toBeVisible();
     await expect(tabButton(page, id)).toHaveAttribute("aria-pressed", "true");
+    const view = DEFAULT_VIEW[id];
+    if (view) {
+      await expect(tabButton(page, view)).toBeVisible();
+      await expect(tabButton(page, view)).toHaveAttribute("aria-pressed", "true");
+    }
     await page.waitForLoadState("networkidle");
     expect(errors).toEqual([]);
   });
@@ -39,7 +46,9 @@ for (const id of SECTIONS) {
 for (const [legacy, section, view] of LEGACY) {
   test(`legacy ?tab=${legacy} maps to ${section}/${view}`, async ({ page }) => {
     await page.goto(`/?tab=${legacy}`);
+    await expect(tabButton(page, section)).toBeVisible();
     await expect(tabButton(page, section)).toHaveAttribute("aria-pressed", "true");
+    await expect(tabButton(page, view)).toBeVisible();
     await expect(tabButton(page, view)).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(new RegExp(`[?&]tab=${section}&view=${view}$`));
   });
@@ -48,14 +57,21 @@ for (const [legacy, section, view] of LEGACY) {
 test("legacy ?tab=resources opens the Resources dialog", async ({ page }) => {
   await page.goto("/?tab=resources");
   await expect(page.getByRole("dialog", { name: /Ресурси|Resources/ })).toBeVisible();
+  for (const id of ["inbox", "direct"]) {
+    await expect(tabButton(page, id)).toBeVisible();
+    await expect(tabButton(page, id)).toHaveAttribute("aria-pressed", "true");
+  }
+  await expect(page).toHaveURL(/[?&]tab=inbox&view=direct$/);
 });
 
 test("clicking sections and sub-views syncs ?tab= and ?view=", async ({ page }) => {
   await page.goto("/?tab=search&view=google");
   await tabButton(page, "board").click();
+  await expect(tabButton(page, "board")).toBeVisible();
   await expect(tabButton(page, "board")).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/[?&]tab=board(&|$)/);
   await tabButton(page, "applications").click();
+  await expect(tabButton(page, "applications")).toBeVisible();
   await expect(tabButton(page, "applications")).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/[?&]tab=board&view=applications$/);
   await tabButton(page, "search").click();
@@ -69,6 +85,11 @@ test("clicking sections and sub-views syncs ?tab= and ?view=", async ({ page }) 
 test("an unknown ?tab= falls back to a real section", async ({ page }) => {
   await page.goto("/?tab=nope");
   await expect(page.locator('[data-tour-tab][aria-pressed="true"]')).toHaveCount(2); // section + its sub-view
+  for (const id of ["inbox", "direct"]) {
+    await expect(tabButton(page, id)).toBeVisible();
+    await expect(tabButton(page, id)).toHaveAttribute("aria-pressed", "true");
+  }
+  await expect(page).toHaveURL(/[?&]tab=inbox&view=direct$/);
 });
 
 test("Google view lists ATS platforms by site: operator", async ({ page }) => {

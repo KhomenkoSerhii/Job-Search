@@ -83,6 +83,8 @@ export default function Home() {
     const tab = params.get("tab");
     if (tab) {
       const r = resolveNav(tab, params.get("view"));
+      // One-time init from the URL on mount; the URL isn't readable during SSR.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (r.resources) setResourcesOpen(true);
       applyNav({ section: r.section, view: r.view });
     } else {

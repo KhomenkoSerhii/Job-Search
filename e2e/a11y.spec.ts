@@ -41,6 +41,7 @@ for (const theme of THEMES) {
     for (const { name, url, pressed } of PAGES) {
       test(`${name} has no WCAG A/AA violations`, async ({ page }) => {
         await page.goto(url);
+        await expect(page.locator(`[data-tour-tab="${pressed}"]`)).toBeVisible();
         await expect(page.locator(`[data-tour-tab="${pressed}"]`)).toHaveAttribute("aria-pressed", "true");
         await page.waitForLoadState("networkidle");
         await expectNoViolations(page);

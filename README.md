@@ -107,9 +107,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Tabs: «🔎 Google search» (query builder),
-«⚡ Jobs» (direct API fetch), «🗂️ Board» (application mini-CRM),
-«🌐 Resources» (curated links).
+Open http://localhost:3000. Four sections, each with sub-views (`?tab=<section>&view=<view>`):
+Inbox (Direct, Startups, Feed), Board (Kanban, Applications), Search (Google query builder,
+Jobs, Threads) and Monitor. Resources (curated links) opens as a dialog from the header.
 
 Unit tests for the pure logic (`src/lib`):
 
