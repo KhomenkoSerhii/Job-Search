@@ -36,8 +36,15 @@ export function FeedJobCard({ job, starred, onDetails, onStar }: { job: FeedJob;
           <a href={job.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} /> Відкрити</a>
         </Button>
         <Button size="sm" variant="outline" onClick={onDetails}><FileText size={13} /> Деталі</Button>
-        <Button size="sm" variant="outline" onClick={onStar} disabled={starred} aria-pressed={starred}>
-          <Star size={13} /> {starred ? "У Борді" : "У Борд"}
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onStar}
+          aria-pressed={starred}
+          title={starred ? "Прибрати з Борду" : "Додати в «Обрані» на Борді"}
+          className={starred ? "border-amber-400 bg-amber-400 text-black hover:bg-amber-300 hover:text-black" : undefined}
+        >
+          <Star size={13} fill={starred ? "currentColor" : "none"} /> {starred ? "У Борді" : "У Борд"}
         </Button>
       </div>
     </article>

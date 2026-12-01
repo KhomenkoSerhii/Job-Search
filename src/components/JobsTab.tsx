@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Cloud, Sparkles, TriangleAlert, Zap } from "lucide-react";
-import { useLocalStorage, loadJSON, saveJSON } from "@/hooks/useLocalStorage";
+import { useLocalStorage, loadJSON, saveJSON, subscribe } from "@/hooks/useLocalStorage";
 import { useI18n } from "@/hooks/useI18n";
 import { getUserId } from "@/hooks/useUserId";
 import type {
@@ -249,6 +249,10 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     };
   }, [statusMap, seen]);
 
+  // The Board and the Feed write the same key. Follow their writes so this
+  // copy (and the KV sync below) never resurrects a card they removed.
+  useEffect(() => subscribe(KEY_STATUS, () => setStatusMap(loadJSON<StatusMap>(KEY_STATUS, {}))), []);
+
   // IMPORTANT: saveJSON must not be called inside a setState updater —
   // React runs updaters during render, and emit() inside saveJSON
   // synchronously updates subscribers' state (BoardTab) → error
@@ -259,7 +263,8 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     status: JobStatus | "",
     snapshot?: { title?: string; company?: string; url?: string },
   ) => {
-    const next = { ...statusMap };
+    // Start from storage, not state: another tab may have written since the last render.
+    const next = { ...loadJSON<StatusMap>(KEY_STATUS, {}) };
     if (!status) delete next[url];
     else
       next[url] = {
@@ -278,7 +283,7 @@ function JobsWorkspace({ workspace }: { workspace: Workspace }) {
     followupAt: number | null,
     snapshot?: { title?: string; company?: string; url?: string },
   ) => {
-    const next = { ...statusMap };
+    const next = { ...loadJSON<StatusMap>(KEY_STATUS, {}) };
     const cur = next[url];
     const entry: JobStatusEntry = {
       ...(cur || {}),
