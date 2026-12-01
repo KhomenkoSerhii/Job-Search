@@ -62,18 +62,18 @@ export default function FeedTab() {
   const [statusMap, setStatusMap] = useLocalStorage<StatusMap>(KEY_STATUS, {});
   const { query, needsLogin, login, loginError, error } = useFeed(filter);
   const sentinel = useRef<HTMLDivElement>(null);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
 
   // Load the next page when the end of the list scrolls into view.
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el || isFetchNextPageError || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver((entries) => {
       if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) void fetchNextPage();
     }, { rootMargin: "400px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   if (needsLogin) return <DirectLogin onLogin={login} error={loginError} />;
 

@@ -77,4 +77,21 @@ describe("FeedTab", () => {
     await act(async () => { (salary.querySelector("input") as HTMLInputElement).click(); });
     expect(container.querySelector('input[type="password"]')).not.toBeNull();
   });
+
+  it("does not auto-retry the next page after an error", async () => {
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(private cb: (e: { isIntersecting: boolean }[]) => void) {}
+      observe() { this.cb([{ isIntersecting: true }]); }
+      disconnect() {}
+    });
+    fetchMock.mockImplementation(async (u: unknown) =>
+      String(u).includes("cursor=c1")
+        ? new Response(JSON.stringify({ error: "boom" }), { status: 500 })
+        : new Response(JSON.stringify({ ...page(["A"]), nextCursor: "c1" }), { status: 200 }),
+    );
+    const salary = [...container.querySelectorAll("label")].find((l) => l.textContent?.includes("Лише з зарплатою"))!;
+    await act(async () => { (salary.querySelector("input") as HTMLInputElement).click(); });
+    for (let i = 0; i < 5; i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(feedUrls().filter((u) => u.includes("cursor=c1")).length).toBe(1);
+  });
 });
