@@ -222,10 +222,16 @@ body {
     border-radius: 12px;
     transition:
       box-shadow 0.2s,
+      background 0.2s,
       transform 0.2s;
   }
+  /* Hover reads in both themes: an accent bar on the left plus an accent tint
+     layered over the card background (so it also works on the dark gradient). */
   .card-surface:hover {
-    box-shadow: var(--glow);
+    box-shadow: inset 4px 0 0 var(--accent);
+    background:
+      linear-gradient(color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent) 8%, transparent)),
+      var(--card-bg);
   }
 }
 
