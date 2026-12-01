@@ -94,7 +94,7 @@ flowchart LR
 ## Stack
 
 Next.js 16 (App Router, `src/`), React 19, TypeScript strict, Tailwind CSS v4,
-Radix UI, `motion`, `@dnd-kit`, Zod, Supabase (`@supabase/supabase-js`),
+Radix UI, `motion`, `@dnd-kit`, TanStack Query, Zod, Supabase (`@supabase/supabase-js`),
 `groq-sdk`, Vitest with jsdom, Playwright. Fetchers use native `fetch`.
 
 ## Local development

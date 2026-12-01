@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { I18nProvider } from "@/hooks/useI18n";
 import { MotionProvider } from "@/components/layout/MotionProvider";
+import { QueryProvider } from "@/components/QueryProvider";
 import { Footer } from "@/components/Footer";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
 import "./globals.css";
@@ -76,10 +77,12 @@ export default function RootLayout({
           without ever overlaying anything. */}
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <I18nProvider>
-          <MotionProvider>
-            <div className="flex-1">{children}</div>
-            <Footer />
-          </MotionProvider>
+          <QueryProvider>
+            <MotionProvider>
+              <div className="flex-1">{children}</div>
+              <Footer />
+            </MotionProvider>
+          </QueryProvider>
         </I18nProvider>
       </body>
     </html>

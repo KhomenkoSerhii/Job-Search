@@ -1,25 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DirectJob, DirectSnapshot, Lane } from "@/lib/direct/types";
 
 const POLL_MS = 15_000;
 const MIN_RELOAD_MS = 60_000;
 
+/** Query keys for the Direct monitor; every Direct query lives under ["direct"]. */
+export const directKeys = {
+  all: ["direct"] as const,
+  snapshot: ["direct", "snapshot"] as const,
+  version: ["direct", "version"] as const,
+  job: (id: string) => ["direct", "job", id] as const,
+};
+
 class UnauthorizedError extends Error {}
+
+type Version = { revision: number; workerHeartbeat?: string | null; lastScan?: string | null };
 
 function message(e: unknown): string {
   return String(e instanceof Error ? e.message : e);
-}
-
-/** Keeps the previous jobs/applications arrays when the new ones are JSON-equal, so memoised children skip re-rendering. */
-function merge(previous: DirectSnapshot | null, next: DirectSnapshot): DirectSnapshot {
-  if (!previous) return next;
-  return {
-    ...next,
-    jobs: JSON.stringify(previous.jobs) === JSON.stringify(next.jobs) ? previous.jobs : next.jobs,
-    applications: JSON.stringify(previous.applications) === JSON.stringify(next.applications) ? previous.applications : next.applications,
-  };
 }
 
 async function readJson(r: Response): Promise<Record<string, unknown>> {
@@ -30,110 +31,146 @@ async function readJson(r: Response): Promise<Record<string, unknown>> {
   }
 }
 
-/** Snapshot of the Direct monitor, refreshed when the server revision changes. */
-export function useDirectData() {
-  const [data, setData] = useState<DirectSnapshot | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [needsLogin, setNeedsLogin] = useState(false);
-  const requestId = useRef(0);
-  const revision = useRef<number | null>(null);
-  const loadedAt = useRef(0);
-  const locked = useRef(false);
-  const jobCache = useRef(new Map<string, DirectJob>());
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(url, init);
+  if (r.status === 401) throw new UnauthorizedError("Потрібен вхід");
+  const d = await readJson(r);
+  if (!r.ok) throw new Error(String(d.error ?? r.status));
+  return d as T;
+}
 
-  const lock = useCallback(() => {
-    locked.current = true;
-    setNeedsLogin(true);
+const visibleError = (e: Error | null) => (e && !(e instanceof UnauthorizedError) ? message(e) : "");
+
+/**
+ * Snapshot of the Direct monitor (TanStack Query). The snapshot is fetched
+ * once and shared by every tab that uses this hook; a cheap version poll every
+ * 15 s merges heartbeat/last-scan and reloads the snapshot when the server
+ * revision changes, at most once per 60 s. A 401 anywhere locks the UI and
+ * stops polling until login.
+ */
+export function useDirectData() {
+  const queryClient = useQueryClient();
+  const [locked, setLocked] = useState(false);
+  const [localError, setLocalError] = useState("");
+
+  // Every request goes through here so a 401 locks the UI wherever it happens.
+  const call = useCallback(async <T,>(url: string, init?: RequestInit) => {
+    try {
+      return await request<T>(url, init);
+    } catch (e) {
+      if (e instanceof UnauthorizedError) setLocked(true);
+      throw e;
+    }
   }, []);
 
-  const load = useCallback(async () => {
-    const id = ++requestId.current;
-    try {
-      const r = await fetch("/api/direct", { cache: "no-store", signal: AbortSignal.timeout(15000) });
-      if (r.status === 401) throw new UnauthorizedError();
-      const d = await readJson(r);
-      if (!r.ok) throw new Error(String(d.error ?? r.status));
-      if (id !== requestId.current) return;
-      const snapshot = d as unknown as DirectSnapshot;
-      revision.current = snapshot.revision;
-      loadedAt.current = Date.now();
-      setData((previous) => merge(previous, snapshot));
-      setError("");
-    } catch (e) {
-      if (e instanceof UnauthorizedError) lock();
-      else setError(message(e));
-    }
-  }, [lock]);
+  const fetchSnapshot = useCallback(
+    () => call<DirectSnapshot>("/api/direct", { cache: "no-store", signal: AbortSignal.timeout(15000) }),
+    [call],
+  );
 
-  const poll = useCallback(async () => {
-    if (locked.current || document.hidden) return;
-    try {
-      const r = await fetch("/api/direct?action=version", { cache: "no-store", signal: AbortSignal.timeout(15000) });
-      if (r.status === 401) throw new UnauthorizedError();
-      const d = await readJson(r);
-      if (!r.ok) throw new Error(String(d.error ?? r.status));
-      // Heartbeat and last scan do not bump the revision, so merge them without reloading the snapshot.
-      const workerHeartbeat = (d.workerHeartbeat as string | null | undefined) ?? null;
-      const lastScan = (d.lastScan as string | null | undefined) ?? null;
-      setData((previous) =>
-        previous && (previous.workerHeartbeat !== workerHeartbeat || previous.lastScan !== lastScan)
-          ? { ...previous, workerHeartbeat, lastScan }
-          : previous,
-      );
-      if (d.revision !== revision.current && Date.now() - loadedAt.current >= MIN_RELOAD_MS) await load();
-    } catch (e) {
-      if (e instanceof UnauthorizedError) lock();
-      else setError(message(e));
-    }
-  }, [load, lock]);
+  const snapshot = useQuery({
+    queryKey: directKeys.snapshot,
+    queryFn: fetchSnapshot,
+    enabled: !locked,
+    // Freshness comes from the version poll below, not from refetch-on-mount.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
 
+  const version = useQuery({
+    queryKey: directKeys.version,
+    queryFn: () =>
+      call<Version>("/api/direct?action=version", { cache: "no-store", signal: AbortSignal.timeout(15000) }),
+    enabled: !locked && snapshot.isSuccess,
+    // Seeded from the snapshot so the first poll happens one interval later.
+    initialData: () =>
+      snapshot.data && {
+        revision: snapshot.data.revision,
+        workerHeartbeat: snapshot.data.workerHeartbeat,
+        lastScan: snapshot.data.lastScan,
+      },
+    initialDataUpdatedAt: () => snapshot.dataUpdatedAt,
+    staleTime: POLL_MS,
+    refetchInterval: POLL_MS,
+    // Hidden tabs don't poll (same as before).
+    refetchIntervalInBackground: false,
+  });
+
+  // A new revision reloads the snapshot, but not more often than once a minute.
+  const snapshotRevision = snapshot.data?.revision;
+  const snapshotAt = snapshot.dataUpdatedAt;
   useEffect(() => {
-    const initial = setTimeout(() => void load(), 0);
-    const id = setInterval(() => void poll(), POLL_MS);
-    return () => {
-      clearTimeout(initial);
-      clearInterval(id);
-    };
-  }, [load, poll]);
+    if (!version.data || snapshotRevision === undefined || version.data.revision === snapshotRevision) return;
+    if (Date.now() - snapshotAt < MIN_RELOAD_MS) return;
+    void queryClient.invalidateQueries({ queryKey: directKeys.snapshot });
+  }, [queryClient, version.data, version.dataUpdatedAt, snapshotRevision, snapshotAt]);
 
-  const action = useCallback(async (body: Record<string, unknown>) => {
-    setBusy(true);
-    setError("");
-    try {
-      const r = await fetch("/api/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (r.status === 401) throw new UnauthorizedError();
-      const d = await readJson(r);
-      if (!r.ok) throw new Error(String(d.error ?? r.status));
-      await load();
-      return d;
-    } catch (e) {
-      if (e instanceof UnauthorizedError) lock();
-      else setError(message(e));
-      return undefined;
-    } finally {
-      setBusy(false);
-    }
-  }, [load, lock]);
+  // Heartbeat and last scan don't bump the revision, so the newer of the two
+  // queries wins for them without reloading the snapshot.
+  const data = useMemo(() => {
+    const s = snapshot.data;
+    if (!s) return null;
+    const v = version.data;
+    if (!v || version.dataUpdatedAt < snapshot.dataUpdatedAt) return s;
+    const workerHeartbeat = v.workerHeartbeat ?? null;
+    const lastScan = v.lastScan ?? null;
+    return s.workerHeartbeat === workerHeartbeat && s.lastScan === lastScan ? s : { ...s, workerHeartbeat, lastScan };
+  }, [snapshot.data, snapshot.dataUpdatedAt, version.data, version.dataUpdatedAt]);
 
-  const login = useCallback(async (secret: string) => {
-    try {
-      const r = await fetch("/api/direct/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ secret }) });
-      if (!r.ok) {
-        const d = await readJson(r);
-        setError(String(d.error ?? r.status));
+  const mutation = useMutation({
+    mutationFn: (body: Record<string, unknown>) =>
+      call<Record<string, unknown>>("/api/direct", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    // Awaited by mutateAsync, so `busy` stays on until the fresh snapshot is in.
+    onSuccess: () => queryClient.refetchQueries({ queryKey: directKeys.snapshot }),
+  });
+  const { mutateAsync } = mutation;
+
+  const action = useCallback(
+    async (body: Record<string, unknown>) => {
+      setLocalError("");
+      try {
+        return await mutateAsync(body);
+      } catch (e) {
+        if (!(e instanceof UnauthorizedError)) setLocalError(message(e));
+        return undefined;
+      }
+    },
+    [mutateAsync],
+  );
+
+  const reload = useCallback(async () => {
+    await queryClient.refetchQueries({ queryKey: directKeys.snapshot });
+  }, [queryClient]);
+
+  const login = useCallback(
+    async (secret: string) => {
+      try {
+        const r = await fetch("/api/direct/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ secret }),
+        });
+        if (!r.ok) {
+          const d = await readJson(r);
+          setLocalError(String(d.error ?? r.status));
+          return false;
+        }
+        setLocalError("");
+        setLocked(false);
+        // Fetched directly: the query stays disabled until `locked` re-renders.
+        await queryClient.fetchQuery({ queryKey: directKeys.snapshot, queryFn: fetchSnapshot, staleTime: 0 });
+        return true;
+      } catch (e) {
+        setLocalError(message(e));
         return false;
       }
-      locked.current = false;
-      setNeedsLogin(false);
-      setError("");
-      await load();
-      return true;
-    } catch (e) {
-      setError(message(e));
-      return false;
-    }
-  }, [load]);
+    },
+    [queryClient, fetchSnapshot],
+  );
 
   const logout = useCallback(async () => {
     try {
@@ -141,28 +178,23 @@ export function useDirectData() {
     } catch {
       // The cookie is cleared server-side on a best-effort basis; the UI locks either way.
     }
-    jobCache.current.clear();
-    revision.current = null;
-    setData(null);
-    lock();
-  }, [lock]);
+    setLocked(true);
+    queryClient.removeQueries({ queryKey: directKeys.all });
+  }, [queryClient]);
 
-  const loadJob = useCallback(async (id: string) => {
-    const cached = jobCache.current.get(id);
-    if (cached) return cached;
-    const r = await fetch(`/api/direct?action=job&id=${encodeURIComponent(id)}`, { cache: "no-store" });
-    if (r.status === 401) {
-      lock();
-      throw new UnauthorizedError("Потрібен вхід");
-    }
-    const d = await readJson(r);
-    if (!r.ok) throw new Error(String(d.error ?? r.status));
-    const job = d as unknown as DirectJob;
-    jobCache.current.set(id, job);
-    return job;
-  }, [lock]);
+  const loadJob = useCallback(
+    (id: string) =>
+      queryClient.fetchQuery({
+        queryKey: directKeys.job(id),
+        queryFn: () => call<DirectJob>(`/api/direct?action=job&id=${encodeURIComponent(id)}`, { cache: "no-store" }),
+        staleTime: Infinity,
+      }),
+    [queryClient, call],
+  );
 
-  return { data, error, busy, needsLogin, reload: load, action, login, logout, loadJob };
+  const error = localError || visibleError(snapshot.error) || visibleError(version.error);
+
+  return { data, error, busy: mutation.isPending, needsLogin: locked, reload, action, login, logout, loadJob };
 }
 
 /** While a full scan runs, nudges the server to tick the given lanes every 15 s (only visible tabs, only running lanes). */
