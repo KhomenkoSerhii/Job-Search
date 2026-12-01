@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Collects startups that are hiring and whose jobs are readable through a public ATS API.
-// Sources: Y Combinator hiring list (yc-oss community API) + Hacker News "Who is hiring?" threads.
+// Sources: Y Combinator hiring list (yc-oss community API), Hacker News "Who is hiring?" threads and the
+// remoteintech/remote-jobs list of remote-first companies.
 // Usage: node research/startups/collect.mjs   (writes research/startups/startups.json next to this file)
 //        node research/startups/collect.mjs --supabase   (also upserts into Supabase; needs SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY)
 
@@ -14,11 +15,18 @@ const CONCURRENCY = 6;
 const REQ_TIMEOUT_MS = 10_000;
 const LIST_TIMEOUT_MS = 30_000;
 const YC_BUDGET_MS = 22 * 60 * 1000; // stop starting new YC companies after this
+const REMOTE_BUDGET_MS = 10 * 60 * 1000; // stop starting new remote-first companies after this
+const TOTAL_BUDGET_MS = 34 * 60 * 1000; // the GitHub Actions job times out at 40 min
+const HN_MONTHS = 6;
 
 const YC_URL = "https://yc-oss.github.io/api/companies/hiring.json";
 const HN_SEARCH =
   "https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&query=hiring&hitsPerPage=100";
 const HN_ITEM = (id) => `https://hn.algolia.com/api/v1/items/${id}`;
+const REMOTE_TREE = "https://api.github.com/repos/remoteintech/remote-jobs/git/trees/HEAD?recursive=1";
+const REMOTE_RAW = (path) => `https://raw.githubusercontent.com/remoteintech/remote-jobs/HEAD/${path}`;
+// Regions a candidate in Ukraine can be hired from; profiles without a region are kept too.
+const REMOTE_REGIONS = new Set(["worldwide", "europe", "americas-europe", "emea"]);
 
 const RELEVANT =
   /front.?end|full.?stack|react|typescript|next\.?js|product engineer|software engineer|web (developer|engineer)|ui engineer/i;
@@ -113,15 +121,14 @@ async function fetchHomepage(url) {
   return typeof html === "string" ? html : "";
 }
 
-// Resolve one YC company: homepage links first, then guessed slugs. Stop at first hit.
-async function resolveYC(company) {
+// Resolve one company: ATS links in the given text and pages first, then guessed slugs. Stop at first hit.
+async function resolveCompany(company, { pages = [], text = "" } = {}) {
   const attempts = [];
-  if (company.website) {
-    const home = await fetchHomepage(company.website);
-    for (const m of home.matchAll(ATS_URL_RE)) {
-      attempts.push([DOMAIN_TO_PROVIDER[m[1].toLowerCase()], m[2]]);
-    }
-  }
+  const linksIn = (html) => {
+    for (const m of html.matchAll(ATS_URL_RE)) attempts.push([DOMAIN_TO_PROVIDER[m[1].toLowerCase()], m[2]]);
+  };
+  linksIn(text);
+  for (const page of pages.filter(Boolean)) linksIn(await fetchHomepage(page));
   for (const slug of guessSlugs(company)) {
     for (const provider of PROVIDERS) attempts.push([provider, slug]);
   }
@@ -138,6 +145,8 @@ async function resolveYC(company) {
   return null;
 }
 
+const resolveYC = (company) => resolveCompany(company, { pages: [company.website] });
+
 // Simple pool: runs fn over items with at most CONCURRENCY in flight.
 async function pool(items, fn) {
   let next = 0;
@@ -153,7 +162,10 @@ async function pool(items, fn) {
 // ---------- main ----------
 
 const results = new Map(); // lowercased ats -> entry
-const counts = { ycTotal: 0, ycChecked: 0, ycHits: 0, hnThreads: 0, hnComments: 0, hnCandidates: 0, hnHits: 0 };
+const counts = {
+  ycTotal: 0, ycChecked: 0, ycHits: 0, hnThreads: 0, hnComments: 0, hnCandidates: 0, hnHits: 0,
+  remoteTotal: 0, remoteInRegion: 0, remoteChecked: 0, remoteHits: 0,
+};
 
 function upsert(hit, { name, website = "", source, ycBatch = "" }) {
   const key = hit.ats.toLowerCase();
@@ -234,7 +246,7 @@ async function collectYC() {
 
 async function collectHN() {
   const cutoff = new Date();
-  cutoff.setMonth(cutoff.getMonth() - 2);
+  cutoff.setMonth(cutoff.getMonth() - HN_MONTHS);
 
   const search = await http(HN_SEARCH, { timeout: LIST_TIMEOUT_MS });
   const threads = (search?.hits ?? []).filter(
@@ -275,7 +287,51 @@ async function collectHN() {
   });
 }
 
-const SOURCE_ORDER = { yc: 0, hn: 1 };
+/** Minimal YAML front matter reader: top-level "key: value" lines only (all this list needs). */
+function frontMatter(md) {
+  const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(md)?.[1] ?? "";
+  const fields = {};
+  for (const line of block.split(/\r?\n/)) {
+    const m = /^([a-z_]+):\s*(.*)$/.exec(line);
+    if (m) fields[m[1]] = m[2].trim().replace(/^["']|["']$/g, "");
+  }
+  return fields;
+}
+
+async function collectRemote() {
+  const tree = await http(REMOTE_TREE, { timeout: LIST_TIMEOUT_MS });
+  const paths = (tree?.tree ?? [])
+    .map((t) => t.path)
+    .filter((p) => /^src\/companies\/[^/]+\.md$/.test(p));
+  if (!paths.length) throw new Error(`remoteintech company list unavailable: ${REMOTE_TREE}`);
+  counts.remoteTotal = paths.length;
+  log(`remoteintech: ${paths.length} remote-first company profiles`);
+
+  const phaseStart = Date.now();
+  const outOfTime = () => Date.now() - phaseStart > REMOTE_BUDGET_MS || Date.now() - startedAt > TOTAL_BUDGET_MS;
+  await pool(paths, async (path) => {
+    if (outOfTime()) return;
+    const md = await http(REMOTE_RAW(path), { text: true });
+    if (typeof md !== "string") return;
+    const f = frontMatter(md);
+    const region = (f.region ?? "").toLowerCase();
+    if (region && !REMOTE_REGIONS.has(region)) return;
+    counts.remoteInRegion++;
+    const name = f.title || path.replace(/^.*\/|\.md$/g, "");
+    const slug = f.slug || path.replace(/^.*\/|\.md$/g, "");
+    // The careers page usually links the ATS board; the homepage is the fallback when there is none.
+    const hit = await resolveCompany({ name, slug }, { text: md, pages: [f.careers_url || f.website] });
+    counts.remoteChecked++;
+    if (!hit) return;
+    counts.remoteHits++;
+    if (hit.relevantJobs >= 1) upsert(hit, { name, website: f.website ?? "", source: "remote" });
+  });
+  if (counts.remoteChecked < counts.remoteInRegion || outOfTime()) {
+    log(`remoteintech time budget reached: ${counts.remoteChecked} companies checked`);
+  }
+}
+
+const SOURCE_ORDER = { yc: 0, hn: 1, remote: 2 };
 const SUPABASE_ATS_RE = /^(lever|ashby|greenhouse|workable|smartrecruiters):[^:\s/]+$/;
 
 async function main() {
@@ -292,6 +348,7 @@ async function main() {
 
     await collectYC();
     await collectHN();
+    await collectRemote();
 
     const entries = [...results.values()]
       .filter((e) => e.relevantJobs >= 1)
@@ -301,7 +358,7 @@ async function main() {
     await writeFile(OUT, JSON.stringify(entries, null, 2) + "\n");
 
     const byAts = {};
-    const bySource = { yc: 0, hn: 0 };
+    const bySource = { yc: 0, hn: 0, remote: 0 };
     for (const e of entries) {
       const p = e.ats.split(":")[0];
       byAts[p] = (byAts[p] ?? 0) + 1;
