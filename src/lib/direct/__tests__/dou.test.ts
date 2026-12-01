@@ -54,7 +54,9 @@ describe('DOU company feed', () => {
 
 describe('fetchSource DOU fallback', () => {
   const source: DirectSource = { id: 'acme', name: 'Acme', url: 'https://acme.example', enabled: true, status: 'pending', known: {}, dou: 'acme' };
-  beforeEach(() => getText.mockReset());
+  beforeEach(() => {
+    getText.mockReset();
+  });
 
   it('reads the DOU feed when the site has no ATS or JobPosting markup', async () => {
     getText.mockImplementation(async (url) => String(url).startsWith('https://jobs.dou.ua/')

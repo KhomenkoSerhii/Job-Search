@@ -1,5 +1,6 @@
 import { publicText } from "./network";
 import { fetchIntellias } from "./intellias";
+import { fetchCapgemini, CAPGEMINI_HOSTS } from "./capgemini";
 import { fetchDouCompany, DOU_RECHECK_MINUTES } from "./dou";
 import { stripHtml } from "../fetchers/shared";
 import type { DirectSource, DirectJob } from "./types";
@@ -81,6 +82,7 @@ async function atsJobs(ats:string):Promise<RawJob[]> {
 export type SourceResult={jobs:RawJob[];ats?:string;url:string;complete:boolean;recheckMinutes?:number};
 export async function fetchSource(source:DirectSource):Promise<SourceResult> {
  if(new URL(source.url).hostname==='career.intellias.com')return fetchIntellias(source);
+ if(CAPGEMINI_HOSTS.has(new URL(source.url).hostname))return fetchCapgemini(source);
  if(source.ats)return {jobs:await atsJobs(source.ats),ats:source.ats,url:source.url,complete:true};
  try{return await fetchSite(source);}
  catch(siteError){
