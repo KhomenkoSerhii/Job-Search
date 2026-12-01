@@ -9,6 +9,11 @@ export interface DirectSource {
 export interface DirectMatch { kind: "match" | "review" | "skip"; score: number; technologies: string[]; evidence: string[]; reason: string }
 export type JobFlagKind = "gambling" | "adult" | "location" | "unpaid";
 export interface JobFlag { kind: JobFlagKind; evidence: string }
+export type JobRole = "frontend" | "fullstack" | "backend" | "mobile" | "general";
+export type Seniority = "junior" | "mid" | "senior" | "lead";
+export type Region = "worldwide" | "europe" | "emea" | "uk" | "us" | "americas" | "latam" | "apac" | "ukraine";
+export interface Salary { min: number | null; max: number | null; currency: "USD" | "EUR" | "GBP" | "PLN" | "UAH"; period: "year" | "month" | "hour" }
+export interface JobClass { role: JobRole | null; seniority: Seniority | null; regions: Region[]; openToUa: boolean | null; salary: Salary | null; stack: string[] }
 export interface DirectJob {
   id: string; sourceId: string; company: string; title: string; url: string; applyUrl: string;
   description: string; locations: string[]; remote: "remote" | "hybrid" | "office" | "unknown";
@@ -16,6 +21,7 @@ export interface DirectJob {
   isNew: boolean; closed: boolean; viewed?: boolean; match: DirectMatch;
   /** Red flags computed at scan time from the full description. */
   flags?: JobFlag[];
+  role?: JobRole | null; seniority?: Seniority | null; regions?: Region[]; openToUa?: boolean | null; salary?: Salary | null; stack?: string[];
 }
 export type ApplicationStatus = "queued" | "processing" | "needs_input" | "ready" | "submitting" | "submitted" | "uncertain" | "cancelled";
 export interface Application {

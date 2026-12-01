@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 const DirectTab = dynamic(() => import("@/components/direct/DirectTab"));
 const StartupsTab = dynamic(() => import("@/components/direct/StartupsTab"));
+const FeedTab = dynamic(() => import("@/components/direct/FeedTab"));
 const ApplyTab = dynamic(() => import("@/components/direct/ApplyTab"));
-import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe, AtSign, Rocket, Send } from "lucide-react";
+import { Search, MessageSquare, Settings, Zap, SquareKanban, Globe, AtSign, Rocket, Send, Rss } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
@@ -24,7 +25,7 @@ const KEY_ACTIVE_TAB = "jobSearchBuilder.activeTab.v1";
 
 // Stable, language-independent slugs — tab *labels* are localized via t(),
 // but the URL/localStorage value must stay the same regardless of `lang`.
-const TAB_IDS = ["google", "jobs", "direct", "startups", "apply", "board", "resources", "threads"] as const;
+const TAB_IDS = ["google", "jobs", "direct", "startups", "feed", "apply", "board", "resources", "threads"] as const;
 
 function isTabId(value: string | null): value is (typeof TAB_IDS)[number] {
   return !!value && (TAB_IDS as readonly string[]).includes(value);
@@ -169,6 +170,11 @@ export default function Home() {
               id: "startups",
               label: <><Rocket size={14} /> Стартапи</>,
               content: activeTab === "startups" ? <StartupsTab onOpenApplications={openApplications} /> : null,
+            },
+            {
+              id: "feed",
+              label: <><Rss size={14} /> Стрічка</>,
+              content: activeTab === "feed" ? <FeedTab /> : null,
             },
             {
               id: "apply",

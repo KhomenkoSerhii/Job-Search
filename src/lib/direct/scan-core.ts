@@ -2,9 +2,12 @@ import { idFor, canonical } from "./ids.ts";
 import { matchJob } from "./match.ts";
 import { sourceIssue } from "./issues.ts";
 import { jobFlags } from "./flags.ts";
+import { classifyJob } from "./classify.ts";
 import type { SourceResult } from "./sources.ts";
 import type { DirectJob, DirectState, Lane, OldJob, ScanSource, SnapshotJob, SourceResultPayload } from "./types.ts";
 
+/** Feed-only rows keep a shorter description to stay within the Supabase Free database size. */
+export const FEED_DESCRIPTION_MAX = 8000;
 export const HTML_RECHECK_MINUTES = 720;
 export const STARTUP_RECHECK_MINUTES = 60;
 
@@ -100,10 +103,15 @@ export function applyResult(input: {
     // A repeated id within one feed sees the earlier copy as old, so it is neither fresh nor queued twice.
     const previous: OldJob | undefined = upserted.get(id) ?? oldById.get(id);
     const match = matchJob(raw.title, raw.description);
-    if (match.kind === "skip" && !previous) continue;
+    const flags = jobFlags({ title: raw.title, company: source.name, description: raw.description, locations: raw.locations });
+    const jobClass = classifyJob({ title: raw.title, description: raw.description, locations: raw.locations, flags });
+    // Not a React match, but a remote engineering role: kept for the Feed only.
+    const feedOnly = match.kind === "skip" && jobClass.role !== null && raw.remote === "remote";
+    if (match.kind === "skip" && !previous && !feedOnly) continue;
     const fresh = !!source.baseline && !source.known[id] && !previous;
     upserted.set(id, {
       ...raw,
+      description: match.kind === "skip" ? raw.description.slice(0, FEED_DESCRIPTION_MAX) : raw.description,
       url,
       id,
       sourceId: source.id,
@@ -111,11 +119,12 @@ export function applyResult(input: {
       firstSeen: previous?.firstSeen ?? nowIso,
       lastSeen: nowIso,
       updatedAt: previous && source.known[id] === fingerprint ? previous.updatedAt : nowIso,
-      isNew: !!previous?.isNew || fresh,
+      isNew: !!previous?.isNew || (fresh && match.kind !== "skip"),
       viewed: previous?.viewed ?? false,
       closed: false,
       match,
-      flags: jobFlags({ title: raw.title, company: source.name, description: raw.description, locations: raw.locations }),
+      flags,
+      ...jobClass,
     });
     if (fresh && match.kind === "match") newJobs++;
     if (fresh && match.kind === "match" && queueApplications && settings.autoApply && !fullScanRunning && !hasApplication(id)) {

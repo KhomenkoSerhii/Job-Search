@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Applies supabase/migrations/0001_direct.sql to a throwaway local Postgres and runs supabase/tests/direct.sql.
+# Applies the Direct migrations (except the pg_cron ones) to a throwaway local Postgres and runs supabase/tests/*.sql.
 set -euo pipefail
 export LC_ALL=C
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -15,6 +15,10 @@ create role anon nologin; create role authenticated nologin; create role service
 create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean default false);
 SQL
-"${PSQL[@]}" -f "$ROOT/supabase/migrations/0001_direct.sql"
+# 0001 already includes the 0003 and 0004 changes (it is the fresh-install schema). 0002 and 0006 schedule pg_cron jobs, which only exist on Supabase.
+for migration in 0001_direct 0005_feed; do
+  "${PSQL[@]}" -f "$ROOT/supabase/migrations/$migration.sql"
+done
 "${PSQL[@]}" -f "$ROOT/supabase/tests/direct.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/tests/feed.sql"
 echo "SQL tests passed"

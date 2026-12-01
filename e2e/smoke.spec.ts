@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { seedStorage } from "./helpers";
 
 // Mirrors TAB_IDS in src/app/page.tsx.
-const TABS = ["google", "jobs", "direct", "startups", "apply", "board", "resources", "threads"] as const;
+const TABS = ["google", "jobs", "direct", "startups", "feed", "apply", "board", "resources", "threads"] as const;
 
 test.beforeEach(async ({ context }) => {
   await seedStorage(context);
@@ -57,4 +57,9 @@ test("Direct tab asks for the owner secret when logged out", async ({ page }) =>
   await expect(page.locator('button[type="submit"]')).toBeDisabled();
   await secret.fill("not-the-secret");
   await expect(page.locator('button[type="submit"]')).toBeEnabled();
+});
+
+test("Feed tab asks for the owner secret when logged out", async ({ page }) => {
+  await page.goto("/?tab=feed");
+  await expect(page.locator('input[type="password"]')).toBeVisible();
 });

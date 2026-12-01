@@ -19,6 +19,7 @@ import type {
   SourceResultPayload,
   TickLogEntry,
 } from "./types.ts";
+import type { FeedCursor, FeedFilter, FeedJob } from "./feed.ts";
 
 export class DirectDbMissing extends Error {}
 
@@ -363,6 +364,40 @@ export async function getJob(id: string): Promise<DirectJob | null> {
   return row ? toJob(row) : null;
 }
 
+/** One page of the Feed (no descriptions), newest first. */
+export async function feed(filter: FeedFilter, cursor: FeedCursor | null, limit: number): Promise<{ jobs: FeedJob[]; total: number }> {
+  // ilike wildcards in user text are matched literally.
+  const q = filter.q.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const res = check(
+    await client().rpc("direct_feed", {
+      p_filter: { ...filter, q },
+      p_cursor: cursor,
+      p_limit: limit,
+    }),
+  ) as { total: number; jobs: Row[] };
+  return {
+    total: Number(res.total),
+    jobs: res.jobs.map((row) => ({
+      id: row.id,
+      sourceId: row.source_id,
+      company: row.company,
+      title: row.title,
+      url: row.url,
+      applyUrl: row.apply_url ?? "",
+      locations: row.locations ?? [],
+      published: row.published ?? null,
+      firstSeen: ts(row.first_seen) ?? "",
+      role: row.role,
+      seniority: row.seniority ?? null,
+      regions: row.regions ?? [],
+      openToUa: row.open_to_ua ?? null,
+      salary: row.salary ?? null,
+      stack: row.stack ?? [],
+      flags: row.flags ?? [],
+    })),
+  };
+}
+
 // ---------- mutations ----------
 
 export async function setViewed(jobId: string, viewed: boolean): Promise<void> {
@@ -528,7 +563,7 @@ export async function loadStateForMcp(opts: { withDescriptions?: boolean } = {})
   const [settingsRow, sourceRows, jobRows, appRows, laneRows, rawSettings] = await Promise.all([
     getSettings(),
     pageAll((from, to) => db.from("direct_sources_view").select(SOURCE_VIEW_COLS).order("id").range(from, to)),
-    pageAll((from, to) => db.from("direct_jobs").select(jobCols).order("id").range(from, to)),
+    pageAll((from, to) => db.from("direct_jobs").select(jobCols).neq("match_kind", "skip").order("id").range(from, to)),
     pageAll((from, to) => db.from("direct_applications").select(APP_COLS).order("id").range(from, to)),
     db.from("direct_lanes").select("*").then(check),
     db.from("direct_settings").select("worker_mode").eq("id", 1).single().then(check),
