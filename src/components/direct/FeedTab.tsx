@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { CardSkeletons, TextSkeleton } from "@/components/ui/skeletons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { DEFAULT_FEED_FILTER, FEED_ROLES, FEED_SENIORITY, type FeedFilter, type FeedJob } from "@/lib/direct/feed";
+import { DEFAULT_FEED_FILTER, FEED_ROLES, FEED_SENIORITY, FEED_SORTS, type FeedFilter, type FeedJob } from "@/lib/direct/feed";
 import type { StatusMap } from "@/lib/types";
 import { DirectLogin } from "./DirectLogin";
 import { FeedJobCard } from "./FeedJobCard";
@@ -22,6 +22,7 @@ const KEY_FILTER = "jobSearchBuilder.feed.filter.v1";
 const KEY_STATUS = "jobSearchBuilder.status.v1";
 const ROLE_LABEL = { frontend: "Frontend", fullstack: "Fullstack", backend: "Backend", mobile: "Mobile", general: "Software" } as const;
 const LEVEL_LABEL = { junior: "Junior", mid: "Middle", senior: "Senior", lead: "Lead" } as const;
+const SORT_LABEL = { posted: "За датою публікації", found: "Нещодавно знайдені" } as const;
 const STACK_CHIPS = ["React", "TypeScript", "Node.js", "Next.js", "Python", "Golang", "Java", "PostgreSQL", "AWS", "React Native"];
 
 const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
@@ -61,7 +62,9 @@ function JobDetails({ job, onClose }: { job: FeedJob; onClose: () => void }) {
 }
 
 export default function FeedTab() {
-  const [filter, setFilter] = useLocalStorage<FeedFilter>(KEY_FILTER, DEFAULT_FEED_FILTER);
+  const [stored, setFilter] = useLocalStorage<FeedFilter>(KEY_FILTER, DEFAULT_FEED_FILTER);
+  // Filters saved before a field existed lack it.
+  const filter = { ...DEFAULT_FEED_FILTER, ...stored };
   const [text, setText] = useState(filter.q);
   const [details, setDetails] = useState<FeedJob | null>(null);
   const [statusMap, setStatusMap] = useLocalStorage<StatusMap>(KEY_STATUS, {});
@@ -115,6 +118,10 @@ export default function FeedTab() {
             <Input aria-label="Пошук у стрічці" placeholder="Назва або компанія" value={text} onChange={(e) => setText(e.target.value)} />
             <Button type="submit" variant="outline">Знайти</Button>
           </form>
+          <h3 className="mb-1.5 text-[12px] font-semibold text-(--muted)">Сортування</h3>
+          <div className="mb-3.5 flex flex-wrap gap-1.5">
+            {FEED_SORTS.map((sort) => <Chip key={sort} on={filter.sort === sort} onClick={() => set({ sort })}>{SORT_LABEL[sort]}</Chip>)}
+          </div>
           <h3 className="mb-1.5 text-[12px] font-semibold text-(--muted)">Роль</h3>
           <div className="mb-3.5 flex flex-wrap gap-1.5">
             {FEED_ROLES.map((role) => <Chip key={role} on={filter.roles.includes(role)} onClick={() => set({ roles: toggle(filter.roles, role) })}>{ROLE_LABEL[role]}</Chip>)}

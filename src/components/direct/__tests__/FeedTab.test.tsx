@@ -17,7 +17,7 @@ const page = (titles: string[]) => ({
   nextCursor: null,
   jobs: titles.map((title, i) => ({
     id: `j${i}`, sourceId: "s", company: "Acme", title, url: `https://acme.example/${i}`, applyUrl: "", locations: ["Remote"],
-    published: null, firstSeen: "2026-12-01T10:00:00.000Z", role: "backend", seniority: "senior", regions: ["europe"],
+    published: "2026-10-26", postedAt: "2026-10-26T00:00:00+00:00", firstSeen: "2026-12-01T10:00:00.000Z", role: "backend", seniority: "senior", regions: ["europe"],
     openToUa: true, salary: { min: 5000, max: null, currency: "USD", period: "month" }, stack: ["Golang"], flags: [],
   })),
 });
@@ -87,6 +87,27 @@ describe("FeedTab", () => {
     expect(feedUrls()[0]).toContain("openToUa=1");
     expect(container.textContent).toContain("Senior Backend Engineer");
     expect(container.textContent).toContain("знайдено 1");
+  });
+
+  it("shows the publish date and falls back to the found date", async () => {
+    expect(container.textContent).toContain("Опубліковано 26.10.2026");
+    const undated = page(["A"]);
+    (undated.jobs[0] as { postedAt: string | null }).postedAt = null;
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(undated), { status: 200 }));
+    const chip = [...container.querySelectorAll("button")].find((b) => b.textContent === "Backend")!;
+    await act(async () => { chip.click(); });
+    expect(container.textContent).toContain("Знайдено 01.12.2026");
+  });
+
+  it("sorts by publish date by default, also for filters saved before sorting existed, and refetches on change", async () => {
+    expect(feedUrls()[0]).toContain("sort=posted");
+    localStorage.setItem("jobSearchBuilder.feed.filter.v1", JSON.stringify({ q: "", roles: ["backend"], seniority: [], openToUa: true, salary: false, stack: [] }));
+    await act(async () => { notifyKey("jobSearchBuilder.feed.filter.v1"); });
+    expect(feedUrls().at(-1)).toMatch(/role=backend.*sort=posted/);
+    const chip = [...container.querySelectorAll("button")].find((b) => b.textContent === "Нещодавно знайдені")!;
+    await act(async () => { chip.click(); });
+    expect(feedUrls().at(-1)).toContain("sort=found");
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("refetches with the chosen role", async () => {

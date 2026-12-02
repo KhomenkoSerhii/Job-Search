@@ -3,11 +3,11 @@ import {
   decodeCursor,
   feedQueryInput,
   feedQuerySchema,
-  feedSearchParams,
-  toFeedFilter,
+  listSearchParams,
+  toListFilter,
   type FeedCursor,
-  type FeedFilter,
   type FeedJob,
+  type ListFilter,
 } from "./feed.ts";
 import type { DirectJob, DirectMatch, JobRole } from "./types.ts";
 
@@ -17,7 +17,7 @@ export const INBOX_PAGE = 50;
 export const INBOX_SEGMENTS = ["matches", "engineering", "startups"] as const;
 export type InboxSegment = (typeof INBOX_SEGMENTS)[number];
 
-export interface InboxFilter extends FeedFilter {
+export interface InboxFilter extends ListFilter {
   segment: InboxSegment;
   /** Adds review rows to the matches segment. */
   includeReview: boolean;
@@ -26,7 +26,7 @@ export interface InboxFilter extends FeedFilter {
   viewed: boolean;
 }
 
-export interface InboxJob extends Omit<FeedJob, "role"> {
+export interface InboxJob extends Omit<FeedJob, "role" | "postedAt"> {
   role: JobRole | null;
   remote: DirectJob["remote"];
   viewed: boolean;
@@ -53,7 +53,7 @@ export function parseInboxQuery(params: URLSearchParams): { filter: InboxFilter;
   });
   return {
     filter: {
-      ...toFeedFilter(q),
+      ...toListFilter(q),
       segment: q.segment,
       includeReview: q.includeReview === "1",
       remoteOnly: q.remoteOnly === "1",
@@ -64,7 +64,7 @@ export function parseInboxQuery(params: URLSearchParams): { filter: InboxFilter;
 }
 
 export function inboxSearchParams(filter: InboxFilter, cursor: string | null): URLSearchParams {
-  const params = feedSearchParams(filter, cursor);
+  const params = listSearchParams(filter, cursor);
   params.set("segment", filter.segment);
   for (const key of FLAGS) if (filter[key]) params.set(key, "1");
   return params;
