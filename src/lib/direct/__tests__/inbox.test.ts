@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { encodeCursor } from "../feed";
+import { inboxSearchParams, parseInboxQuery, type InboxFilter } from "../inbox";
+
+describe("inbox query", () => {
+  it("round-trips a filter through URL parameters", () => {
+    const filter: InboxFilter = {
+      segment: "startups", includeReview: true, remoteOnly: true, viewed: true,
+      q: "react", roles: ["frontend"], seniority: ["senior"], openToUa: true, salary: true, stack: ["React"],
+    };
+    const cursor = encodeCursor({ firstSeen: "2026-12-01T10:00:00.000Z", id: "abc" });
+    expect(parseInboxQuery(inboxSearchParams(filter, cursor))).toEqual({
+      filter,
+      cursor: { firstSeen: "2026-12-01T10:00:00.000Z", id: "abc" },
+    });
+  });
+  it("defaults to unviewed matches with no filters", () => {
+    expect(parseInboxQuery(new URLSearchParams())).toEqual({
+      filter: {
+        segment: "matches", includeReview: false, remoteOnly: false, viewed: false,
+        q: "", roles: [], seniority: [], openToUa: false, salary: false, stack: [],
+      },
+      cursor: null,
+    });
+  });
+  it("rejects unknown segments, flags and broken cursors", () => {
+    for (const query of ["segment=all", "viewed=yes", "role=designer", "cursor=%%%"]) {
+      expect(() => parseInboxQuery(new URLSearchParams(query)), query).toThrow();
+    }
+  });
+});

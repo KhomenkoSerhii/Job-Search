@@ -20,6 +20,7 @@ import type {
   TickLogEntry,
 } from "./types.ts";
 import type { FeedCursor, FeedFilter, FeedJob } from "./feed.ts";
+import type { InboxCounts, InboxFilter, InboxJob } from "./inbox.ts";
 
 export class DirectDbMissing extends Error {}
 
@@ -364,41 +365,63 @@ export async function getJob(id: string): Promise<DirectJob | null> {
   return row ? toJob(row) : null;
 }
 
+/** ilike wildcards in user text are matched literally. */
+function escapeLike(q: string): string {
+  return q.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+function toListJob(row: Row): Omit<FeedJob, "role"> {
+  return {
+    id: row.id,
+    sourceId: row.source_id,
+    company: row.company,
+    title: row.title,
+    url: row.url,
+    applyUrl: row.apply_url ?? "",
+    locations: row.locations ?? [],
+    published: row.published ?? null,
+    firstSeen: ts(row.first_seen) ?? "",
+    seniority: row.seniority ?? null,
+    regions: row.regions ?? [],
+    openToUa: row.open_to_ua ?? null,
+    salary: row.salary ?? null,
+    stack: row.stack ?? [],
+    flags: row.flags ?? [],
+  };
+}
+
 /** One page of the Feed (no descriptions), newest first. */
 export async function feed(filter: FeedFilter, cursor: FeedCursor | null, limit: number): Promise<{ jobs: FeedJob[]; total: number }> {
-  // ilike wildcards in user text are matched literally.
-  const q = filter.q.replace(/[\\%_]/g, (c) => `\\${c}`);
   const res = check(
     await client().rpc("direct_feed", {
-      p_filter: { ...filter, q },
+      p_filter: { ...filter, q: escapeLike(filter.q) },
       p_cursor: cursor,
       p_limit: limit,
     }),
   ) as { total: number; jobs: Row[] };
+  return { total: Number(res.total), jobs: res.jobs.map((row) => ({ ...toListJob(row), role: row.role })) };
+}
+
+/** One page of an Inbox segment (no descriptions), newest first, with the counts of all segments. */
+export async function inbox(filter: InboxFilter, cursor: FeedCursor | null, limit: number): Promise<{ jobs: InboxJob[]; counts: InboxCounts }> {
+  const res = check(
+    await client().rpc("direct_inbox", {
+      p_filter: { ...filter, q: escapeLike(filter.q) },
+      p_cursor: cursor,
+      p_limit: limit,
+    }),
+  ) as { counts: InboxCounts; jobs: Row[] };
   return {
-    total: Number(res.total),
+    counts: res.counts,
     jobs: res.jobs.map((row) => ({
-      id: row.id,
-      sourceId: row.source_id,
-      company: row.company,
-      title: row.title,
-      url: row.url,
-      applyUrl: row.apply_url ?? "",
-      locations: row.locations ?? [],
-      published: row.published ?? null,
-      firstSeen: ts(row.first_seen) ?? "",
-      role: row.role,
-      seniority: row.seniority ?? null,
-      regions: row.regions ?? [],
-      openToUa: row.open_to_ua ?? null,
-      salary: row.salary ?? null,
-      stack: row.stack ?? [],
-      flags: row.flags ?? [],
+      ...toListJob(row),
+      role: row.role ?? null,
+      remote: row.remote,
+      viewed: row.viewed,
+      matchKind: row.match_kind,
     })),
   };
 }
-
-// ---------- mutations ----------
 
 export async function setViewed(jobId: string, viewed: boolean): Promise<void> {
   check(await client().from("direct_jobs").update({ viewed }).eq("id", jobId));
