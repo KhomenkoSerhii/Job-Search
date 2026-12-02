@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   afterPart,
   buildDiagnosticQuery,
+  buildQueries,
   buildQuery,
   countWords,
   effectiveDate,
@@ -9,6 +10,7 @@ import {
   kwGroup,
   kwTerms,
   locPart,
+  MAX_QUERY_WORDS,
   PLATFORMS,
 } from "../google-query";
 
@@ -128,6 +130,52 @@ describe("buildQuery", () => {
   it("applies intitle: to keywords when requested", () => {
     const q = buildQuery(["jobs.ashbyhq.com"], { ...baseOpts, intitleOnly: true });
     expect(q).toContain("intitle:react");
+  });
+});
+
+describe("buildQueries", () => {
+  const opts = {
+    keywords: '"frontend engineer" OR "react developer" OR "typescript" OR "next.js" OR "Software Engineer" OR "Frontend Developer" ',
+    intitleOnly: false,
+    expandLoc: false,
+    location: '"remote" (EU OR EMEA OR Europe)',
+    exclude: "-intern -internship",
+    dateCode: "qdr:d3",
+    now: new Date("2026-07-16T00:00:00.000Z"),
+  };
+  const sites = PLATFORMS.flatMap((p) => p.sites);
+  const sitesOf = (q: string) => [...q.matchAll(/site:([^\s)]+)/g)].map((m) => m[1]);
+
+  it("keeps a short query as one, identical to buildQuery", () => {
+    expect(buildQueries(sites.slice(0, 1), opts)).toEqual([buildQuery(sites.slice(0, 1), opts)]);
+  });
+
+  it("splits the sites so every query fits and keeps all filters", () => {
+    const queries = buildQueries(sites, opts);
+    expect(queries.length).toBeGreaterThan(1);
+    for (const q of queries) {
+      expect(countWords(q)).toBeLessThanOrEqual(MAX_QUERY_WORDS);
+      expect(q).toContain(kwGroup(opts.keywords, false));
+      expect(q).toContain(opts.location);
+      expect(q).toMatch(/-intern -internship after:2026-07-13$/);
+    }
+    expect(queries.flatMap(sitesOf)).toEqual(sites);
+  });
+
+  it("splits the keywords too when they do not fit next to one site", () => {
+    const queries = buildQueries(["jobs.ashbyhq.com"], { ...opts, expandLoc: true });
+    expect(queries.length).toBeGreaterThan(1);
+    for (const q of queries) {
+      expect(countWords(q)).toBeLessThanOrEqual(MAX_QUERY_WORDS);
+      expect(q).toMatch(/after:2026-07-13$/);
+    }
+    for (const term of kwTerms(opts.keywords)) expect(queries.filter((q) => q.includes(term))).toHaveLength(1);
+  });
+
+  it("works without keywords and never drops a site when other parts alone are too long", () => {
+    expect(buildQueries(["a.com"], { ...opts, keywords: "" })[0]).toMatch(/^site:a\.com "remote"/);
+    const long = buildQueries(["a.com", "b.com"], { ...opts, location: Array(40).fill("x").join(" ") });
+    expect(new Set(long.flatMap(sitesOf))).toEqual(new Set(["a.com", "b.com"]));
   });
 });
 

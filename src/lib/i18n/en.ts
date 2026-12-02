@@ -102,6 +102,7 @@ const en: Record<string, string> = {
     "Google search over ATS sites is noisy and has an imprecise date. Switch to the",
   "google.apiTextSuffix":
     "tab — it pulls jobs directly from the Ashby / Lever / Greenhouse / SmartRecruiters JSON API, with a real publish date and precise locations.",
+  "google.confirmTabs": "Open {n} search tabs?",
   "google.noPlatform": "Pick at least one platform",
   "google.bing": "Bing",
   "google.bingTitle": "Same query on Bing",

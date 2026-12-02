@@ -59,6 +59,29 @@ test("opening the app days after the build causes no hydration error", async ({ 
   expect(errors).toEqual([]);
 });
 
+test("a search over many platforms is split into queries that keep every filter", async ({ page }) => {
+  await page.goto("/?tab=search&view=google");
+  for (const name of ["Lever", "Greenhouse", "Workable", "Personio", "LinkedIn"]) await platformCheckbox(page, name).click();
+  const parts = googleLinks(page).filter({ hasText: / OR site:/ }).filter({ hasText: "jobs.ashbyhq.com" });
+  await expect(parts.first()).toContainText("after:");
+  await expect(page.getByText(/ 1\/[2-9]$/)).toBeVisible();
+  for (const text of await googleLinks(page).allInnerTexts()) {
+    expect(text.split(/\s+/).length).toBeLessThanOrEqual(32);
+    expect(text).toContain("after:");
+  }
+});
+
+test("opening many searches at once asks first", async ({ page, context }) => {
+  await page.goto("/?tab=search&view=google");
+  await page.getByText(/Один запит по всіх вибраних|One query/).first().click();
+  for (const name of ["Lever", "Greenhouse", "Workable", "Personio", "LinkedIn"]) await platformCheckbox(page, name).click();
+  let message = "";
+  page.once("dialog", (d) => { message = d.message(); void d.dismiss(); });
+  await page.getByRole("button", { name: /Відкрити пошук|Open/ }).first().click();
+  expect(message).toContain("6");
+  expect(context.pages()).toHaveLength(1);
+});
+
 test("the keywords label stays on one line", async ({ page }) => {
   await page.goto("/?tab=search&view=google");
   const box = await page.getByText(/Ключові слова \(|Keywords \(/).first().boundingBox();
