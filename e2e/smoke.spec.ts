@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { seedStorage } from "./helpers";
 
 const SECTIONS = ["inbox", "board", "search", "monitor"] as const;
-const DEFAULT_VIEW: Record<string, string | undefined> = { inbox: "all", board: "kanban", search: "google" };
+const DEFAULT_VIEW: Record<string, string | undefined> = { board: "kanban", search: "google" };
 
 const LEGACY = [
   ["google", "search", "google"],
@@ -10,9 +10,9 @@ const LEGACY = [
   ["threads", "search", "threads"],
   ["board", "board", "kanban"],
   ["apply", "board", "applications"],
-  ["direct", "inbox", "direct"],
+  ["direct", "inbox", "matches"],
   ["startups", "inbox", "startups"],
-  ["feed", "inbox", "feed"],
+  ["feed", "inbox", "engineering"],
 ] as const;
 
 test.beforeEach(async ({ context }) => {
@@ -48,8 +48,11 @@ for (const [legacy, section, view] of LEGACY) {
     await page.goto(`/?tab=${legacy}`);
     await expect(tabButton(page, section)).toBeVisible();
     await expect(tabButton(page, section)).toHaveAttribute("aria-pressed", "true");
-    await expect(tabButton(page, view)).toBeVisible();
-    await expect(tabButton(page, view)).toHaveAttribute("aria-pressed", "true");
+    // Inbox views are segment chips behind the owner login (see inbox.spec.ts).
+    if (section !== "inbox") {
+      await expect(tabButton(page, view)).toBeVisible();
+      await expect(tabButton(page, view)).toHaveAttribute("aria-pressed", "true");
+    }
     await expect(page).toHaveURL(new RegExp(`[?&]tab=${section}&view=${view}$`));
   });
 }
@@ -57,11 +60,8 @@ for (const [legacy, section, view] of LEGACY) {
 test("legacy ?tab=resources opens the Resources dialog", async ({ page }) => {
   await page.goto("/?tab=resources");
   await expect(page.getByRole("dialog", { name: /Ресурси|Resources/ })).toBeVisible();
-  for (const id of ["inbox", "all"]) {
-    await expect(tabButton(page, id)).toBeVisible();
-    await expect(tabButton(page, id)).toHaveAttribute("aria-pressed", "true");
-  }
-  await expect(page).toHaveURL(/[?&]tab=inbox&view=all$/);
+  await expect(tabButton(page, "inbox")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/[?&]tab=inbox&view=matches$/);
 });
 
 test("clicking sections and sub-views syncs ?tab= and ?view=", async ({ page }) => {
@@ -84,12 +84,9 @@ test("clicking sections and sub-views syncs ?tab= and ?view=", async ({ page }) 
 
 test("an unknown ?tab= falls back to a real section", async ({ page }) => {
   await page.goto("/?tab=nope");
-  await expect(page.locator('[data-tour-tab][aria-pressed="true"]:visible')).toHaveCount(2); // section + its sub-view
-  for (const id of ["inbox", "all"]) {
-    await expect(tabButton(page, id)).toBeVisible();
-    await expect(tabButton(page, id)).toHaveAttribute("aria-pressed", "true");
-  }
-  await expect(page).toHaveURL(/[?&]tab=inbox&view=all$/);
+  await expect(page.locator('[data-tour-tab][aria-pressed="true"]:visible')).toHaveCount(1);
+  await expect(tabButton(page, "inbox")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/[?&]tab=inbox&view=matches$/);
 });
 
 test("Google view lists ATS platforms by site: operator", async ({ page }) => {
@@ -101,18 +98,13 @@ test("Google view lists ATS platforms by site: operator", async ({ page }) => {
   await expect(page.getByText("site:djinni.co")).toHaveCount(0);
 });
 
-test("Direct tab asks for the owner secret when logged out", async ({ page }) => {
-  await page.goto("/?tab=direct");
+test("Inbox asks for the owner secret when logged out", async ({ page }) => {
+  await page.goto("/?tab=inbox");
   const secret = page.locator('input[type="password"]');
   await expect(secret).toBeVisible();
   await expect(page.locator('button[type="submit"]')).toBeDisabled();
   await secret.fill("not-the-secret");
   await expect(page.locator('button[type="submit"]')).toBeEnabled();
-});
-
-test("Feed tab asks for the owner secret when logged out", async ({ page }) => {
-  await page.goto("/?tab=feed");
-  await expect(page.locator('input[type="password"]')).toBeVisible();
 });
 
 test("Monitor asks for the owner secret when logged out", async ({ page }) => {

@@ -1,9 +1,8 @@
 import { z } from "zod";
 import type { JobFlag, JobRole, Region, Salary, Seniority } from "./types.ts";
 
-// Shared by the feed API route (parsing) and the Feed tab (building URLs).
+// Filter, sort and cursor of the vacancy list, shared by the Inbox API and view (see inbox.ts).
 
-export const FEED_PAGE = 50;
 export const FEED_ROLES = ["frontend", "fullstack", "backend", "mobile", "general"] as const satisfies readonly JobRole[];
 export const FEED_SENIORITY = ["junior", "mid", "senior", "lead"] as const satisfies readonly Seniority[];
 
@@ -24,7 +23,6 @@ export interface FeedJob {
   role: JobRole; seniority: Seniority | null; regions: Region[]; openToUa: boolean | null;
   salary: Salary | null; stack: string[]; flags: JobFlag[];
 }
-export interface FeedPage { jobs: FeedJob[]; nextCursor: string | null; total: number }
 
 const instant = z.iso.datetime({ offset: true });
 const cursorSchema = z.object({ firstSeen: instant, id: z.string().min(1).max(200), postedAt: instant.optional() });
@@ -70,11 +68,6 @@ export function feedQueryInput(params: URLSearchParams) {
 
 export function toFeedFilter(q: z.infer<typeof feedQuerySchema>): FeedFilter {
   return { q: q.q, roles: q.role, seniority: q.seniority, openToUa: q.openToUa === "1", salary: q.salary === "1", stack: q.stack, sort: q.sort };
-}
-
-export function parseFeedQuery(params: URLSearchParams): { filter: FeedFilter; cursor: FeedCursor | null } {
-  const q = feedQuerySchema.parse(feedQueryInput(params));
-  return { filter: toFeedFilter(q), cursor: q.cursor ? decodeCursor(q.cursor) : null };
 }
 
 export function feedSearchParams(filter: FeedFilter, cursor: string | null): URLSearchParams {

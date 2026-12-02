@@ -19,7 +19,7 @@ import type {
   SourceResultPayload,
   TickLogEntry,
 } from "./types.ts";
-import type { FeedCursor, FeedFilter, FeedJob } from "./feed.ts";
+import type { FeedCursor, FeedJob } from "./feed.ts";
 import type { InboxCounts, InboxFilter, InboxJob } from "./inbox.ts";
 
 export class DirectDbMissing extends Error {}
@@ -389,18 +389,6 @@ function toListJob(row: Row): Omit<FeedJob, "role"> {
     stack: row.stack ?? [],
     flags: row.flags ?? [],
   };
-}
-
-/** One page of the Feed (no descriptions), newest first by the chosen date. */
-export async function feed(filter: FeedFilter, cursor: FeedCursor | null, limit: number): Promise<{ jobs: FeedJob[]; total: number }> {
-  const res = check(
-    await client().rpc("direct_feed", {
-      p_filter: { ...filter, q: escapeLike(filter.q) },
-      p_cursor: cursor,
-      p_limit: limit,
-    }),
-  ) as { total: number; jobs: Row[] };
-  return { total: Number(res.total), jobs: res.jobs.map((row) => ({ ...toListJob(row), role: row.role })) };
 }
 
 /** One page of an Inbox segment (no descriptions), newest first by the chosen date, with the counts of all segments. */

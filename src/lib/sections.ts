@@ -5,7 +5,8 @@ export const SECTION_IDS = ["inbox", "board", "search", "monitor"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 export const SUB_VIEWS = {
-  inbox: ["all", "direct", "startups", "feed"],
+  // The Inbox renders its own segment chips; the others are sub-tabs.
+  inbox: ["matches", "engineering", "startups"],
   board: ["kanban", "applications"],
   search: ["google", "jobs", "threads"],
   monitor: [],
@@ -19,17 +20,21 @@ const LEGACY: Record<string, { section: SectionId; view: string }> = {
   threads: { section: "search", view: "threads" },
   board: { section: "board", view: "kanban" },
   apply: { section: "board", view: "applications" },
-  direct: { section: "inbox", view: "direct" },
+  direct: { section: "inbox", view: "matches" },
   startups: { section: "inbox", view: "startups" },
-  feed: { section: "inbox", view: "feed" },
+  feed: { section: "inbox", view: "engineering" },
 };
+
+// Inbox sub-tabs from before the unified list, in saved state and old links.
+const LEGACY_VIEWS: Record<string, string> = { all: "matches", direct: "matches", feed: "engineering" };
 
 const isSection = (value: string | null): value is SectionId => !!value && (SECTION_IDS as readonly string[]).includes(value);
 
 function validView(section: SectionId, view: string | null): string | null {
   const views: readonly string[] = SUB_VIEWS[section];
   if (!views.length) return null;
-  return view && views.includes(view) ? view : views[0];
+  const current = section === "inbox" && view && Object.hasOwn(LEGACY_VIEWS, view) ? LEGACY_VIEWS[view] : view;
+  return current && views.includes(current) ? current : views[0];
 }
 
 export function resolveNav(tab: string | null, view: string | null): NavState {

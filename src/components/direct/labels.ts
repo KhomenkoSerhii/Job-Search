@@ -1,4 +1,4 @@
-import type { ApplicationStatus } from '@/lib/direct/types';
+import type { ApplicationStatus, Salary } from '@/lib/direct/types';
 
 export const applicationStatusLabels: Record<ApplicationStatus, string> = {
   queued: 'У черзі',
@@ -12,3 +12,10 @@ export const applicationStatusLabels: Record<ApplicationStatus, string> = {
 };
 
 export const formatTime = (value?: string) => (value ? new Date(value).toLocaleString('uk-UA') : 'Ще не перевірено');
+
+const PERIOD = { year: 'рік', month: 'міс', hour: 'год' } as const;
+
+export function salaryText(s: Salary): string {
+  const n = (v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v));
+  return `${s.currency} ${n(s.min ?? 0)}${s.max ? `–${n(s.max)}` : '+'} / ${PERIOD[s.period]}`;
+}

@@ -24,8 +24,9 @@ insert into direct_jobs(id,source_id,company,title,url,remote,first_seen,last_se
 select pg_temp.check(pg_temp.ids('{"segment":"matches"}')='i3,i1','matches in both lanes, any arrangement');
 select pg_temp.check(pg_temp.ids('{"segment":"matches","includeReview":true}')='i4,i3,i1','review rows on request');
 select pg_temp.check(pg_temp.ids('{"segment":"engineering"}')='i3,i2','remote rows with a role');
-select pg_temp.check(pg_temp.ids('{"segment":"startups"}')='i4,i3','startup lane without unrelated rows');
-select pg_temp.check(pg_temp.ids('{"segment":"matches","viewed":true}')='i5,i3,i1','viewed rows on request');
+select pg_temp.check(pg_temp.ids('{"segment":"startups"}')='i3','startup lane: React matches only');
+select pg_temp.check(pg_temp.ids('{"segment":"startups","includeReview":true}')='i4,i3','startup review rows on request');
+select pg_temp.check(pg_temp.ids('{"segment":"matches","show":"all"}')='i5,i3,i1','all rows on request');
 select pg_temp.check(pg_temp.ids('{"segment":"nope"}')='','unknown segment is empty');
 select pg_temp.check(pg_temp.ids('{}')='','missing segment is empty');
 
@@ -38,12 +39,12 @@ select pg_temp.check(pg_temp.ids('{"segment":"matches","salary":true}')='i1','sa
 select pg_temp.check(pg_temp.ids('{"segment":"engineering","stack":["Golang"]}')='i2','stack');
 
 -- counts follow the common filters and ignore the open segment, the cursor and the limit
-select pg_temp.check((direct_inbox('{"segment":"matches","q":"InboxCo"}', null, 1)->'counts')='{"matches":2,"engineering":2,"startups":2}'::jsonb,'counts');
+select pg_temp.check((direct_inbox('{"segment":"matches","q":"InboxCo"}', null, 1)->'counts')='{"matches":2,"engineering":2,"startups":1}'::jsonb,'counts');
 select pg_temp.check((direct_inbox('{"segment":"startups","q":"InboxCo","remoteOnly":true}', null, 50)->'counts')='{"matches":1,"engineering":2,"startups":1}'::jsonb,'counts with a filter');
 
 -- keyset cursor, including a tie on first_seen
-select pg_temp.check(pg_temp.ids('{"segment":"startups"}', null, 1)='i4','page 1');
-select pg_temp.check(pg_temp.ids('{"segment":"startups"}', '{"firstSeen":"2026-12-01T12:00:00Z","id":"i4"}', 1)='i3','page 2 after a tie');
+select pg_temp.check(pg_temp.ids('{"segment":"startups","includeReview":true}', null, 1)='i4','page 1');
+select pg_temp.check(pg_temp.ids('{"segment":"startups","includeReview":true}', '{"firstSeen":"2026-12-01T12:00:00Z","id":"i4"}', 1)='i3','page 2 after a tie');
 select pg_temp.check(not (direct_inbox('{"segment":"matches"}', null, 1)->'jobs'->0 ? 'description'),'no description in the list');
 
 -- only service_role may call it
@@ -59,3 +60,15 @@ select pg_temp.check(pg_temp.ids('{"segment":"matches","sort":"found"}')='i3,i1'
 select pg_temp.check(pg_temp.ids('{"segment":"matches","sort":"posted"}','{"firstSeen":"2026-12-01T10:00:00Z","postedAt":"2026-11-30T00:00:00Z","id":"i1"}',1)='i3','publish date page 2');
 select pg_temp.check(pg_temp.ids('{"segment":"matches","hideFlagged":true}')='i1','hideFlagged');
 select pg_temp.check((direct_inbox('{"segment":"engineering","q":"golang"}', null, 50)->'jobs') @> '[{"id":"i2"}]','search over the stack');
+
+-- 0011: which rows to show, other startup engineering rows, location flags
+select pg_temp.check(pg_temp.ids('{"segment":"matches","show":"viewed"}')='i5','viewed rows only');
+select pg_temp.check(pg_temp.ids('{"segment":"matches","show":"new"}')='i3,i1','new rows only');
+insert into direct_jobs(id,source_id,company,title,url,remote,first_seen,last_seen,updated_at,match,match_kind,role,open_to_ua) values
+ ('i8','is','InboxCo','Python Engineer','https://i/8','office','2026-12-01T09:00Z',now(),now(),'{"kind":"skip"}','skip','backend',true);
+select pg_temp.check(pg_temp.ids('{"segment":"startups"}')='i3','other engineering rows are off by default');
+select pg_temp.check(pg_temp.ids('{"segment":"startups","includeOther":true}')='i3,i8','other engineering rows on request, never unrelated ones');
+-- i3 is open to UA by class but carries a location flag
+select pg_temp.check(pg_temp.ids('{"segment":"matches","openToUa":true}')='i1','openToUa drops flagged matches');
+select pg_temp.check(pg_temp.ids('{"segment":"startups","openToUa":true}')='','openToUa drops flagged startups');
+select pg_temp.check(pg_temp.ids('{"segment":"engineering","openToUa":true}')='','openToUa drops flagged engineering rows');

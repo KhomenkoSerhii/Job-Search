@@ -62,6 +62,15 @@ describe("regions and openToUa", () => {
   it("Ukraine is open", () => {
     expect(cls("Frontend Engineer", "", ["Kyiv, Ukraine"]).regions).toContain("ukraine");
   });
+  it("the location list outranks the description", () => {
+    const text = "We serve customers worldwide and have offices across Europe.";
+    for (const place of ["Remote Canada", "Remote US", "Bengaluru, India", "Tokyo", "Boulder, CO"]) {
+      expect(cls("Frontend Engineer", text, [place]).openToUa, place).toBe(false);
+    }
+    expect(cls("Frontend Engineer", "Our US customers love us.", ["Berlin"]).openToUa).toBe(true);
+    expect(cls("Frontend Engineer", text, ["Remote"]).openToUa).toBe(true);
+    expect(cls("Frontend Engineer", "", ["віддалено"]).openToUa).toBeNull();
+  });
   it("unknown stays null, a location red flag closes it", () => {
     expect(cls("Frontend Engineer").openToUa).toBeNull();
     expect(classifyJob({ title: "Frontend Engineer", description: "", locations: [], flags: [{ kind: "location", evidence: "x" }] }).openToUa).toBe(false);

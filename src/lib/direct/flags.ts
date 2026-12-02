@@ -30,7 +30,7 @@ const UKRAINE_OR_EUROPE = new RegExp([
   "чернігів", "chernihiv", "миколаїв", "mykolaiv", "суми", "sumy", "краматорськ",
   "europ", "європ", "emea", "poland", "polska", "польщ", "warsaw", "warszawa", "варшав", "krak", "cracow", "краків", "wroc", "вроцлав",
   "lodz", "łódź", "lublin", "ряшів", "rzesz", "germany", "deutschland", "berlin", "munich", "münchen", "hamburg", "united kingdom", "london",
-  "england", "ireland", "dublin", "spain", "españa", "barcelona", "madrid", "valencia", "portugal", "lisbon", "porto", "france", "paris",
+  "england", "ireland", "dublin", "spain", "españa", "barcelona", "madrid", "valencia", "portugal", "lisbon", "porto(?! alegre)", "france", "paris",
   "netherlands", "amsterdam", "belgium", "brussels", "luxembourg", "switzerland", "zurich", "zürich", "geneva", "austria", "vienna", "italy",
   "milan", "rome", "czech", "prague", "praha", "slovakia", "словаччин", "bratislava", "братислав", "hungary", "budapest", "romania", "bucharest",
   "bulgaria", "sofia", "croatia", "zagreb", "slovenia", "ljubljana", "maribor", "serbia", "belgrade", "beograd", "novi sad", "bosnia",
@@ -40,14 +40,24 @@ const UKRAINE_OR_EUROPE = new RegExp([
 ].join("|"), "i");
 const ELSEWHERE = new RegExp("\\b(?:" + [
   "united states", "america", "new york", "california", "san francisco", "seattle", "bellevue", "torrance", "boston", "austin", "chicago",
-  "canada", "toronto", "vancouver", "montreal", "india", "bangalore", "bengaluru", "hyderabad", "pune", "chennai", "mumbai", "delhi",
+  "canada", "toronto", "vancouver", "montreal", "india", "bangalore", "bengaluru", "hyderabad", "pune", "chennai", "gurugram", "gurgaon", "noida", "mumbai", "delhi",
   "latam", "latin america", "argentin", "buenos aires", "rosario", "colombia", "bogot", "brazil", "brasil", "uruguay", "montevideo",
   "mexico", "chile", "egypt", "south africa", "pretoria", "turkey", "türkiye", "istanbul", "izmir", "armenia", "israel", "tel aviv",
-  "philippines", "vietnam", "singapore", "australia", "japan", "china", "dubai", "emirates", "nigeria", "kenya", "pakistan",
+  "philippines", "vietnam", "singapore", "australia", "sydney", "melbourne", "japan", "tokyo", "taiwan", "taipei", "korea", "seoul", "hong kong", "china", "pittsburgh", "denver", "atlanta", "dallas", "los angeles", "washington", "dubai", "emirates", "nigeria", "kenya", "pakistan",
 ].join("|") + ")|\\bremote\\.(?:us|ca|in|ar|co|br|mx|cl)\\b", "i");
 // Country codes only in capitals, so "us" or "tr" inside ordinary words never match.
 const UKRAINE_OR_EUROPE_CODE = /\b(?:UA|EU|UK|CET)\b/;
-const ELSEWHERE_CODE = /\b(?:US|USA|TR)\b/;
+const ELSEWHERE_CODE = /\b(?:US|USA|TR|NYC|AMER)\b/;
+// "Boulder, CO". Codes that are also European countries (DE, AL, MD, ME, MT) are left out.
+const US_STATE = /,\s?(?:AK|AZ|AR|CA|CO|CT|DC|FL|GA|HI|IA|ID|IL|IN|KS|KY|LA|MA|MI|MN|MO|MS|NC|ND|NE|NH|NJ|NM|NV|NY|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VA|VT|WA|WI|WV|WY)\b/;
+const EVERYWHERE = /\b(?:worldwide|world[- ]wide|anywhere|global(?:ly)?)\b/i;
+
+/** Whether a location list names a place in Ukraine or Europe (or the whole world), only places elsewhere, or neither. */
+export function placeOf(locations: string[]): "inside" | "outside" | null {
+  const places = locations.join("; ");
+  if (UKRAINE_OR_EUROPE.test(places) || UKRAINE_OR_EUROPE_CODE.test(places) || EVERYWHERE.test(places)) return "inside";
+  return ELSEWHERE.test(places) || ELSEWHERE_CODE.test(places) || US_STATE.test(places) ? "outside" : null;
+}
 
 // Residency wording is fine when it already includes Ukraine or a wider region.
 const ALLOWED_REGION = /ukrain|україн|украин|europe|європ|emea|anywhere|worldwide/i;
@@ -74,11 +84,9 @@ export function jobFlags(job: Pick<DirectJob, "title" | "company" | "description
     if (kind === "location" && ALLOWED_REGION.test(evidence)) continue;
     flags.push({ kind, evidence });
   }
-  const places = (job.locations ?? []).join("; ");
-  const inside = UKRAINE_OR_EUROPE.test(places) || UKRAINE_OR_EUROPE_CODE.test(places);
-  const outside = ELSEWHERE.test(places) || ELSEWHERE_CODE.test(places);
-  if (!flags.some((f) => f.kind === "location") && outside && !inside) {
-    flags.push({ kind: "location", evidence: `Локації: ${places}` });
+  const locations = job.locations ?? [];
+  if (!flags.some((f) => f.kind === "location") && placeOf(locations) === "outside") {
+    flags.push({ kind: "location", evidence: `Локації: ${locations.join("; ")}` });
   }
   return flags;
 }

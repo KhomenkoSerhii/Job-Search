@@ -39,11 +39,11 @@ describe("GET /api/direct/inbox", () => {
     const jobs = Array.from({ length: 50 }, (_, i) => job(`j${i}`, `2026-12-01T10:${String(59 - i).padStart(2, "0")}:00.000Z`));
     vi.mocked(db.inbox).mockResolvedValue({ jobs, counts });
     const cursor = encodeCursor({ firstSeen: "2026-12-01T11:00:00.000Z", id: "x" });
-    const r = await get(`?segment=startups&viewed=1&cursor=${cursor}`);
+    const r = await get(`?segment=startups&show=all&cursor=${cursor}`);
     expect(r.status).toBe(200);
     expect(r.headers.get("cache-control")).toBe("no-store");
     expect(vi.mocked(db.inbox).mock.calls[0]).toEqual([
-      expect.objectContaining({ segment: "startups", viewed: true, includeReview: false }),
+      expect.objectContaining({ segment: "startups", show: "all", includeReview: false }),
       { firstSeen: "2026-12-01T11:00:00.000Z", id: "x" },
       50,
     ]);

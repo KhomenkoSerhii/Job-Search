@@ -7,80 +7,23 @@ function useAnim() {
   return !useReducedMotion();
 }
 
-/** Card-shaped placeholders: title line, company line, three chip blocks. */
-export function CardSkeletons({ count = 5 }: { count?: number }) {
-  const enableAnimation = useAnim();
-  return (
-    <div className="flex flex-col gap-3" aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="card-surface p-4">
-          <Skeleton enableAnimation={enableAnimation} height={20} width="60%" />
-          <Skeleton enableAnimation={enableAnimation} height={14} width="35%" className="mt-2" />
-          <div className="mt-3 flex gap-2">
-            {[0, 1, 2].map((c) => (
-              <Skeleton key={c} enableAnimation={enableAnimation} height={22} width={72} borderRadius={999} />
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/**
- * Mirrors a Direct/Startups vacancy card (DirectJobCards): company line with a badge,
- * a two-line title, tech chips, score + location with the work-arrangement pill, and
- * the action row under a divider — in the same 1/2/3-column grid.
- */
-export function DirectCardSkeletons({ count = 6 }: { count?: number }) {
+/** Mirrors an Inbox row: title with a date, company with a salary. */
+export function InboxRowSkeletons({ count = 10 }: { count?: number }) {
   const enableAnimation = useAnim();
   const sk = { enableAnimation };
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+    <div className="space-y-1.5" aria-hidden="true">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="direct-job-card">
-          <div className="direct-job-card-content">
-            <div className="flex items-center justify-between gap-3">
-              <Skeleton {...sk} width={120} height={14} />
-              <Skeleton {...sk} width={72} height={22} borderRadius={6} />
-            </div>
-            <div className="mt-3">
-              <Skeleton {...sk} height={24} width="88%" />
-              <Skeleton {...sk} height={24} width="56%" className="mt-1" />
-            </div>
-            <div className="mt-5 flex flex-wrap gap-1.5">
-              {[64, 84, 56, 72].map((w) => (
-                <Skeleton key={w} {...sk} width={w} height={24} borderRadius={999} />
-              ))}
-            </div>
-            <div className="mt-auto pt-8">
-              <div className="flex items-end justify-between gap-3">
-                <div className="space-y-2">
-                  <Skeleton {...sk} width={150} height={14} />
-                  <Skeleton {...sk} width={190} height={14} />
-                </div>
-                <Skeleton {...sk} width={64} height={24} borderRadius={999} />
-              </div>
-              <div className="mt-5 flex gap-2 border-t border-(--border)/60 pt-4">
-                <Skeleton {...sk} width={124} height={32} borderRadius={8} />
-                <Skeleton {...sk} width={136} height={32} borderRadius={8} />
-              </div>
-            </div>
+        <div key={i} className="card-surface px-3 py-2">
+          <div className="flex h-5 items-center justify-between gap-3 leading-none">
+            <Skeleton {...sk} height={14} width="100%" containerClassName="block w-3/5" />
+            <Skeleton {...sk} height={12} width={48} />
+          </div>
+          <div className="mt-0.5 flex h-4 items-center justify-between gap-3 leading-none">
+            <Skeleton {...sk} height={10} width="100%" containerClassName="block w-2/5" />
+            <Skeleton {...sk} height={12} width={72} />
           </div>
         </div>
-      ))}
-    </div>
-  );
-}
-
-/** The Direct/Startups filter row: search input plus a few checkbox labels. */
-export function FilterRowSkeleton({ checks = 4 }: { checks?: number }) {
-  const enableAnimation = useAnim();
-  return (
-    <div className="flex flex-wrap items-center gap-4" aria-hidden="true">
-      <Skeleton enableAnimation={enableAnimation} height={36} borderRadius={8} containerClassName="block min-w-60 flex-1" />
-      {Array.from({ length: checks }, (_, i) => (
-        <Skeleton key={i} enableAnimation={enableAnimation} width={110} height={16} />
       ))}
     </div>
   );

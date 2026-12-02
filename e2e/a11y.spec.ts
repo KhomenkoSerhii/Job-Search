@@ -10,7 +10,6 @@ const PAGES = [
   { name: "search/jobs", url: "/?tab=search&view=jobs", pressed: "jobs" },
   { name: "search/threads", url: "/?tab=search&view=threads", pressed: "threads" },
   { name: "board/applications", url: "/?tab=board&view=applications", pressed: "applications" },
-  { name: "inbox/feed", url: "/?tab=inbox&view=feed", pressed: "feed" },
 ] as const;
 const THEMES = ["light", "dark"] as const;
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

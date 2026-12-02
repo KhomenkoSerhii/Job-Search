@@ -29,6 +29,12 @@ describe("jobFlags", () => {
     expect(loc("Bangalore, India")).toEqual(["location"]);
     expect(loc("Remote, Canada; Remote, United States")).toEqual(["location"]);
     expect(loc("Remote US")).toEqual(["location"]);
+    for (const place of ["Tokyo", "Taipei", "Boulder, CO", "Dallas, TX", "NYC HQ", "Gurugram", "Remote, AMER", "Porto Alegre, Rio Grande do Sul, Brazil"]) {
+      expect(loc(place), place).toEqual(["location"]);
+    }
+    for (const place of ["Remote, Global", "World Wide - Remote", "Berlin, DE", "Tirana, AL", "Porto, Portugal", "Remote, Global; United States"]) {
+      expect(loc(place), place).toEqual([]);
+    }
     expect(loc("PostalAddress, Remote.LATAM-country, Remote.AR")).toEqual(["location"]);
     expect(loc("Remote (Europe)")).toEqual([]);
     expect(loc("Київ, Варшава (Польща), віддалено")).toEqual([]);

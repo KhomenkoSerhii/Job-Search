@@ -2,15 +2,14 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Copy, ExternalLink, EyeOff, FileText, Mail, Star, Undo2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Eye, EyeOff, FileText, Mail, Star, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TextSkeleton } from "@/components/ui/skeletons";
 import { getUserId } from "@/hooks/useUserId";
 import { FLAG_LABELS } from "@/lib/direct/flags";
 import type { InboxJob } from "@/lib/direct/inbox";
 import type { Application, DirectJob } from "@/lib/direct/types";
-import { salaryText } from "./FeedJobCard";
-import { applicationStatusLabels } from "./labels";
+import { applicationStatusLabels, salaryText } from "./labels";
 import { directKeys } from "./useDirectData";
 
 const KEY_PROFILE = "jobSearchBuilder.profile";
@@ -31,7 +30,7 @@ function readProfile(): string {
 }
 
 export function InboxDetail({
-  job, starred, application, busy, letter, loadJob, onLetter, onStar, onViewed, onPrepare, onApplications,
+  job, starred, application, busy, letter, hides, loadJob, onLetter, onOpen, onStar, onViewed, onPrepare, onApplications,
 }: {
   job: InboxJob;
   starred: boolean;
@@ -41,8 +40,12 @@ export function InboxDetail({
   letter: string;
   loadJob: (id: string) => Promise<DirectJob>;
   onLetter: (text: string) => void;
+  /** True in the «Нові» list, where marking a row as viewed hides it. */
+  hides: boolean;
+  /** The vacancy page was opened. */
+  onOpen: () => void;
   onStar: () => void;
-  onViewed: (viewed: boolean) => void;
+  onViewed: () => void;
   onPrepare: () => void;
   onApplications: () => void;
 }) {
@@ -95,6 +98,7 @@ export function InboxDetail({
         {job.postedAt ? `Опубліковано ${day(job.postedAt)} · ` : ""}Знайдено {day(job.firstSeen)}
       </p>
       <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+        {job.viewed ? <span className="job-viewed"><Eye size={11} className="inline shrink-0" aria-hidden /> Переглянуто</span> : null}
         <span className={CHIP}>{REMOTE_LABEL[job.remote]}</span>
         {job.role ? <span className={`${CHIP} font-semibold`}>{ROLE_LABEL[job.role]}</span> : null}
         {job.seniority ? <span className={CHIP}>{LEVEL_LABEL[job.seniority]}</span> : null}
@@ -106,7 +110,9 @@ export function InboxDetail({
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button asChild size="sm">
-          <a href={job.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} /> Відкрити</a>
+          <a href={job.url} target="_blank" rel="noopener noreferrer" onClick={onOpen} onAuxClick={(e) => { if (e.button === 1) onOpen(); }}>
+            <ExternalLink size={13} /> Відкрити
+          </a>
         </Button>
         <Button
           size="sm" variant="outline" onClick={onStar} aria-pressed={starred}
@@ -130,8 +136,8 @@ export function InboxDetail({
         ) : job.matchKind === "match" ? (
           <Button size="sm" variant="outline" disabled={busy} onClick={onPrepare}><FileText size={13} /> Підготувати заявку</Button>
         ) : null}
-        <Button size="sm" variant="outline" onClick={() => onViewed(!job.viewed)}>
-          {job.viewed ? <><Undo2 size={13} /> Повернути</> : <><EyeOff size={13} /> Сховати</>}
+        <Button size="sm" variant="outline" onClick={onViewed}>
+          {hides ? <><EyeOff size={13} /> Сховати</> : job.viewed ? <><Undo2 size={13} /> Зняти позначку</> : <><Eye size={13} /> Переглянуто</>}
         </Button>
       </div>
 
