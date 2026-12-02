@@ -35,7 +35,7 @@ export function decodeCursor(value: string): FeedCursor {
   return cursorSchema.parse(parsed);
 }
 
-const querySchema = z.object({
+export const feedQuerySchema = z.object({
   q: z.string().trim().max(200).default(""),
   role: z.array(z.enum(FEED_ROLES)).max(FEED_ROLES.length).default([]),
   seniority: z.array(z.enum(FEED_SENIORITY)).max(FEED_SENIORITY.length).default([]),
@@ -45,8 +45,9 @@ const querySchema = z.object({
   cursor: z.string().max(400).optional(),
 });
 
-export function parseFeedQuery(params: URLSearchParams): { filter: FeedFilter; cursor: FeedCursor | null } {
-  const q = querySchema.parse({
+/** Raw query values in the shape feedQuerySchema parses. */
+export function feedQueryInput(params: URLSearchParams) {
+  return {
     q: params.get("q") ?? undefined,
     role: params.getAll("role"),
     seniority: params.getAll("seniority"),
@@ -54,11 +55,16 @@ export function parseFeedQuery(params: URLSearchParams): { filter: FeedFilter; c
     salary: params.get("salary") ?? undefined,
     stack: params.getAll("stack"),
     cursor: params.get("cursor") ?? undefined,
-  });
-  return {
-    filter: { q: q.q, roles: q.role, seniority: q.seniority, openToUa: q.openToUa === "1", salary: q.salary === "1", stack: q.stack },
-    cursor: q.cursor ? decodeCursor(q.cursor) : null,
   };
+}
+
+export function toFeedFilter(q: z.infer<typeof feedQuerySchema>): FeedFilter {
+  return { q: q.q, roles: q.role, seniority: q.seniority, openToUa: q.openToUa === "1", salary: q.salary === "1", stack: q.stack };
+}
+
+export function parseFeedQuery(params: URLSearchParams): { filter: FeedFilter; cursor: FeedCursor | null } {
+  const q = feedQuerySchema.parse(feedQueryInput(params));
+  return { filter: toFeedFilter(q), cursor: q.cursor ? decodeCursor(q.cursor) : null };
 }
 
 export function feedSearchParams(filter: FeedFilter, cursor: string | null): URLSearchParams {
