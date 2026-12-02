@@ -15,7 +15,7 @@ notifyManager.setScheduler((cb) => cb());
 const job = (id: string, extra = {}) => ({
   id, sourceId: "s", company: "Acme", title: `Job ${id}`, url: `https://acme.example/${id}`, applyUrl: "", locations: ["Remote"],
   published: "2026-11-20", postedAt: "2026-11-20T00:00:00+00:00", firstSeen: "2026-12-01T10:00:00.000Z", role: "frontend", seniority: null,
-  regions: [], openToUa: true, salary: null, stack: ["React"], flags: [], remote: "remote", viewed: false, matchKind: "match", ...extra,
+  regions: [], openToUa: true, salary: null, stack: ["React"], flags: [], remote: "remote", viewed: false, matchKind: "match", score: 71, ...extra,
 });
 const snapshot = { revision: 1, sources: [], jobs: [], applications: [], lanes: { main: null, startups: null } };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -63,9 +63,9 @@ beforeEach(() => {
   letterReply = () => reply({ letter: "Dear Acme" });
   fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
     const url = String(input);
-    if (url.startsWith("/api/direct/inbox")) return reply({ jobs: [job("a"), job("b"), job("c", { matchKind: "review" })], nextCursor: null, counts: { matches: 3, engineering: 8, startups: 1 } });
+    if (url.startsWith("/api/direct/inbox")) return reply({ jobs: [job("a"), job("b"), job("c", { matchKind: "skip", score: null })], nextCursor: null, counts: { matches: 3, engineering: 8, startups: 1 } });
     if (url.startsWith("/api/cover-letter")) return letterReply();
-    if (url.includes("action=job")) return reply({ id: "x", description: "Full description", match: { kind: "match", reason: "React in the title", evidence: ["React 19"] } });
+    if (url.includes("action=job")) return reply({ id: "x", description: "Full description", match: { kind: "match", score: 71, reason: "React in the title", evidence: ["React 19"] } });
     if (init?.method === "POST") return reply(viewedStatus === 200 ? { ok: true } : { error: "db down" }, viewedStatus);
     return reply(snapshot);
   });
@@ -93,6 +93,9 @@ describe("InboxTab", () => {
     expect(current()).toBe("Job a");
     expect(container.textContent).toContain("Усі інженерні 8");
     expect(container.textContent).toContain("React in the title");
+    const scores = [...container.querySelectorAll("[data-inbox-row]")].map((r) => /\d+\/100/.exec(r.textContent ?? "")?.[0]);
+    expect(scores).toEqual(["71/100", "71/100", undefined]);
+    expect(container.querySelector("article")?.textContent).toContain("71/100");
     expect(container.textContent).toContain("Full description");
   });
 

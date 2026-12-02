@@ -44,6 +44,8 @@ export interface InboxJob extends Omit<FeedJob, "role"> {
   remote: DirectJob["remote"];
   viewed: boolean;
   matchKind: DirectMatch["kind"];
+  /** Match score out of 100; null for rows that are not a match or review. */
+  score: number | null;
 }
 export type InboxCounts = Record<InboxSegment, number>;
 export interface InboxPage { jobs: InboxJob[]; nextCursor: string | null; counts: InboxCounts }

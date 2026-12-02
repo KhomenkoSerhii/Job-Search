@@ -164,7 +164,7 @@ export function InboxDetail({
 
       {job.matchKind !== "skip" && match ? (
         <section className="mt-4">
-          <h3 className="text-[13px] font-semibold">Чому збіг</h3>
+          <h3 className="text-[13px] font-semibold">Чому збіг · <span className="font-mono">{match.score}/100</span></h3>
           <p className="mt-1 text-sm">{match.reason}</p>
           {match.evidence.map((e, i) => <blockquote key={i} className="mt-2 border-l-2 border-(--accent) pl-3 text-sm text-(--muted)">{e}</blockquote>)}
         </section>

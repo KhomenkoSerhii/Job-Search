@@ -408,6 +408,7 @@ export async function inbox(filter: InboxFilter, cursor: FeedCursor | null, limi
       remote: row.remote,
       viewed: row.viewed,
       matchKind: row.match_kind,
+      score: row.match_kind === "skip" || row.score == null ? null : Number(row.score),
     })),
   };
 }
