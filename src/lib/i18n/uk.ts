@@ -72,7 +72,7 @@ const uk: Record<string, string> = {
   "google.dateNoteSummary": "Про фільтр дати",
   "google.paramsTitle": "Параметри пошуку",
   "google.keywordsLabel": "Ключові слова (ролі, через OR)",
-  "google.syncFromFilters": "з фільтрів вкладки Вакансії",
+  "google.syncFromFilters": "з фільтрів Job-бордів",
   "google.syncFromFiltersTitle": "Взяти ключові слова з фільтрів API-вкладки",
   "google.excludeLabel": "Виключити (мінус-слова)",
   "google.locationLabel": "Локація / додаткові слова",

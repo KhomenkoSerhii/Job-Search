@@ -71,7 +71,7 @@ const en: Record<string, string> = {
   "google.dateNoteSummary": "About date filters",
   "google.paramsTitle": "Search parameters",
   "google.keywordsLabel": "Keywords (roles, joined by OR)",
-  "google.syncFromFilters": "from the Jobs tab filters",
+  "google.syncFromFilters": "from the Job boards filters",
   "google.syncFromFiltersTitle": "Pull keywords from the API tab's filters",
   "google.excludeLabel": "Exclude (minus words)",
   "google.locationLabel": "Location / extra words",
