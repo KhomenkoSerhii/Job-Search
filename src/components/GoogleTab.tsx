@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   Check,
@@ -67,6 +67,8 @@ const DEFAULT_STATE: GoogleState = {
   combined: true,
   selected: DEFAULT_ON,
 };
+
+const noSubscription = () => () => {};
 
 function openedLabel(
   ts: number | undefined,
@@ -194,6 +196,10 @@ export function GoogleTab() {
     { value: "qdr:m", label: t("google.date.month") },
   ];
 
+  // The page is prerendered at build time, so queries get their after: date only
+  // once hydrated; a build-day date in the HTML would not match the visit day.
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
+
   const markOpened = (key: string) =>
     setOpenedLog((prev) => ({ ...prev, [key]: Date.now() }));
 
@@ -210,6 +216,7 @@ export function GoogleTab() {
     location: state.location,
     exclude: state.exclude,
     dateCode,
+    noDate: !hydrated,
   });
 
   const togglePlatform = (id: string) => {
@@ -300,14 +307,14 @@ export function GoogleTab() {
               {t("google.paramsTitle")}
             </h3>
             <div className="mb-3.5">
-              <Label className="mb-1.5" htmlFor={`${fid}-keywords`}>
+              <Label className="mb-1.5 flex-wrap" htmlFor={`${fid}-keywords`}>
                 <span id={`${fid}-keywords-label`}>{t("google.keywordsLabel")}</span>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={syncKeywordsFromApi}
                   title={t("google.syncFromFiltersTitle")}
-                  className="ml-2 h-7 text-xs"
+                  className="h-7 text-xs"
                 >
                   <ArrowLeftRight size={12} className="inline shrink-0" />{" "}
                   {t("google.syncFromFilters")}
@@ -542,7 +549,7 @@ export function GoogleTab() {
 
         <Panel title={t("google.apiTitle")}>
           <div className="text-[13px] leading-relaxed text-(--muted)">
-            {t("google.apiTextPrefix")} <b>{t("views.jobs")}</b> —{" "}
+            {t("google.apiTextPrefix")} <b>{t("views.jobs")}</b>{" "}
             {t("google.apiTextSuffix")}
           </div>
         </Panel>
