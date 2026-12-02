@@ -12,6 +12,7 @@ const JOBS = [
   job("one", { salary: { min: 5000, max: 7000, currency: "USD", period: "month" }, flags: [{ kind: "location", evidence: "Must be based in the EU" }] }),
   job("two", { openToUa: null }),
   job("long", { title: "Frontend Engineer long title that is much wider than a phone screen for a fintech platform team" }),
+  job("seen", { viewed: true }),
   ...Array.from({ length: 18 }, (_, i) => job(`n${i}`, { matchKind: "skip" })),
 ];
 
@@ -62,10 +63,12 @@ test("phone: details open over the list", async ({ page, context }) => {
 
 for (const theme of ["light", "dark"] as const) {
   test(`${theme}: the Inbox has no WCAG A/AA violations`, async ({ page, context }) => {
-    await seedStorage(context, { [THEME_KEY]: { mode: theme, accent: "" } });
+    // «Усі», so a row with the «Переглянуто» label is scanned too.
+    await seedStorage(context, { [THEME_KEY]: { mode: theme, accent: "" }, "jobSearchBuilder.inbox.filter.v1": { show: "all" } });
     await mockApi(page);
     await page.goto("/?tab=inbox");
     await expect(details(page)).toContainText("React in the title");
+    await expect(row(page, "seen")).toContainText("Переглянуто");
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")} — ${n.failureSummary}`))).toEqual([]);
   });

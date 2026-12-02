@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, Eye, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { InboxRowSkeletons, LoadingStatus, TextSkeleton } from "@/components/ui/skeletons";
 import { loadJSON, saveJSON, useLocalStorage } from "@/hooks/useLocalStorage";
 import { FEED_ROLES, FEED_SENIORITY, FEED_SORTS } from "@/lib/direct/feed";
-import { DEFAULT_INBOX_FILTER, INBOX_SEGMENTS, type InboxFilter, type InboxJob, type InboxSegment } from "@/lib/direct/inbox";
+import { DEFAULT_INBOX_FILTER, INBOX_SEGMENTS, INBOX_SHOW, type InboxFilter, type InboxJob, type InboxSegment } from "@/lib/direct/inbox";
 import type { DirectJob } from "@/lib/direct/types";
 import type { StatusMap } from "@/lib/types";
 import { DirectLogin } from "./DirectLogin";
@@ -26,6 +26,7 @@ const KEY_STATUS = "jobSearchBuilder.status.v1";
 const SNACK_MS = 6000;
 
 const SEGMENT_LABEL = { matches: "React-збіги", engineering: "Усі інженерні", startups: "Стартапи" } as const;
+const SHOW_LABEL = { new: "Нові", all: "Усі", viewed: "Переглянуті" } as const;
 const SORT_LABEL = { posted: "За датою публікації", found: "Нещодавно знайдені" } as const;
 const ROLE_LABEL = { frontend: "Frontend", fullstack: "Fullstack", backend: "Backend", mobile: "Mobile", general: "Software" } as const;
 const LEVEL_LABEL = { junior: "Junior", mid: "Middle", senior: "Senior", lead: "Lead" } as const;
@@ -86,7 +87,8 @@ function Row({ job, selected, isNew, starred, onSelect }: { job: InboxJob; selec
         </span>
       </span>
       <span className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-(--muted)">
-        <span className="min-w-0 truncate">{job.company}{job.locations.length ? ` · ${job.locations.slice(0, 2).join(", ")}` : ""}</span>
+        <span className="min-w-0 truncate">
+          {job.viewed ? <span className="job-viewed mr-1.5"><Eye size={11} className="inline shrink-0" aria-hidden /> Переглянуто</span> : null}{job.company}{job.locations.length ? ` · ${job.locations.slice(0, 2).join(", ")}` : ""}</span>
         {job.salary ? <span className="shrink-0 font-semibold text-(--ok-strong)">{salaryText(job.salary)}</span> : null}
       </span>
     </button>
@@ -121,6 +123,8 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
   const [phoneOpen, setPhoneOpen] = useState(false);
   // Viewed marks made here, shown before the next refetch brings them from the server.
   const [marks, setMarks] = useState<Record<string, boolean>>({});
+  // Opened from the «Нові» list: marked as viewed, but kept in place so the row does not jump away.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const [letters, setLetters] = useState<Record<string, string>>({});
   const [snack, setSnack] = useState<InboxJob | null>(null);
   const [actionError, setActionError] = useState("");
@@ -145,13 +149,20 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
     return [...unique.values()];
   }, [query.data]);
   const jobs = useMemo(
-    () => loaded.map((job) => (job.id in marks ? { ...job, viewed: marks[job.id] } : job)).filter((job) => filter.viewed || !job.viewed),
-    [loaded, marks, filter.viewed],
+    () =>
+      loaded
+        .map((job) => (job.id in marks ? { ...job, viewed: marks[job.id] } : job))
+        .filter((job) => filter.show === "all" || (filter.show === "viewed" ? job.viewed : !job.viewed || opened.has(job.id))),
+    [loaded, marks, opened, filter.show],
   );
   const counts = query.data?.pages[0]?.counts;
   // Rows hidden here are still in the server's count until the next refetch.
   const hiddenHere = loaded.length - jobs.length;
-  const selected = jobs.find((job) => job.id === selectedId) ?? jobs[0] ?? null;
+  // A refetch can drop the selected row (opened, so no longer new); its details stay until another row is picked.
+  const [lastSelected, setLastSelected] = useState<InboxJob | null>(null);
+  const listed = jobs.find((job) => job.id === selectedId);
+  if (listed && listed !== lastSelected) setLastSelected(listed);
+  const selected = listed ?? (selectedId && lastSelected?.id === selectedId ? lastSelected : (jobs[0] ?? null));
 
   // Load the next page when the end of the list scrolls into view; re-armed when rows are added or hidden.
   const rowCount = jobs.length;
@@ -186,15 +197,9 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
   }, []);
 
   // Posts directly instead of `action`, which reloads the whole snapshot after every click.
-  const mark = async (job: InboxJob, viewed: boolean) => {
-    const index = jobs.findIndex((j) => j.id === job.id);
-    if (viewed && !filter.viewed && selected?.id === job.id) {
-      setSelectedId((jobs[index + 1] ?? jobs[index - 1])?.id ?? null);
-      setPhoneOpen(false);
-    }
+  const saveViewed = async (job: InboxJob, viewed: boolean) => {
     setActionError("");
     setMarks((m) => ({ ...m, [job.id]: viewed }));
-    setSnack(viewed ? job : null);
     try {
       const r = await fetch("/api/direct", {
         method: "POST",
@@ -210,11 +215,39 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
       setActionError(`Не вдалося зберегти позначку: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
+  const keepOpened = (id: string, keep: boolean) =>
+    setOpened((ids) => {
+      const next = new Set(ids);
+      if (keep) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  // In «Нові» the mark hides the row; elsewhere it only changes the label (and leaves «Переглянуті» when removed).
+  const mark = (job: InboxJob, viewed: boolean) => {
+    const leaves = filter.show === "new" ? viewed : filter.show === "viewed" && !viewed;
+    if (leaves && selected?.id === job.id) {
+      const index = jobs.findIndex((j) => j.id === job.id);
+      setSelectedId((jobs[index + 1] ?? jobs[index - 1])?.id ?? null);
+      setPhoneOpen(false);
+    }
+    keepOpened(job.id, false);
+    setSnack(filter.show === "new" && viewed ? job : null);
+    void saveViewed(job, viewed);
+  };
+  // Opening the vacancy counts as viewing it.
+  const markOpened = (job: InboxJob) => {
+    if (job.viewed) return;
+    setSelectedId(job.id);
+    keepOpened(job.id, true);
+    void saveViewed(job, true);
+  };
   const undo = () => {
     if (!snack) return;
     setSelectedId(snack.id);
-    void mark(snack, false);
+    mark(snack, false);
   };
+  /** The value the hide/mark button sets. */
+  const nextViewed = (job: InboxJob) => filter.show === "new" || !job.viewed;
 
   // Adds the job to the Board's starred column, or removes it from the Board.
   const toggleBoard = (job: InboxJob) => {
@@ -248,12 +281,13 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
       else if (step > 0 && hasNextPage && !isFetchingNextPage) void fetchNextPage();
     } else if (e.code === "KeyS") toggleBoard(selected);
     else if (e.code === "KeyH") {
-      if (!e.repeat) void mark(selected, !selected.viewed);
+      if (!e.repeat) mark(selected, nextViewed(selected));
     }
     // Enter on a button or link keeps its own meaning, except on a list row.
     else if (e.code === "Enter" && !target?.closest("a, button:not([aria-current])")) {
       e.preventDefault();
       window.open(selected.url, "_blank", "noopener,noreferrer");
+      markOpened(selected);
     }
   };
   const keyHandler = useRef(onKey);
@@ -283,7 +317,9 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
       loadJob={loadJob}
       onLetter={(value) => setLetters((all) => ({ ...all, [selected.id]: value }))}
       onStar={() => toggleBoard(selected)}
-      onViewed={(viewed) => void mark(selected, viewed)}
+      hides={filter.show === "new"}
+      onOpen={() => markOpened(selected)}
+      onViewed={() => mark(selected, nextViewed(selected))}
       onPrepare={() => void action({ action: "prepare", jobId: selected.id })}
       onApplications={onOpenApplications}
     />
@@ -313,12 +349,15 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
         <Chip on={filter.remoteOnly} onClick={() => set({ remoteOnly: !filter.remoteOnly })}>Лише remote</Chip>
         <Chip on={filter.salary} onClick={() => set({ salary: !filter.salary })}>Із зарплатою</Chip>
         <Chip on={filter.hideFlagged} onClick={() => set({ hideFlagged: !filter.hideFlagged })}>Без прапорців</Chip>
-        <Chip on={filter.viewed} onClick={() => set({ viewed: !filter.viewed })}>+ переглянуті</Chip>
-        {segment === "matches" ? <Chip on={filter.includeReview} onClick={() => set({ includeReview: !filter.includeReview })}>+ на перевірку</Chip> : null}
+        {segment !== "engineering" ? <Chip on={filter.includeReview} onClick={() => set({ includeReview: !filter.includeReview })}>+ на перевірку</Chip> : null}
+        {segment === "startups" ? <Chip on={filter.includeOther} onClick={() => set({ includeOther: !filter.includeOther })}>+ інші інженерні</Chip> : null}
         <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" aria-expanded={more} aria-controls="inbox-more" onClick={() => setMore((v) => !v)}>
           <SlidersHorizontal size={13} /> Ще фільтри{extra ? ` (${extra})` : ""}
         </Button>
-        <div role="group" aria-label="Сортування" className="flex flex-wrap gap-1.5 lg:ml-auto">
+        <div role="group" aria-label="Показувати" className="flex flex-wrap gap-1.5 lg:ml-auto">
+          {INBOX_SHOW.map((show) => <Chip key={show} on={filter.show === show} onClick={() => set({ show })}>{SHOW_LABEL[show]}</Chip>)}
+        </div>
+        <div role="group" aria-label="Сортування" className="flex flex-wrap gap-1.5">
           {FEED_SORTS.map((sort) => <Chip key={sort} on={filter.sort === sort} onClick={() => set({ sort })}>{SORT_LABEL[sort]}</Chip>)}
         </div>
       </div>
@@ -345,7 +384,7 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
         <div>
           {query.isPending ? <><LoadingStatus /><InboxRowSkeletons count={10} /></> : null}
           {!query.isPending && !query.error && jobs.length === 0 && !hasNextPage ? (
-            <p className="text-sm text-(--muted)">Тут порожньо. Спробуй інший сегмент, «+ переглянуті» або менше фільтрів.</p>
+            <p className="text-sm text-(--muted)">Тут порожньо. Спробуй інший сегмент, «Усі» замість «Нові» або менше фільтрів.</p>
           ) : null}
           <ul className="space-y-1.5" aria-label="Вакансії">
             {jobs.map((job) => (

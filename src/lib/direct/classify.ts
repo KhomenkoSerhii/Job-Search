@@ -1,4 +1,5 @@
 import profile from "../../../research/ua-companies/matching-profile.json" with { type: "json" };
+import { placeOf } from "./flags.ts";
 import type { JobClass, JobFlag, JobRole, Region, Salary, Seniority } from "./types.ts";
 
 // Regex classification of a vacancy for the Feed. Pure and total: anything it
@@ -97,11 +98,16 @@ export function classifyJob(input: { title: string; description: string; locatio
   const seniority = SENIORITY_RULES.find(([, re]) => re.test(title))?.[0] ?? null;
   const where = `${locations.join(" | ")} ${description}`;
   const regions = [...new Set(REGION_RULES.filter(([, re]) => re.test(where)).map(([region]) => region))];
-  const openToUa = regions.some((r) => OPEN.includes(r))
-    ? true
-    : regions.length || flags.some((f) => f.kind === "location")
+  // The location list and flags outrank the description, where "customers worldwide" says nothing about hiring.
+  const place = placeOf(locations);
+  const openToUa =
+    place === "outside" || flags.some((f) => f.kind === "location")
       ? false
-      : null;
+      : place === "inside" || regions.some((r) => OPEN.includes(r))
+        ? true
+        : regions.length
+          ? false
+          : null;
   const stack = STACK.filter((t) => t.re.test(`${title}. ${description}`)).map((t) => t.name);
   return { role, seniority, regions, openToUa, salary: salaryOf(description), stack };
 }

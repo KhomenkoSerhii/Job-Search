@@ -107,8 +107,10 @@ describe("InboxTab", () => {
     segment = "startups";
     await render();
     expect(calls("/api/direct/inbox")[0]).toContain("segment=startups");
-    await click(button(/переглянуті/));
-    expect(calls("/api/direct/inbox").at(-1)).toContain("viewed=1");
+    await click(button(/^Переглянуті$/));
+    expect(calls("/api/direct/inbox").at(-1)).toContain("show=viewed");
+    await click(button(/інші інженерні/));
+    expect(calls("/api/direct/inbox").at(-1)).toContain("includeOther=1");
   });
 
   it("hides a row, selects the next one, and brings it back on undo", async () => {
@@ -142,10 +144,37 @@ describe("InboxTab", () => {
     expect(JSON.parse(localStorage.getItem("jobSearchBuilder.status.v1")!)["https://acme.example/a"].status).toBe("star");
     await key("Enter");
     expect(open).toHaveBeenCalledWith("https://acme.example/a", "_blank", "noopener,noreferrer");
+    await key("KeyJ");
+    await key("KeyK");
     await key("KeyH", container.querySelector('input[aria-label="Пошук у вхідних"]')!);
     expect(rows()).toHaveLength(3);
     await key("KeyH");
     expect(rows()).toEqual(["Job b", "Job c"]);
+  });
+
+  it("marks a vacancy as viewed when it is opened, keeps its row, and can still hide it", async () => {
+    await render();
+    const link = [...container.querySelectorAll("a")].find((a) => /Відкрити/.test(a.textContent ?? ""))!;
+    link.addEventListener("click", (e) => e.preventDefault());
+    await click(link);
+    expect(posts()).toEqual([["/api/direct", { action: "viewed", jobId: "a", viewed: true }]]);
+    expect(rows()).toEqual(["Job a", "Job b", "Job c"]);
+    expect(container.querySelector("[data-inbox-row]")?.textContent).toContain("Переглянуто");
+    await click(link);
+    expect(posts()).toHaveLength(1);
+    await key("KeyH");
+    expect(rows()).toEqual(["Job b", "Job c"]);
+  });
+
+  it("only changes the label in the list of all vacancies", async () => {
+    localStorage.setItem("jobSearchBuilder.inbox.filter.v1", JSON.stringify({ show: "all" }));
+    await render();
+    await key("KeyH");
+    expect(rows()).toEqual(["Job a", "Job b", "Job c"]);
+    expect(container.querySelector("[data-inbox-row]")?.textContent).toContain("Переглянуто");
+    await click(button(/^Зняти позначку/));
+    expect(container.querySelector("[data-inbox-row]")?.textContent).not.toContain("Переглянуто");
+    expect(posts().map(([, body]) => body.viewed)).toEqual([true, false]);
   });
 
   it("asks before removing a job that has moved on the Board", async () => {
