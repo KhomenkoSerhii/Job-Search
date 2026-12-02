@@ -15,6 +15,7 @@ import type { StatusMap } from "@/lib/types";
 import { DirectLogin } from "./DirectLogin";
 import { InboxDetail } from "./InboxDetail";
 import { salaryText } from "./labels";
+import { MatchScore } from "./MatchScore";
 import { directKeys, useDirectData, useScanPump } from "./useDirectData";
 import { useDirectNotifier } from "./useDirectNotifier";
 import { useInbox } from "./useInbox";
@@ -91,7 +92,7 @@ function Row({ job, selected, isNew, starred, onSelect }: { job: InboxJob; selec
           {job.viewed ? <span className="job-viewed mr-1.5"><Eye size={11} className="inline shrink-0" aria-hidden /> Переглянуто</span> : null}{job.company}{job.locations.length ? ` · ${job.locations.slice(0, 2).join(", ")}` : ""}</span>
         <span className="flex shrink-0 gap-2.5">
           {job.salary ? <span className="font-semibold text-(--ok-strong)">{salaryText(job.salary)}</span> : null}
-          {job.score != null ? <span className="font-mono font-semibold text-(--fg)" title="Оцінка збігу"><span className="sr-only">Оцінка збігу </span>{job.score}/100</span> : null}
+          {job.score != null ? <MatchScore score={job.score} /> : null}
         </span>
       </span>
     </button>

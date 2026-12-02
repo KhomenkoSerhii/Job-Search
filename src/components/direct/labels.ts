@@ -19,3 +19,9 @@ export function salaryText(s: Salary): string {
   const n = (v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v));
   return `${s.currency} ${n(s.min ?? 0)}${s.max ? `–${n(s.max)}` : '+'} / ${PERIOD[s.period]}`;
 }
+
+/** OKLCH hue of a match score: red (25) at 25 points or less, through yellow, to green (145) at 85 or more. */
+export function scoreHue(score: number): number {
+  const share = Math.min(1, Math.max(0, (score - 25) / 60));
+  return Math.round(25 + share * 120);
+}
