@@ -13,6 +13,8 @@ const JOBS = [
   job("two", { openToUa: null }),
   job("long", { title: "Frontend Engineer long title that is much wider than a phone screen for a fintech platform team" }),
   job("seen", { viewed: true }),
+  // The whole score scale, so the contrast scan sees every colour.
+  ...[25, 35, 45, 55, 67, 75, 85, 100].map((score) => job(`score${score}`, { score })),
   ...Array.from({ length: 18 }, (_, i) => job(`n${i}`, { matchKind: "skip", score: null })),
 ];
 
