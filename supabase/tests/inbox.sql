@@ -77,3 +77,7 @@ select pg_temp.check(pg_temp.ids('{"segment":"engineering","openToUa":true}')=''
 update direct_jobs set stack = '{AI-native,React}' where id = 'i1';
 select pg_temp.check(pg_temp.ids('{"segment":"matches","aiNative":true}')='i1','aiNative');
 select pg_temp.check(pg_temp.ids('{"segment":"matches","aiNative":true,"remoteOnly":true}')='','aiNative and remoteOnly');
+
+-- 0013: the match score is listed
+update direct_jobs set match = '{"kind":"match","score":71}' where id = 'i1';
+select pg_temp.check((direct_inbox('{"segment":"matches","aiNative":true,"q":"InboxCo"}', null, 1)->'jobs'->0->>'score')='71','score in the list');

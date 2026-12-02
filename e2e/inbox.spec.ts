@@ -6,14 +6,14 @@ import { THEME_KEY, seedStorage } from "./helpers";
 const job = (id: string, extra = {}) => ({
   id, sourceId: "s", company: "Acme", title: `Frontend Engineer ${id}`, url: `https://example.com/${id}`, applyUrl: "", locations: ["Remote, Europe"],
   published: "2026-11-20", postedAt: "2026-11-20T00:00:00+00:00", firstSeen: "2026-12-01T10:00:00.000Z", role: "frontend", seniority: "senior",
-  regions: ["europe"], openToUa: true, salary: null, stack: ["React", "TypeScript"], flags: [], remote: "remote", viewed: false, matchKind: "match", ...extra,
+  regions: ["europe"], openToUa: true, salary: null, stack: ["React", "TypeScript"], flags: [], remote: "remote", viewed: false, matchKind: "match", score: 71, ...extra,
 });
 const JOBS = [
   job("one", { salary: { min: 5000, max: 7000, currency: "USD", period: "month" }, flags: [{ kind: "location", evidence: "Must be based in the EU" }] }),
   job("two", { openToUa: null }),
   job("long", { title: "Frontend Engineer long title that is much wider than a phone screen for a fintech platform team" }),
   job("seen", { viewed: true }),
-  ...Array.from({ length: 18 }, (_, i) => job(`n${i}`, { matchKind: "skip" })),
+  ...Array.from({ length: 18 }, (_, i) => job(`n${i}`, { matchKind: "skip", score: null })),
 ];
 
 async function mockApi(page: Page) {
@@ -21,7 +21,7 @@ async function mockApi(page: Page) {
     const url = route.request().url();
     if (url.includes("/api/direct/inbox")) return route.fulfill({ json: { jobs: JOBS, nextCursor: null, counts: { matches: 20, engineering: 8, startups: 1 } } });
     if (url.includes("action=job")) {
-      return route.fulfill({ json: { id: "one", description: "We build things.\n".repeat(60), match: { kind: "match", reason: "React in the title", evidence: ["React 19 and TypeScript"] } } });
+      return route.fulfill({ json: { id: "one", description: "We build things.\n".repeat(60), match: { kind: "match", score: 71, reason: "React in the title", evidence: ["React 19 and TypeScript"] } } });
     }
     if (url.includes("action=version")) return route.fulfill({ json: { revision: 1 } });
     if (route.request().method() === "POST") return route.fulfill({ json: { ok: true } });

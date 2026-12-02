@@ -89,7 +89,10 @@ function Row({ job, selected, isNew, starred, onSelect }: { job: InboxJob; selec
       <span className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-(--muted)">
         <span className="min-w-0 truncate">
           {job.viewed ? <span className="job-viewed mr-1.5"><Eye size={11} className="inline shrink-0" aria-hidden /> Переглянуто</span> : null}{job.company}{job.locations.length ? ` · ${job.locations.slice(0, 2).join(", ")}` : ""}</span>
-        {job.salary ? <span className="shrink-0 font-semibold text-(--ok-strong)">{salaryText(job.salary)}</span> : null}
+        <span className="flex shrink-0 gap-2.5">
+          {job.salary ? <span className="font-semibold text-(--ok-strong)">{salaryText(job.salary)}</span> : null}
+          {job.score != null ? <span className="font-mono font-semibold text-(--fg)" title="Оцінка збігу"><span className="sr-only">Оцінка збігу </span>{job.score}/100</span> : null}
+        </span>
       </span>
     </button>
   );
