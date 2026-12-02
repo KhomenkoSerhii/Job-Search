@@ -72,3 +72,8 @@ select pg_temp.check(pg_temp.ids('{"segment":"startups","includeOther":true}')='
 select pg_temp.check(pg_temp.ids('{"segment":"matches","openToUa":true}')='i1','openToUa drops flagged matches');
 select pg_temp.check(pg_temp.ids('{"segment":"startups","openToUa":true}')='','openToUa drops flagged startups');
 select pg_temp.check(pg_temp.ids('{"segment":"engineering","openToUa":true}')='','openToUa drops flagged engineering rows');
+
+-- 0012: AI-native roles; combined with other filters by AND
+update direct_jobs set stack = '{AI-native,React}' where id = 'i1';
+select pg_temp.check(pg_temp.ids('{"segment":"matches","aiNative":true}')='i1','aiNative');
+select pg_temp.check(pg_temp.ids('{"segment":"matches","aiNative":true,"remoteOnly":true}')='','aiNative and remoteOnly');

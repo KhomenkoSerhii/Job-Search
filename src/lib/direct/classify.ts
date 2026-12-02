@@ -1,4 +1,5 @@
 import profile from "../../../research/ua-companies/matching-profile.json" with { type: "json" };
+import { AI_NATIVE, isAiNative } from "./ai-native.ts";
 import { placeOf } from "./flags.ts";
 import type { JobClass, JobFlag, JobRole, Region, Salary, Seniority } from "./types.ts";
 
@@ -15,7 +16,7 @@ const ROLE_RULES: [JobRole, RegExp][] = [
   ["backend", /back[ -]?end|server[ -]side/i],
   ["frontend", /\b(react|angular|vue|svelte|next\.?js|javascript|typescript|web (?:developer|engineer))\b/i],
   ["backend", /\b(node(?:\.?js)?|python|java|golang|ruby|rails|php|scala|elixir|rust|kotlin)\b|(?:^|[^a-z0-9])(?:c#|\.net)(?![a-z0-9])/i],
-  ["general", /\b(software|application|platform|product)\s+(engineer|developer)\b|\b(developer|programmer)\b/i],
+  ["general", /\b(software|application|platform|product|AI)\s+(engineer|developer)\b|\b(AI|LLM)[- ]native\b.*\bengineer\b|\b(developer|programmer)\b/i],
 ];
 
 const SENIORITY_RULES: [Seniority, RegExp][] = [
@@ -109,5 +110,6 @@ export function classifyJob(input: { title: string; description: string; locatio
           ? false
           : null;
   const stack = STACK.filter((t) => t.re.test(`${title}. ${description}`)).map((t) => t.name);
+  if (isAiNative(title, description)) stack.unshift(AI_NATIVE);
   return { role, seniority, regions, openToUa, salary: salaryOf(description), stack };
 }

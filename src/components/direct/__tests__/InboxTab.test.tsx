@@ -109,6 +109,8 @@ describe("InboxTab", () => {
     expect(calls("/api/direct/inbox")[0]).toContain("segment=startups");
     await click(button(/^Переглянуті$/));
     expect(calls("/api/direct/inbox").at(-1)).toContain("show=viewed");
+    await click(button(/^AI-native$/));
+    expect(calls("/api/direct/inbox").at(-1)).toContain("aiNative=1");
     await click(button(/інші інженерні/));
     expect(calls("/api/direct/inbox").at(-1)).toContain("includeOther=1");
   });
@@ -118,7 +120,7 @@ describe("InboxTab", () => {
     await click(button(/^Сховати/));
     expect(rows()).toEqual(["Job b", "Job c"]);
     expect(current()).toBe("Job b");
-    expect(container.textContent).toContain("React-збіги 2");
+    expect(container.textContent).toContain("Збіги 2");
     expect(posts()).toEqual([["/api/direct", { action: "viewed", jobId: "a", viewed: true }]]);
     await click(button(/^Повернути/));
     expect(rows()).toEqual(["Job a", "Job b", "Job c"]);

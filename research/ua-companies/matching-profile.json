@@ -11,7 +11,8 @@
       "Frontend / Front-end / Front end / UI / Web Engineer with React or Next.js",
       "Software Engineer with substantive React frontend responsibilities",
       "Full-stack with substantive React frontend responsibilities",
-      "Backend-titled roles only when the actual responsibilities emphasize React frontend work"
+      "Backend-titled roles only when the actual responsibilities emphasize React frontend work",
+      "AI-native engineer (by title: AI / AI Product / Applied AI / AI-native / agentic engineer) with TypeScript, JavaScript, Node.js, React or Next.js"
     ],
     "insufficient_evidence": [
       "React only mentioned as optional exposure in a predominantly backend role",
@@ -169,7 +170,7 @@
   },
   "matching_policy": {
     "mode": "technology_and_frontend_responsibilities_with_remote_preference",
-    "primary_gate": "React or Next.js must be used or required for frontend work; framework-unspecified frontend roles go to review.",
+    "primary_gate": "React or Next.js must be used or required for frontend work, or the title must be an AI-native role using the CV stack; framework-unspecified frontend roles go to review.",
     "backend_gate": "Full-stack and backend-titled jobs require substantive frontend responsibilities involving React or Next.js. Backend stack overlap alone is insufficient.",
     "ranking": "Rank by primary frontend overlap, then backend/UI/testing/delivery/integration overlap. Missing individual CV technologies is not a rejection.",
     "require_all_cv_technologies": false,
