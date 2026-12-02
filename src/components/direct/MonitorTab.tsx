@@ -44,7 +44,7 @@ export default function MonitorTab(){
    <p className="text-sm">Перевірки працюють на сервері кожні ~10 хв, навіть коли вкладка закрита. ATS-джерела — раз на {data.settings.intervalMinutes} хв, сайти компаній — раз на 12 год.</p>
    <div className="flex flex-wrap gap-3 text-xs">{Object.entries(issueLabels).map(([key,label])=><span key={key}>{label}: {data.sources.filter(s=>s.status!=='ok'&&s.error&&sourceIssue(s.error)===key).length}</span>)}</div>
    <p className="text-xs text-(--muted)">Ці помилки означають, що вакансії не вдалося отримати, а не що їх немає. Для сайтів без парсера потрібне окреме підключення. Лічильник повного обходу — результат того обходу; поточні стани можуть змінюватися.</p>
-   <p className="text-xs text-(--muted)">Сповіщення діють, поки відкриті Прямі, Стартапи або Монітор. Фонові перевірки працюють на сервері. Першість серед усіх кандидатів гарантувати неможливо.</p>
+   <p className="text-xs text-(--muted)">Сповіщення діють, поки відкриті Вхідні (крім Стрічки) або Монітор. Фонові перевірки працюють на сервері. Першість серед усіх кандидатів гарантувати неможливо.</p>
   </Panel>
   <FullScanPanel scan={data.lanes.main} progress={data.progress.main} busy={busy} title="Повний обхід бази" description="Старі вакансії видаляються, усі ввімкнені компанії скануються заново партіями до 40. Стартапи не зачіпаються. Подача заявок на паузі." startLabel="Просканувати всю базу" onAction={a=>void action({action:a})}/>
   <TickLog ticks={data.ticks}/>

@@ -370,7 +370,7 @@ function escapeLike(q: string): string {
   return q.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
-function toListJob(row: Row): Omit<FeedJob, "role" | "postedAt"> {
+function toListJob(row: Row): Omit<FeedJob, "role"> {
   return {
     id: row.id,
     sourceId: row.source_id,
@@ -381,6 +381,7 @@ function toListJob(row: Row): Omit<FeedJob, "role" | "postedAt"> {
     locations: row.locations ?? [],
     published: row.published ?? null,
     firstSeen: ts(row.first_seen) ?? "",
+    postedAt: ts(row.posted_at),
     seniority: row.seniority ?? null,
     regions: row.regions ?? [],
     openToUa: row.open_to_ua ?? null,
@@ -399,10 +400,10 @@ export async function feed(filter: FeedFilter, cursor: FeedCursor | null, limit:
       p_limit: limit,
     }),
   ) as { total: number; jobs: Row[] };
-  return { total: Number(res.total), jobs: res.jobs.map((row) => ({ ...toListJob(row), postedAt: ts(row.posted_at), role: row.role })) };
+  return { total: Number(res.total), jobs: res.jobs.map((row) => ({ ...toListJob(row), role: row.role })) };
 }
 
-/** One page of an Inbox segment (no descriptions), newest first, with the counts of all segments. */
+/** One page of an Inbox segment (no descriptions), newest first by the chosen date, with the counts of all segments. */
 export async function inbox(filter: InboxFilter, cursor: FeedCursor | null, limit: number): Promise<{ jobs: InboxJob[]; counts: InboxCounts }> {
   const res = check(
     await client().rpc("direct_inbox", {

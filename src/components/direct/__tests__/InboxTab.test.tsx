@@ -1,0 +1,190 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { QueryClientProvider, notifyManager } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "@/hooks/useI18n";
+import { MotionProvider } from "@/components/layout/MotionProvider";
+import { makeQueryClient } from "@/components/QueryProvider";
+import InboxTab from "../InboxTab";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+notifyManager.setScheduler((cb) => cb());
+
+const job = (id: string, extra = {}) => ({
+  id, sourceId: "s", company: "Acme", title: `Job ${id}`, url: `https://acme.example/${id}`, applyUrl: "", locations: ["Remote"],
+  published: "2026-11-20", postedAt: "2026-11-20T00:00:00+00:00", firstSeen: "2026-12-01T10:00:00.000Z", role: "frontend", seniority: null,
+  regions: [], openToUa: true, salary: null, stack: ["React"], flags: [], remote: "remote", viewed: false, matchKind: "match", ...extra,
+});
+const snapshot = { revision: 1, sources: [], jobs: [], applications: [], lanes: { main: null, startups: null } };
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+let container: HTMLDivElement;
+let root: Root;
+let fetchMock: ReturnType<typeof vi.fn>;
+let open: ReturnType<typeof vi.fn>;
+let viewedStatus: number;
+let letterReply: () => Response;
+let wide: boolean;
+
+const calls = (prefix: string) => fetchMock.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith(prefix));
+const posts = () => fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "POST").map(([u, init]) => [String(u), JSON.parse(String((init as RequestInit).body))]);
+const rows = () => [...container.querySelectorAll("[data-inbox-row]")].map((r) => /Job [a-c]/.exec(r.textContent ?? "")?.[0]);
+const current = () => /Job [a-c]/.exec(container.querySelector('[aria-current="true"]')?.textContent ?? "")?.[0];
+const button = (label: RegExp) => [...document.querySelectorAll("button")].find((b) => label.test((b.textContent ?? "").trim()))!;
+const click = (el: HTMLElement) => act(async () => { el.click(); });
+const key = (code: string, target: EventTarget = document.body) => act(async () => { target.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true })); });
+
+async function render() {
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <I18nProvider><MotionProvider><InboxTab onOpenApplications={() => {}} /></MotionProvider></I18nProvider>
+      </QueryClientProvider>,
+    );
+  });
+}
+
+beforeEach(() => {
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, String(v)),
+    removeItem: (k: string) => void store.delete(k),
+    clear: () => store.clear(),
+  });
+  viewedStatus = 200;
+  wide = true;
+  letterReply = () => reply({ letter: "Dear Acme" });
+  fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith("/api/direct/inbox")) return reply({ jobs: [job("a"), job("b"), job("c", { matchKind: "review" })], nextCursor: null, counts: { matches: 3, engineering: 8, startups: 1 } });
+    if (url.startsWith("/api/cover-letter")) return letterReply();
+    if (url.includes("action=job")) return reply({ id: "x", description: "Full description", match: { kind: "match", reason: "React in the title", evidence: ["React 19"] } });
+    if (init?.method === "POST") return reply(viewedStatus === 200 ? { ok: true } : { error: "db down" }, viewedStatus);
+    return reply(snapshot);
+  });
+  open = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("open", open);
+  vi.stubGlobal("matchMedia", () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+describe("InboxTab", () => {
+  it("lists a segment with counts and shows the first row with its match reason and description", async () => {
+    await render();
+    expect(calls("/api/direct/inbox")[0]).toMatch(/openToUa=1.*sort=posted.*segment=matches/);
+    expect(rows()).toEqual(["Job a", "Job b", "Job c"]);
+    expect(current()).toBe("Job a");
+    expect(container.textContent).toContain("Усі інженерні 8");
+    expect(container.textContent).toContain("React in the title");
+    expect(container.textContent).toContain("Full description");
+  });
+
+  it("refetches when the segment or a filter changes", async () => {
+    await render();
+    await click(button(/^Стартапи/));
+    expect(calls("/api/direct/inbox").at(-1)).toContain("segment=startups");
+    await click(button(/переглянуті/));
+    expect(calls("/api/direct/inbox").at(-1)).toContain("viewed=1");
+  });
+
+  it("hides a row, selects the next one, and brings it back on undo", async () => {
+    await render();
+    await click(button(/^Сховати/));
+    expect(rows()).toEqual(["Job b", "Job c"]);
+    expect(current()).toBe("Job b");
+    expect(container.textContent).toContain("React-збіги 2");
+    expect(posts()).toEqual([["/api/direct", { action: "viewed", jobId: "a", viewed: true }]]);
+    await click(button(/^Повернути/));
+    expect(rows()).toEqual(["Job a", "Job b", "Job c"]);
+    expect(current()).toBe("Job a");
+    expect(posts().at(-1)).toEqual(["/api/direct", { action: "viewed", jobId: "a", viewed: false }]);
+  });
+
+  it("puts the row back and reports the error when hiding fails", async () => {
+    viewedStatus = 500;
+    await render();
+    await click(button(/^Сховати/));
+    expect(rows()).toEqual(["Job a", "Job b", "Job c"]);
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("db down");
+  });
+
+  it("works from the keyboard by physical key, but not while typing", async () => {
+    await render();
+    await key("KeyJ");
+    expect(current()).toBe("Job b");
+    await key("ArrowUp");
+    expect(current()).toBe("Job a");
+    await key("KeyS");
+    expect(JSON.parse(localStorage.getItem("jobSearchBuilder.status.v1")!)["https://acme.example/a"].status).toBe("star");
+    await key("Enter");
+    expect(open).toHaveBeenCalledWith("https://acme.example/a", "_blank", "noopener,noreferrer");
+    await key("KeyH", container.querySelector('input[aria-label="Пошук у вхідних"]')!);
+    expect(rows()).toHaveLength(3);
+    await key("KeyH");
+    expect(rows()).toEqual(["Job b", "Job c"]);
+  });
+
+  it("asks before removing a job that has moved on the Board", async () => {
+    localStorage.setItem("jobSearchBuilder.status.v1", JSON.stringify({ "https://acme.example/a": { status: "interview", ts: 1 } }));
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal("confirm", confirm);
+    await render();
+    await click(button(/У Борді/));
+    expect(confirm).toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem("jobSearchBuilder.status.v1")!)["https://acme.example/a"].status).toBe("interview");
+  });
+
+  it("writes a letter from the description and keeps it when the selection moves", async () => {
+    await render();
+    await click(button(/^Лист/));
+    expect(posts()[0]).toEqual(["/api/cover-letter", expect.objectContaining({ title: "Job a", description: "Full description", lang: "en" })]);
+    expect(container.textContent).toContain("Dear Acme");
+    await key("KeyJ");
+    expect(container.textContent).not.toContain("Dear Acme");
+    await key("KeyK");
+    expect(container.textContent).toContain("Dear Acme");
+  });
+
+  it("shows the letter error in place", async () => {
+    letterReply = () => reply({ error: "Заповни профіль кандидата" }, 400);
+    await render();
+    await click(button(/^Лист/));
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Заповни профіль");
+  });
+
+  it("offers to prepare an application for matches only", async () => {
+    await render();
+    expect(button(/Підготувати заявку/)).toBeTruthy();
+    await key("KeyJ");
+    await key("KeyJ");
+    expect(current()).toBe("Job c");
+    expect(button(/Підготувати заявку/)).toBeUndefined();
+  });
+
+  it("opens the details over the list on a narrow screen and goes back", async () => {
+    wide = false;
+    await render();
+    await click([...container.querySelectorAll<HTMLElement>("[data-inbox-row]")][1]);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Job b");
+    await click(button(/Назад/));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("shows the login form on 401", async () => {
+    fetchMock.mockImplementation(async () => reply({ error: "Потрібен вхід" }, 401));
+    await render();
+    expect(container.querySelector('input[type="password"]')).not.toBeNull();
+  });
+});

@@ -18,7 +18,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     const body: InboxPage = {
       jobs,
       counts,
-      nextCursor: jobs.length === INBOX_PAGE && last ? encodeCursor({ firstSeen: last.firstSeen, id: last.id }) : null,
+      nextCursor: jobs.length === INBOX_PAGE && last ? encodeCursor({ firstSeen: last.firstSeen, id: last.id, postedAt: last.postedAt ?? last.firstSeen }) : null,
     };
     return NextResponse.json(body, { headers: NO_STORE });
   } catch (e) {

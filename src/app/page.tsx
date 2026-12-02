@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+const InboxTab = dynamic(() => import("@/components/direct/InboxTab"));
 const DirectTab = dynamic(() => import("@/components/direct/DirectTab"));
 const StartupsTab = dynamic(() => import("@/components/direct/StartupsTab"));
 const FeedTab = dynamic(() => import("@/components/direct/FeedTab"));
@@ -34,9 +35,9 @@ interface Nav {
   section: SectionId;
   view: string | null;
 }
-const DEFAULT_NAV: Nav = { section: "inbox", view: "direct" };
+const DEFAULT_NAV: Nav = { section: "inbox", view: "all" };
 const KEY_LEGACY_TAB = "jobSearchBuilder.activeTab.v1";
-const DEFAULT_VIEWS: Record<SectionId, string | null> = { inbox: "direct", board: "kanban", search: "google", monitor: null };
+const DEFAULT_VIEWS: Record<SectionId, string | null> = { inbox: "all", board: "kanban", search: "google", monitor: null };
 
 function writeNavToUrl(nav: Nav) {
   const { tab, view } = navParams(nav.section, nav.view);
@@ -233,9 +234,14 @@ export default function Home() {
                 <Tabs
                   label={t("sections.inbox")}
                   variant="underline"
-                  active={views.inbox ?? "direct"}
+                  active={views.inbox ?? "all"}
                   onChange={setView}
                   tabs={[
+                    {
+                      id: "all",
+                      label: icon(<Inbox size={14} className="inline shrink-0" />, t("views.all")),
+                      content: navReady && section === "inbox" && view === "all" ? <InboxTab onOpenApplications={openApplications} /> : null,
+                    },
                     {
                       id: "direct",
                       label: icon(<Zap size={14} className="inline shrink-0" />, t("views.direct")),

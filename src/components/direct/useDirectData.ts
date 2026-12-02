@@ -12,6 +12,7 @@ export const directKeys = {
   all: ["direct"] as const,
   snapshot: ["direct", "snapshot"] as const,
   version: ["direct", "version"] as const,
+  inbox: ["direct", "inbox"] as const,
   job: (id: string) => ["direct", "job", id] as const,
 };
 

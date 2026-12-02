@@ -5,7 +5,7 @@ export const SECTION_IDS = ["inbox", "board", "search", "monitor"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 export const SUB_VIEWS = {
-  inbox: ["direct", "startups", "feed"],
+  inbox: ["all", "direct", "startups", "feed"],
   board: ["kanban", "applications"],
   search: ["google", "jobs", "threads"],
   monitor: [],

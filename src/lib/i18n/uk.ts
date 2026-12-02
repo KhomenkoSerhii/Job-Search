@@ -8,6 +8,7 @@ const uk: Record<string, string> = {
   "sections.board": "Борд",
   "sections.search": "Пошук",
   "sections.monitor": "Монітор",
+  "views.all": "Усі",
   "views.direct": "Прямі",
   "views.startups": "Стартапи",
   "views.feed": "Стрічка",

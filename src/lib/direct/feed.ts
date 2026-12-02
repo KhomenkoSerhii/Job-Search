@@ -11,9 +11,7 @@ export const FEED_SENIORITY = ["junior", "mid", "senior", "lead"] as const satis
 export const FEED_SORTS = ["posted", "found"] as const;
 export type FeedSort = (typeof FEED_SORTS)[number];
 
-/** Filters shared by the Feed and the Inbox. */
-export interface ListFilter { q: string; roles: JobRole[]; seniority: Seniority[]; openToUa: boolean; salary: boolean; stack: string[] }
-export interface FeedFilter extends ListFilter { sort: FeedSort }
+export interface FeedFilter { q: string; roles: JobRole[]; seniority: Seniority[]; openToUa: boolean; salary: boolean; stack: string[]; sort: FeedSort }
 export const DEFAULT_FEED_FILTER: FeedFilter = { q: "", roles: [], seniority: [], openToUa: true, salary: false, stack: [], sort: "posted" };
 
 /** postedAt is the key of the "posted" sort (the found date when the publish date is unknown). */
@@ -52,6 +50,7 @@ export const feedQuerySchema = z.object({
   openToUa: z.enum(["0", "1"]).optional(),
   salary: z.enum(["0", "1"]).optional(),
   stack: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  sort: z.enum(FEED_SORTS).default("posted"),
   cursor: z.string().max(400).optional(),
 });
 
@@ -64,26 +63,21 @@ export function feedQueryInput(params: URLSearchParams) {
     openToUa: params.get("openToUa") ?? undefined,
     salary: params.get("salary") ?? undefined,
     stack: params.getAll("stack"),
+    sort: params.get("sort") ?? undefined,
     cursor: params.get("cursor") ?? undefined,
   };
 }
 
-export function toListFilter(q: z.infer<typeof feedQuerySchema>): ListFilter {
-  return { q: q.q, roles: q.role, seniority: q.seniority, openToUa: q.openToUa === "1", salary: q.salary === "1", stack: q.stack };
+export function toFeedFilter(q: z.infer<typeof feedQuerySchema>): FeedFilter {
+  return { q: q.q, roles: q.role, seniority: q.seniority, openToUa: q.openToUa === "1", salary: q.salary === "1", stack: q.stack, sort: q.sort };
 }
 
 export function parseFeedQuery(params: URLSearchParams): { filter: FeedFilter; cursor: FeedCursor | null } {
-  const q = feedQuerySchema.extend({ sort: z.enum(FEED_SORTS).default("posted") }).parse({ ...feedQueryInput(params), sort: params.get("sort") ?? undefined });
-  return { filter: { ...toListFilter(q), sort: q.sort }, cursor: q.cursor ? decodeCursor(q.cursor) : null };
+  const q = feedQuerySchema.parse(feedQueryInput(params));
+  return { filter: toFeedFilter(q), cursor: q.cursor ? decodeCursor(q.cursor) : null };
 }
 
 export function feedSearchParams(filter: FeedFilter, cursor: string | null): URLSearchParams {
-  const params = listSearchParams(filter, cursor);
-  params.set("sort", filter.sort);
-  return params;
-}
-
-export function listSearchParams(filter: ListFilter, cursor: string | null): URLSearchParams {
   const params = new URLSearchParams();
   if (filter.q.trim()) params.set("q", filter.q.trim());
   for (const role of filter.roles) params.append("role", role);
@@ -91,6 +85,7 @@ export function listSearchParams(filter: ListFilter, cursor: string | null): URL
   if (filter.openToUa) params.set("openToUa", "1");
   if (filter.salary) params.set("salary", "1");
   for (const tech of filter.stack) params.append("stack", tech);
+  params.set("sort", filter.sort);
   if (cursor) params.set("cursor", cursor);
   return params;
 }

@@ -3,8 +3,8 @@ import { navParams, resolveNav } from "../sections";
 
 describe("resolveNav", () => {
   it("defaults to the inbox with its first view", () => {
-    expect(resolveNav(null, null)).toEqual({ section: "inbox", view: "direct", resources: false });
-    expect(resolveNav("nope", null)).toEqual({ section: "inbox", view: "direct", resources: false });
+    expect(resolveNav(null, null)).toEqual({ section: "inbox", view: "all", resources: false });
+    expect(resolveNav("nope", null)).toEqual({ section: "inbox", view: "all", resources: false });
   });
   it("reads new section URLs and falls back to the section's default view", () => {
     expect(resolveNav("search", "threads")).toEqual({ section: "search", view: "threads", resources: false });
@@ -25,12 +25,12 @@ describe("resolveNav", () => {
     expect(resolveNav(tab, null)).toEqual({ section, view, resources: false });
   });
   it("ignores inherited Object.prototype keys as legacy tabs", () => {
-    const inboxDefault = { section: "inbox", view: "direct", resources: false };
+    const inboxDefault = { section: "inbox", view: "all", resources: false };
     expect(resolveNav("constructor", null)).toEqual(inboxDefault);
     expect(resolveNav("toString", null)).toEqual(inboxDefault);
   });
   it("opens the Resources dialog for the legacy resources tab", () => {
-    expect(resolveNav("resources", null)).toEqual({ section: "inbox", view: "direct", resources: true });
+    expect(resolveNav("resources", null)).toEqual({ section: "inbox", view: "all", resources: true });
   });
 });
 
