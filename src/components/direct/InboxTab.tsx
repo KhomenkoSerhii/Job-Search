@@ -6,15 +6,15 @@ import { ArrowLeft, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { CardSkeletons, LoadingStatus } from "@/components/ui/skeletons";
+import { InboxRowSkeletons, LoadingStatus, TextSkeleton } from "@/components/ui/skeletons";
 import { loadJSON, saveJSON, useLocalStorage } from "@/hooks/useLocalStorage";
 import { FEED_ROLES, FEED_SENIORITY, FEED_SORTS } from "@/lib/direct/feed";
-import { DEFAULT_INBOX_FILTER, INBOX_SEGMENTS, type InboxFilter, type InboxJob } from "@/lib/direct/inbox";
+import { DEFAULT_INBOX_FILTER, INBOX_SEGMENTS, type InboxFilter, type InboxJob, type InboxSegment } from "@/lib/direct/inbox";
 import type { DirectJob } from "@/lib/direct/types";
 import type { StatusMap } from "@/lib/types";
 import { DirectLogin } from "./DirectLogin";
-import { salaryText } from "./FeedJobCard";
 import { InboxDetail } from "./InboxDetail";
+import { salaryText } from "./labels";
 import { directKeys, useDirectData, useScanPump } from "./useDirectData";
 import { useDirectNotifier } from "./useDirectNotifier";
 import { useInbox } from "./useInbox";
@@ -68,7 +68,7 @@ function Row({ job, selected, isNew, starred, onSelect }: { job: InboxJob; selec
       aria-current={selected || undefined}
       onClick={onSelect}
       className={
-        "card-surface block w-full cursor-pointer scroll-my-2 px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:outline-none " +
+        "card-surface job-row block w-full cursor-pointer scroll-my-2 px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:outline-none " +
         (selected ? "shadow-[inset_3px_0_0_var(--accent)] [background:color-mix(in_srgb,var(--accent)_14%,var(--card))]" : "")
       }
     >
@@ -93,20 +93,26 @@ function Row({ job, selected, isNew, starred, onSelect }: { job: InboxJob; selec
   );
 }
 
-export default function InboxTab({ onOpenApplications }: { onOpenApplications: () => void }) {
+interface Props {
+  segment: InboxSegment;
+  onSegment: (segment: InboxSegment) => void;
+  onOpenApplications: () => void;
+}
+
+export default function InboxTab(props: Props) {
   const direct = useDirectData();
   useDirectNotifier(direct.data);
   useScanPump((["main", "startups"] as const).filter((lane) => direct.data?.lanes[lane]?.status === "running"));
   if (direct.needsLogin) return <DirectLogin onLogin={direct.login} error={direct.error} />;
-  return <InboxView direct={direct} onOpenApplications={onOpenApplications} />;
+  return <InboxView direct={direct} {...props} />;
 }
 
-function InboxView({ direct, onOpenApplications }: { direct: ReturnType<typeof useDirectData>; onOpenApplications: () => void }) {
+function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & { direct: ReturnType<typeof useDirectData> }) {
   const { data, busy, action } = direct;
   const queryClient = useQueryClient();
   const [stored, setFilter] = useLocalStorage<InboxFilter>(KEY_FILTER, DEFAULT_INBOX_FILTER);
-  // Filters saved before a field existed lack it.
-  const filter = useMemo<InboxFilter>(() => ({ ...DEFAULT_INBOX_FILTER, ...stored }), [stored]);
+  // Filters saved before a field existed lack it; the segment comes from the URL.
+  const filter = useMemo<InboxFilter>(() => ({ ...DEFAULT_INBOX_FILTER, ...stored, segment }), [stored, segment]);
   const [text, setText] = useState(filter.q);
   const [more, setMore] = useState(false);
   const [statusMap, setStatusMap] = useLocalStorage<StatusMap>(KEY_STATUS, {});
@@ -290,10 +296,10 @@ function InboxView({ direct, onOpenApplications }: { direct: ReturnType<typeof u
     <section aria-label="Вхідні">
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <div role="group" aria-label="Сегмент" className="flex flex-wrap gap-1.5">
-          {INBOX_SEGMENTS.map((segment) => (
-            <Chip key={segment} on={filter.segment === segment} onClick={() => set({ segment })}>
-              {SEGMENT_LABEL[segment]}
-              {counts ? ` ${counts[segment] - (segment === filter.segment ? hiddenHere : 0)}` : ""}
+          {INBOX_SEGMENTS.map((id) => (
+            <Chip key={id} on={id === segment} onClick={() => { setSelectedId(null); onSegment(id); }}>
+              {SEGMENT_LABEL[id]}
+              {counts ? ` ${counts[id] - (id === segment ? hiddenHere : 0)}` : ""}
             </Chip>
           ))}
         </div>
@@ -308,7 +314,7 @@ function InboxView({ direct, onOpenApplications }: { direct: ReturnType<typeof u
         <Chip on={filter.salary} onClick={() => set({ salary: !filter.salary })}>Із зарплатою</Chip>
         <Chip on={filter.hideFlagged} onClick={() => set({ hideFlagged: !filter.hideFlagged })}>Без прапорців</Chip>
         <Chip on={filter.viewed} onClick={() => set({ viewed: !filter.viewed })}>+ переглянуті</Chip>
-        {filter.segment === "matches" ? <Chip on={filter.includeReview} onClick={() => set({ includeReview: !filter.includeReview })}>+ на перевірку</Chip> : null}
+        {segment === "matches" ? <Chip on={filter.includeReview} onClick={() => set({ includeReview: !filter.includeReview })}>+ на перевірку</Chip> : null}
         <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" aria-expanded={more} aria-controls="inbox-more" onClick={() => setMore((v) => !v)}>
           <SlidersHorizontal size={13} /> Ще фільтри{extra ? ` (${extra})` : ""}
         </Button>
@@ -337,7 +343,7 @@ function InboxView({ direct, onOpenApplications }: { direct: ReturnType<typeof u
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div>
-          {query.isPending ? <><LoadingStatus /><CardSkeletons count={6} /></> : null}
+          {query.isPending ? <><LoadingStatus /><InboxRowSkeletons count={10} /></> : null}
           {!query.isPending && !query.error && jobs.length === 0 && !hasNextPage ? (
             <p className="text-sm text-(--muted)">Тут порожньо. Спробуй інший сегмент, «+ переглянуті» або менше фільтрів.</p>
           ) : null}
@@ -354,7 +360,7 @@ function InboxView({ direct, onOpenApplications }: { direct: ReturnType<typeof u
               </li>
             ))}
           </ul>
-          {isFetchingNextPage ? <div className="mt-2"><CardSkeletons count={2} /></div> : null}
+          {isFetchingNextPage ? <div className="mt-2"><InboxRowSkeletons count={2} /></div> : null}
           {hasNextPage ? (
             <Button className="mt-3" variant="outline" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
               {isFetchingNextPage ? "Завантажуємо…" : "Показати ще"}
@@ -362,6 +368,9 @@ function InboxView({ direct, onOpenApplications }: { direct: ReturnType<typeof u
           ) : null}
           <div ref={sentinel} aria-hidden />
         </div>
+        {query.isPending ? (
+          <div className="panel hidden p-4 lg:block"><TextSkeleton lines={8} /></div>
+        ) : null}
         {detail && !phoneOpen ? (
           <div className="panel sticky top-4 hidden max-h-[calc(100vh-2rem)] overflow-y-auto p-4 lg:block" tabIndex={0} role="region" aria-label="Деталі вакансії">
             {detail}

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/hooks/useI18n";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { makeQueryClient } from "@/components/QueryProvider";
+import type { InboxSegment } from "@/lib/direct/inbox";
 import InboxTab from "../InboxTab";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -26,6 +27,8 @@ let open: ReturnType<typeof vi.fn>;
 let viewedStatus: number;
 let letterReply: () => Response;
 let wide: boolean;
+let segment: InboxSegment;
+let onSegment: ReturnType<typeof vi.fn<(s: InboxSegment) => void>>;
 
 const calls = (prefix: string) => fetchMock.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith(prefix));
 const posts = () => fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "POST").map(([u, init]) => [String(u), JSON.parse(String((init as RequestInit).body))]);
@@ -39,7 +42,7 @@ async function render() {
   await act(async () => {
     root.render(
       <QueryClientProvider client={makeQueryClient()}>
-        <I18nProvider><MotionProvider><InboxTab onOpenApplications={() => {}} /></MotionProvider></I18nProvider>
+        <I18nProvider><MotionProvider><InboxTab segment={segment} onSegment={onSegment} onOpenApplications={() => {}} /></MotionProvider></I18nProvider>
       </QueryClientProvider>,
     );
   });
@@ -55,6 +58,8 @@ beforeEach(() => {
   });
   viewedStatus = 200;
   wide = true;
+  segment = "matches";
+  onSegment = vi.fn<(s: InboxSegment) => void>();
   letterReply = () => reply({ letter: "Dear Acme" });
   fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
     const url = String(input);
@@ -91,10 +96,17 @@ describe("InboxTab", () => {
     expect(container.textContent).toContain("Full description");
   });
 
-  it("refetches when the segment or a filter changes", async () => {
+  it("asks the page to switch the segment", async () => {
     await render();
     await click(button(/^Стартапи/));
-    expect(calls("/api/direct/inbox").at(-1)).toContain("segment=startups");
+    expect(onSegment).toHaveBeenCalledWith("startups");
+  });
+
+  it("loads the segment it is given, whatever was saved, and refetches when a filter changes", async () => {
+    localStorage.setItem("jobSearchBuilder.inbox.filter.v1", JSON.stringify({ segment: "engineering" }));
+    segment = "startups";
+    await render();
+    expect(calls("/api/direct/inbox")[0]).toContain("segment=startups");
     await click(button(/переглянуті/));
     expect(calls("/api/direct/inbox").at(-1)).toContain("viewed=1");
   });

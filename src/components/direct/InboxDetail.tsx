@@ -9,8 +9,7 @@ import { getUserId } from "@/hooks/useUserId";
 import { FLAG_LABELS } from "@/lib/direct/flags";
 import type { InboxJob } from "@/lib/direct/inbox";
 import type { Application, DirectJob } from "@/lib/direct/types";
-import { salaryText } from "./FeedJobCard";
-import { applicationStatusLabels } from "./labels";
+import { applicationStatusLabels, salaryText } from "./labels";
 import { directKeys } from "./useDirectData";
 
 const KEY_PROFILE = "jobSearchBuilder.profile";

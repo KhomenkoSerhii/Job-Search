@@ -3,9 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 const InboxTab = dynamic(() => import("@/components/direct/InboxTab"));
-const DirectTab = dynamic(() => import("@/components/direct/DirectTab"));
-const StartupsTab = dynamic(() => import("@/components/direct/StartupsTab"));
-const FeedTab = dynamic(() => import("@/components/direct/FeedTab"));
 const ApplyTab = dynamic(() => import("@/components/direct/ApplyTab"));
 const MonitorTab = dynamic(() => import("@/components/direct/MonitorTab"));
 // Tabs without mount-time side effects load on first visit, so the initial
@@ -16,7 +13,7 @@ const ThreadsSearchTab = dynamic(() =>
   import("@/components/ThreadsSearchTab").then((mod) => mod.ThreadsSearchTab),
 );
 const SettingsModal = dynamic(() => import("@/components/SettingsModal").then((mod) => mod.SettingsModal));
-import { Search, MessageSquare, Settings, Zap, SquareKanban, Rocket, Send, Rss, AtSign, BookOpen, Inbox, Radio } from "lucide-react";
+import { Search, MessageSquare, Settings, Zap, SquareKanban, Send, AtSign, BookOpen, Inbox, Radio } from "lucide-react";
 import { loadJSON, useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
@@ -27,6 +24,7 @@ import { JobsTab } from "@/components/JobsTab";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { ProductTour } from "@/components/ProductTour";
 import { ResourcesDialog } from "@/components/ResourcesDialog";
+import type { InboxSegment } from "@/lib/direct/inbox";
 import { navParams, resolveNav, type SectionId } from "@/lib/sections";
 
 const KEY_NAV = "jobSearchBuilder.nav.v1";
@@ -35,9 +33,9 @@ interface Nav {
   section: SectionId;
   view: string | null;
 }
-const DEFAULT_NAV: Nav = { section: "inbox", view: "all" };
+const DEFAULT_NAV: Nav = { section: "inbox", view: "matches" };
 const KEY_LEGACY_TAB = "jobSearchBuilder.activeTab.v1";
-const DEFAULT_VIEWS: Record<SectionId, string | null> = { inbox: "all", board: "kanban", search: "google", monitor: null };
+const DEFAULT_VIEWS: Record<SectionId, string | null> = { inbox: "matches", board: "kanban", search: "google", monitor: null };
 
 function writeNavToUrl(nav: Nav) {
   const { tab, view } = navParams(nav.section, nav.view);
@@ -230,36 +228,10 @@ export default function Home() {
             {
               id: "inbox",
               label: icon(<Inbox size={14} className="inline shrink-0" />, t("sections.inbox")),
-              content: (
-                <Tabs
-                  label={t("sections.inbox")}
-                  variant="underline"
-                  active={views.inbox ?? "all"}
-                  onChange={setView}
-                  tabs={[
-                    {
-                      id: "all",
-                      label: icon(<Inbox size={14} className="inline shrink-0" />, t("views.all")),
-                      content: navReady && section === "inbox" && view === "all" ? <InboxTab onOpenApplications={openApplications} /> : null,
-                    },
-                    {
-                      id: "direct",
-                      label: icon(<Zap size={14} className="inline shrink-0" />, t("views.direct")),
-                      content: navReady && section === "inbox" && view === "direct" ? <DirectTab onOpenApplications={openApplications} /> : null,
-                    },
-                    {
-                      id: "startups",
-                      label: icon(<Rocket size={14} className="inline shrink-0" />, t("views.startups")),
-                      content: navReady && section === "inbox" && view === "startups" ? <StartupsTab onOpenApplications={openApplications} /> : null,
-                    },
-                    {
-                      id: "feed",
-                      label: icon(<Rss size={14} className="inline shrink-0" />, t("views.feed")),
-                      content: navReady && section === "inbox" && view === "feed" ? <FeedTab /> : null,
-                    },
-                  ]}
-                />
-              ),
+              content:
+                navReady && section === "inbox" ? (
+                  <InboxTab segment={view as InboxSegment} onSegment={setView} onOpenApplications={openApplications} />
+                ) : null,
             },
             {
               id: "board",

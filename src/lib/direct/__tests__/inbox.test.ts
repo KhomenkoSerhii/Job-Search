@@ -24,7 +24,7 @@ describe("inbox query", () => {
     });
   });
   it("rejects unknown segments, flags and broken cursors", () => {
-    for (const query of ["segment=all", "viewed=yes", "role=designer", "cursor=%%%"]) {
+    for (const query of ["segment=all", "viewed=yes", "role=designer", "sort=salary", "cursor=%%%", `q=${"x".repeat(201)}`]) {
       expect(() => parseInboxQuery(new URLSearchParams(query)), query).toThrow();
     }
   });

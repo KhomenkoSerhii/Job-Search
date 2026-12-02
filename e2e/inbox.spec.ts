@@ -70,3 +70,28 @@ for (const theme of ["light", "dark"] as const) {
     expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")} — ${n.failureSummary}`))).toEqual([]);
   });
 }
+
+test("segments are in the URL and survive a reload; old links open their segment", async ({ page, context }) => {
+  await seedStorage(context);
+  await mockApi(page);
+  await page.goto("/?tab=feed");
+  const segment = (name: RegExp) => page.getByRole("group", { name: "Сегмент" }).getByRole("button", { name });
+  await expect(segment(/Усі інженерні/)).toHaveAttribute("aria-pressed", "true");
+  await segment(/Стартапи/).click();
+  await expect(page).toHaveURL(/[?&]tab=inbox&view=startups$/);
+  await page.reload();
+  await expect(segment(/Стартапи/)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the loading skeleton has the same row height as the list", async ({ page, context }) => {
+  await seedStorage(context);
+  await mockApi(page);
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/direct/inbox**", async (route) => { await gate; await route.fallback(); });
+  await page.goto("/?tab=inbox");
+  const skeleton = await page.locator('[aria-hidden="true"] > .card-surface').first().boundingBox();
+  release();
+  const real = await row(page, "two").boundingBox();
+  expect(Math.abs(skeleton!.height - real!.height)).toBeLessThanOrEqual(1);
+});

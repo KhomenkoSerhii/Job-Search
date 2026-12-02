@@ -3,8 +3,8 @@ import { navParams, resolveNav } from "../sections";
 
 describe("resolveNav", () => {
   it("defaults to the inbox with its first view", () => {
-    expect(resolveNav(null, null)).toEqual({ section: "inbox", view: "all", resources: false });
-    expect(resolveNav("nope", null)).toEqual({ section: "inbox", view: "all", resources: false });
+    expect(resolveNav(null, null)).toEqual({ section: "inbox", view: "matches", resources: false });
+    expect(resolveNav("nope", null)).toEqual({ section: "inbox", view: "matches", resources: false });
   });
   it("reads new section URLs and falls back to the section's default view", () => {
     expect(resolveNav("search", "threads")).toEqual({ section: "search", view: "threads", resources: false });
@@ -18,19 +18,23 @@ describe("resolveNav", () => {
     ["threads", "search", "threads"],
     ["board", "board", "kanban"],
     ["apply", "board", "applications"],
-    ["direct", "inbox", "direct"],
+    ["direct", "inbox", "matches"],
     ["startups", "inbox", "startups"],
-    ["feed", "inbox", "feed"],
+    ["feed", "inbox", "engineering"],
   ])("maps legacy ?tab=%s to %s/%s", (tab, section, view) => {
     expect(resolveNav(tab, null)).toEqual({ section, view, resources: false });
   });
+  it.each([["all", "matches"], ["direct", "matches"], ["startups", "startups"], ["feed", "engineering"], ["toString", "matches"]])(
+    "maps the old inbox view %s to the %s segment", (view, segment) => {
+      expect(resolveNav("inbox", view)).toEqual({ section: "inbox", view: segment, resources: false });
+    });
   it("ignores inherited Object.prototype keys as legacy tabs", () => {
-    const inboxDefault = { section: "inbox", view: "all", resources: false };
+    const inboxDefault = { section: "inbox", view: "matches", resources: false };
     expect(resolveNav("constructor", null)).toEqual(inboxDefault);
     expect(resolveNav("toString", null)).toEqual(inboxDefault);
   });
   it("opens the Resources dialog for the legacy resources tab", () => {
-    expect(resolveNav("resources", null)).toEqual({ section: "inbox", view: "all", resources: true });
+    expect(resolveNav("resources", null)).toEqual({ section: "inbox", view: "matches", resources: true });
   });
 });
 

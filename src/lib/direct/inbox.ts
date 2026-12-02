@@ -12,7 +12,7 @@ import {
 } from "./feed.ts";
 import type { DirectJob, DirectMatch, JobRole } from "./types.ts";
 
-// Shared by the inbox API route (parsing) and the Inbox view (building URLs).
+// Shared by the Inbox API route (parsing) and the Inbox view (building URLs).
 
 export const INBOX_PAGE = 50;
 export const INBOX_SEGMENTS = ["matches", "engineering", "startups"] as const;

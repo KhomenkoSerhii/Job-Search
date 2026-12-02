@@ -15,9 +15,7 @@ tracks what you do with them:
 - **Startups**: a separate lane for startup job pages, refreshed weekly.
 - **Inbox**: one list with a detail panel over React matches, all remote
   engineering roles and startups; keyboard triage, hide with undo, cover letters.
-- **Feed**: every remote engineering vacancy (frontend, fullstack, backend,
-  mobile) the Direct monitor sees, classified by role, seniority, region,
-  salary and stack, with filters and infinite scroll.
+  Vacancies are classified by role, seniority, region, salary and stack.
 
 Applications go through a kanban board (mini-CRM), a Telegram digest with
 inline triage buttons, and an optional local worker that fills application
@@ -89,7 +87,7 @@ flowchart LR
 - **Browser tabs** (Google, Jobs, Board) keep their state in `localStorage`;
   with Upstash KV configured, statuses and settings sync across devices.
 - **Direct monitor** state lives only in Supabase. All tables have RLS on and
-  no policies: the app reaches them through security-definer RPCs (such as `direct_feed`) that only
+  no policies: the app reaches them through security-definer RPCs (such as `direct_inbox`) that only
   the service role can call, so the browser never holds a database key.
 - **Ticks** are leased per lane (main, startups), so two runs never scan the
   same batch; each tick stops at an 80-second budget.
@@ -110,7 +108,7 @@ npm run dev
 ```
 
 Open http://localhost:3000. Four sections, each with sub-views (`?tab=<section>&view=<view>`):
-Inbox (All, Direct, Startups, Feed), Board (Kanban, Applications), Search (Google query builder,
+Inbox (React matches, Engineering, Startups), Board (Kanban, Applications), Search (Google query builder,
 Jobs, Threads) and Monitor. Resources (curated links) opens as a dialog from the header.
 
 Unit tests for the pure logic (`src/lib`):
