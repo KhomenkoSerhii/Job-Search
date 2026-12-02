@@ -7,6 +7,7 @@ const en: Record<string, string> = {
   "sections.board": "Board",
   "sections.search": "Search",
   "sections.monitor": "Monitor",
+  "views.all": "All",
   "views.direct": "Direct",
   "views.startups": "Startups",
   "views.feed": "Feed",

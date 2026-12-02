@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { seedStorage } from "./helpers";
 
 const SECTIONS = ["inbox", "board", "search", "monitor"] as const;
-const DEFAULT_VIEW: Record<string, string | undefined> = { inbox: "direct", board: "kanban", search: "google" };
+const DEFAULT_VIEW: Record<string, string | undefined> = { inbox: "all", board: "kanban", search: "google" };
 
 const LEGACY = [
   ["google", "search", "google"],
@@ -57,11 +57,11 @@ for (const [legacy, section, view] of LEGACY) {
 test("legacy ?tab=resources opens the Resources dialog", async ({ page }) => {
   await page.goto("/?tab=resources");
   await expect(page.getByRole("dialog", { name: /Ресурси|Resources/ })).toBeVisible();
-  for (const id of ["inbox", "direct"]) {
+  for (const id of ["inbox", "all"]) {
     await expect(tabButton(page, id)).toBeVisible();
     await expect(tabButton(page, id)).toHaveAttribute("aria-pressed", "true");
   }
-  await expect(page).toHaveURL(/[?&]tab=inbox&view=direct$/);
+  await expect(page).toHaveURL(/[?&]tab=inbox&view=all$/);
 });
 
 test("clicking sections and sub-views syncs ?tab= and ?view=", async ({ page }) => {
@@ -85,11 +85,11 @@ test("clicking sections and sub-views syncs ?tab= and ?view=", async ({ page }) 
 test("an unknown ?tab= falls back to a real section", async ({ page }) => {
   await page.goto("/?tab=nope");
   await expect(page.locator('[data-tour-tab][aria-pressed="true"]:visible')).toHaveCount(2); // section + its sub-view
-  for (const id of ["inbox", "direct"]) {
+  for (const id of ["inbox", "all"]) {
     await expect(tabButton(page, id)).toBeVisible();
     await expect(tabButton(page, id)).toHaveAttribute("aria-pressed", "true");
   }
-  await expect(page).toHaveURL(/[?&]tab=inbox&view=direct$/);
+  await expect(page).toHaveURL(/[?&]tab=inbox&view=all$/);
 });
 
 test("Google view lists ATS platforms by site: operator", async ({ page }) => {

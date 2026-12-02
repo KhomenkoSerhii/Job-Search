@@ -50,3 +50,12 @@ select pg_temp.check(not (direct_inbox('{"segment":"matches"}', null, 1)->'jobs'
 select pg_temp.check(not has_function_privilege('anon','direct_inbox(jsonb,jsonb,int)','execute'),'anon cannot execute');
 select pg_temp.check(not has_function_privilege('authenticated','direct_inbox(jsonb,jsonb,int)','execute'),'authenticated cannot execute');
 select pg_temp.check(has_function_privilege('service_role','direct_inbox(jsonb,jsonb,int)','execute'),'service_role can execute');
+
+-- 0010: sort by publish date, no-flags filter, search over the stack
+update direct_jobs set published = '2026-11-30' where id = 'i1';
+update direct_jobs set published = '2026-09-01', flags = '[{"kind":"location","evidence":"US only"}]' where id = 'i3';
+select pg_temp.check(pg_temp.ids('{"segment":"matches","sort":"posted"}')='i1,i3','publish date order');
+select pg_temp.check(pg_temp.ids('{"segment":"matches","sort":"found"}')='i3,i1','found date order');
+select pg_temp.check(pg_temp.ids('{"segment":"matches","sort":"posted"}','{"firstSeen":"2026-12-01T10:00:00Z","postedAt":"2026-11-30T00:00:00Z","id":"i1"}',1)='i3','publish date page 2');
+select pg_temp.check(pg_temp.ids('{"segment":"matches","hideFlagged":true}')='i1','hideFlagged');
+select pg_temp.check((direct_inbox('{"segment":"engineering","q":"golang"}', null, 50)->'jobs') @> '[{"id":"i2"}]','search over the stack');

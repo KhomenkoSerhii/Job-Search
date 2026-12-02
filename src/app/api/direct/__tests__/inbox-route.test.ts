@@ -49,7 +49,7 @@ describe("GET /api/direct/inbox", () => {
     ]);
     const body = await r.json();
     expect(body.counts).toEqual(counts);
-    expect(body.nextCursor).toBe(encodeCursor({ firstSeen: jobs[49].firstSeen, id: "j49" }));
+    expect(body.nextCursor).toBe(encodeCursor({ firstSeen: jobs[49].firstSeen, id: "j49", postedAt: jobs[49].firstSeen }));
   });
   it("returns no next cursor on the last page", async () => {
     vi.mocked(db.inbox).mockResolvedValue({ jobs: [job("a", "2026-12-01T10:00:00.000Z")], counts });

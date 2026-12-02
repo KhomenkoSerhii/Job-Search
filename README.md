@@ -13,6 +13,8 @@ tracks what you do with them:
 - **Direct monitor**: about 2,800 company career sites are checked on the
   server every 10 minutes, even when the browser is closed.
 - **Startups**: a separate lane for startup job pages, refreshed weekly.
+- **Inbox**: one list with a detail panel over React matches, all remote
+  engineering roles and startups; keyboard triage, hide with undo, cover letters.
 - **Feed**: every remote engineering vacancy (frontend, fullstack, backend,
   mobile) the Direct monitor sees, classified by role, seniority, region,
   salary and stack, with filters and infinite scroll.
@@ -108,7 +110,7 @@ npm run dev
 ```
 
 Open http://localhost:3000. Four sections, each with sub-views (`?tab=<section>&view=<view>`):
-Inbox (Direct, Startups, Feed), Board (Kanban, Applications), Search (Google query builder,
+Inbox (All, Direct, Startups, Feed), Board (Kanban, Applications), Search (Google query builder,
 Jobs, Threads) and Monitor. Resources (curated links) opens as a dialog from the header.
 
 Unit tests for the pure logic (`src/lib`):
