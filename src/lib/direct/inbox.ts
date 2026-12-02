@@ -32,9 +32,11 @@ export interface InboxFilter extends FeedFilter {
   remoteOnly: boolean;
   /** Hides jobs with red flags. */
   hideFlagged: boolean;
+  /** Only AI-native roles. */
+  aiNative: boolean;
 }
 export const DEFAULT_INBOX_FILTER: InboxFilter = {
-  ...DEFAULT_FEED_FILTER, segment: "matches", show: "new", includeReview: false, includeOther: false, remoteOnly: false, hideFlagged: false,
+  ...DEFAULT_FEED_FILTER, segment: "matches", show: "new", includeReview: false, includeOther: false, remoteOnly: false, hideFlagged: false, aiNative: false,
 };
 
 export interface InboxJob extends Omit<FeedJob, "role"> {
@@ -46,7 +48,7 @@ export interface InboxJob extends Omit<FeedJob, "role"> {
 export type InboxCounts = Record<InboxSegment, number>;
 export interface InboxPage { jobs: InboxJob[]; nextCursor: string | null; counts: InboxCounts }
 
-const FLAGS = ["includeReview", "includeOther", "remoteOnly", "hideFlagged"] as const;
+const FLAGS = ["includeReview", "includeOther", "remoteOnly", "hideFlagged", "aiNative"] as const;
 
 const flag = z.enum(["0", "1"]).optional();
 const querySchema = feedQuerySchema.extend({
@@ -56,6 +58,7 @@ const querySchema = feedQuerySchema.extend({
   includeOther: flag,
   remoteOnly: flag,
   hideFlagged: flag,
+  aiNative: flag,
 });
 
 export function parseInboxQuery(params: URLSearchParams): { filter: InboxFilter; cursor: FeedCursor | null } {
@@ -74,6 +77,7 @@ export function parseInboxQuery(params: URLSearchParams): { filter: InboxFilter;
       includeOther: q.includeOther === "1",
       remoteOnly: q.remoteOnly === "1",
       hideFlagged: q.hideFlagged === "1",
+      aiNative: q.aiNative === "1",
     },
     cursor: q.cursor ? decodeCursor(q.cursor) : null,
   };

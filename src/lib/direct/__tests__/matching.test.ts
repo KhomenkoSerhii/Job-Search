@@ -10,6 +10,15 @@ describe('technology matching',()=>{
  it('does not mistake reactive systems for React',()=>{expect(matchJob('Backend Engineer','Build reactive streaming systems.').kind).toBe('skip');});
  it('does not match recruiter keyword lists',()=>{expect(matchJob('Technical Recruiter','React Next.js TypeScript frontend engineering.').kind).toBe('skip');});
  it('does not assume missing framework or description',()=>{expect(matchJob('Frontend Engineer','').kind).toBe('review');});
+ it('matches AI-native titles that use the CV stack',()=>{
+  expect(matchJob('AI-Native Backend Engineer (Node.js / NestJS)','Build agents.')).toMatchObject({kind:'match',reason:expect.stringContaining('AI-native')});
+  expect(matchJob('AI Product Engineer','You will build LLM features in TypeScript.')).toMatchObject({kind:'match',evidence:['You will build LLM features in TypeScript.']});
+ });
+ it('sends AI-native titles without a known stack to review',()=>{expect(matchJob('AI Engineer','Build LLM features.').kind).toBe('review');});
+ it('ignores AI titles of other stacks and other professions',()=>{
+  for(const title of ['Senior Python AI Engineer','AI-Augmented Software Engineer (PHP)','AI/ML Engineer','Voice AI Developer','Викладач курсу AI Engineer','AI Product Manager','AI Data Engineer']) expect(matchJob(title,'We also use TypeScript somewhere.').kind,title).toBe('skip');
+ });
+ it('does not promote an ordinary role because the text mentions AI tools',()=>{expect(matchJob('Java Engineer','We use Claude Code, Cursor and Copilot. TypeScript is a plus. AI-native company.').kind).toBe('skip');});
  it('distinguishes hybrid and unknown from remote',()=>{expect(arrangement('Hybrid, remote two days')).toBe('hybrid');expect(arrangement('Kyiv')).toBe('unknown');expect(arrangement('not remote')).toBe('office');});
 });
 describe('source discovery',()=>{

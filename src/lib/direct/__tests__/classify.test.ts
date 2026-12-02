@@ -38,6 +38,20 @@ describe("seniority", () => {
   ])("%s -> %s", (title, seniority) => expect(cls(title).seniority).toBe(seniority));
 });
 
+describe("AI-native", () => {
+  it("tags the stack by title or an explicit phrase, not by a company slogan or tool names", () => {
+    expect(cls("AI Engineer").stack).toContain("AI-native");
+    expect(cls("Full-Stack Developer (AI-first)").stack).toContain("AI-native");
+    expect(cls("Frontend Engineer", "We look for an AI-native software engineer.").stack).toContain("AI-native");
+    expect(cls("Frontend Engineer", "Acme is an AI-native company. We use Claude Code and Cursor.").stack).not.toContain("AI-native");
+    expect(cls("Machine Learning Engineer (LLM)").stack).not.toContain("AI-native");
+  });
+  it("gives AI Engineer an engineering role", () => {
+    expect(cls("AI Engineer").role).toBe("general");
+    expect(cls("AI-Native Engineer").role).toBe("general");
+  });
+});
+
 describe("regions and openToUa", () => {
   it("worldwide is open", () => {
     const c = cls("Frontend Engineer", "We hire anywhere in the world.");

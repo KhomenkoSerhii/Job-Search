@@ -47,7 +47,7 @@ const en: Record<string, string> = {
   "tour.lang.body": "Switch between Ukrainian and English at any time. Your choice is saved in the browser.",
   "tour.inbox.title": "Inbox",
   "tour.inbox.body":
-    "Vacancies from company sites, startups and DOU: React matches, all remote engineering roles and startups.",
+    "Vacancies from company sites, startups and DOU: matches (React and AI-native), all remote engineering roles and startups.",
   "tour.board.title": "Board",
   "tour.board.body": "Kanban of your applications from Starred to Offer, plus auto-apply applications.",
   "tour.search.title": "Search",

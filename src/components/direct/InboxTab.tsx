@@ -25,7 +25,7 @@ const KEY_VISIT = "jobSearchBuilder.inbox.visit.v1";
 const KEY_STATUS = "jobSearchBuilder.status.v1";
 const SNACK_MS = 6000;
 
-const SEGMENT_LABEL = { matches: "React-збіги", engineering: "Усі інженерні", startups: "Стартапи" } as const;
+const SEGMENT_LABEL = { matches: "Збіги", engineering: "Усі інженерні", startups: "Стартапи" } as const;
 const SHOW_LABEL = { new: "Нові", all: "Усі", viewed: "Переглянуті" } as const;
 const SORT_LABEL = { posted: "За датою публікації", found: "Нещодавно знайдені" } as const;
 const ROLE_LABEL = { frontend: "Frontend", fullstack: "Fullstack", backend: "Backend", mobile: "Mobile", general: "Software" } as const;
@@ -346,6 +346,7 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
       </div>
       <div className="mb-3 flex flex-wrap gap-1.5">
         <Chip on={filter.openToUa} onClick={() => set({ openToUa: !filter.openToUa })}>Україна / Європа</Chip>
+        <Chip on={filter.aiNative} onClick={() => set({ aiNative: !filter.aiNative })}>AI-native</Chip>
         <Chip on={filter.remoteOnly} onClick={() => set({ remoteOnly: !filter.remoteOnly })}>Лише remote</Chip>
         <Chip on={filter.salary} onClick={() => set({ salary: !filter.salary })}>Із зарплатою</Chip>
         <Chip on={filter.hideFlagged} onClick={() => set({ hideFlagged: !filter.hideFlagged })}>Без прапорців</Chip>

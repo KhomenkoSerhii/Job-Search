@@ -5,7 +5,7 @@ import { inboxSearchParams, parseInboxQuery, type InboxFilter } from "../inbox";
 describe("inbox query", () => {
   it("round-trips a filter through URL parameters", () => {
     const filter: InboxFilter = {
-      segment: "startups", show: "viewed", includeReview: true, includeOther: true, remoteOnly: true, hideFlagged: true,
+      segment: "startups", show: "viewed", includeReview: true, includeOther: true, remoteOnly: true, hideFlagged: true, aiNative: true,
       q: "react", roles: ["frontend"], seniority: ["senior"], openToUa: true, salary: true, stack: ["React"], sort: "found",
     };
     const cursor = encodeCursor({ firstSeen: "2026-12-01T10:00:00.000Z", id: "abc" });
@@ -17,7 +17,7 @@ describe("inbox query", () => {
   it("defaults to unviewed matches with no filters", () => {
     expect(parseInboxQuery(new URLSearchParams())).toEqual({
       filter: {
-        segment: "matches", show: "new", includeReview: false, includeOther: false, remoteOnly: false, hideFlagged: false,
+        segment: "matches", show: "new", includeReview: false, includeOther: false, remoteOnly: false, hideFlagged: false, aiNative: false,
         q: "", roles: [], seniority: [], openToUa: false, salary: false, stack: [], sort: "posted",
       },
       cursor: null,
