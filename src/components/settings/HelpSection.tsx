@@ -6,12 +6,14 @@ import { useI18n } from "@/hooks/useI18n";
 import { loadJSON, saveJSON } from "@/hooks/useLocalStorage";
 import type { AiScore, StatusMap } from "@/lib/types";
 import { mergeFavourites, type FavouriteMap } from "@/lib/favourites";
+import type { RemovedMap } from "@/lib/status-sync";
 import { Panel, PanelFooter } from "@/components/layout/Panel";
 import { Button } from "@/components/ui/button";
 import { SuccessMsg } from "@/components/settings/shared";
 import { loadProfile } from "@/components/settings/useProfile";
 
 const KEY_STATUS = "jobSearchBuilder.status.v1";
+const KEY_REMOVED = "jobSearchBuilder.statusRemoved.v1";
 const KEY_AI = "jobSearchBuilder.ai.v1";
 const KEY_FAVOURITES = "jobSearchBuilder.favourites.v1";
 
@@ -67,9 +69,12 @@ export function HelpSection({ onProfileImported }: { onProfileImported: (value: 
         if (parsed.statuses && typeof parsed.statuses === "object") {
           const current = loadJSON<StatusMap>(KEY_STATUS, {});
           const merged: StatusMap = { ...current };
+          const removed = loadJSON<RemovedMap>(KEY_REMOVED, {});
           for (const [url, incoming] of Object.entries(parsed.statuses)) {
             const cur = merged[url];
-            if (!cur || incoming.ts >= cur.ts) merged[url] = { ...cur, ...incoming };
+            // Restoring a deleted entry counts as a new change, or the next sync would delete it again.
+            const restored = !cur && (removed[url] ?? 0) >= incoming.ts;
+            if (!cur || incoming.ts >= cur.ts) merged[url] = { ...cur, ...incoming, ...(restored ? { ts: Date.now() } : {}) };
             count += 1;
           }
           saveJSON(KEY_STATUS, merged);

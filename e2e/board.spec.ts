@@ -62,3 +62,29 @@ test("clicking a card opens its details", async ({ page }) => {
   await column(page, "star").getByText(TITLE).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+test("a deleted card stays deleted after a reload, even when the cloud still has it", async ({ page }) => {
+  const entry = { status: "star", ts: Date.now() - 60_000, title: TITLE, company: "Acme", url: JOB_URL };
+  let pushed: { statuses?: Record<string, unknown>; removed?: Record<string, number> } | null = null;
+  await page.route("**/api/state", async (route) => {
+    if (route.request().method() === "PUT") {
+      pushed = route.request().postDataJSON();
+      return route.fulfill({ json: { enabled: true } });
+    }
+    // Another device's copy that has not seen the removal yet.
+    return route.fulfill({ json: { enabled: true, statuses: { [JOB_URL]: entry }, seen: [], favourites: {}, removed: {} } });
+  });
+  await page.goto("/?tab=board&view=kanban");
+  await column(page, "star").getByText(TITLE).click();
+  const remove = page.getByRole("dialog").getByRole("button", { name: /Видалити|Підтвердити|Delete|Confirm/ });
+  await remove.click();
+  await remove.click();
+  await expect(column(page, "star").getByText(TITLE)).toHaveCount(0);
+  await expect.poll(() => pushed?.removed?.[JOB_URL] ?? 0).toBeGreaterThan(0);
+  expect(pushed!.statuses).not.toHaveProperty([JOB_URL]);
+
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator('[data-tour-tab="kanban"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(TITLE)).toHaveCount(0);
+});

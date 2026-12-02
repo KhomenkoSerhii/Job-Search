@@ -21,6 +21,7 @@ const K = {
   statuses: `jss:u:${UID}:statuses`,
   seen: `jss:u:${UID}:seen`,
   favourites: `jss:u:${UID}:favourites`,
+  removed: `jss:u:${UID}:statusesRemoved`,
 };
 
 function put(body: unknown): Promise<Response> {
@@ -92,6 +93,45 @@ describe("PUT /api/state — per-field merging", () => {
     expect(store.get(K.statuses)).toEqual({ "https://job/1": { status: "applied", ts: 1000 } });
     expect(store.get(K.seen)).toEqual(["https://job/1", "https://job/2"]);
     expect(store.get(K.favourites)).toEqual({ otta: { fav: true, ts: 500 } });
+  });
+});
+
+describe("PUT /api/state — removed statuses", () => {
+  const URL = "https://job/1";
+  beforeEach(() => {
+    store.clear();
+    store.set(K.statuses, { [URL]: { status: "star", ts: 1000 }, "https://job/2": { status: "star", ts: 1000 } } as StatusMap);
+  });
+
+  it("deletes a removed entry and keeps the others", async () => {
+    await put({ statuses: {}, removed: { [URL]: 2000 } });
+    expect(Object.keys(store.get(K.statuses) as StatusMap)).toEqual(["https://job/2"]);
+    expect(store.get(K.removed)).toEqual({ [URL]: 2000 });
+  });
+
+  it("a stale copy from another device does not bring it back", async () => {
+    await put({ statuses: {}, removed: { [URL]: 2000 } });
+    await put({ statuses: { [URL]: { status: "star", ts: 1000 } } });
+    expect(store.get(K.statuses)).not.toHaveProperty([URL]);
+  });
+
+  it("adding the job again after the removal keeps it", async () => {
+    await put({ statuses: {}, removed: { [URL]: 2000 } });
+    await put({ statuses: { [URL]: { status: "star", ts: 3000 } }, removed: { [URL]: 2000 } });
+    expect((store.get(K.statuses) as StatusMap)[URL]).toEqual({ status: "star", ts: 3000 });
+  });
+
+  it("the later removal wins, and a body without removals changes nothing", async () => {
+    await put({ removed: { [URL]: 2000 } });
+    await put({ removed: { [URL]: 1500 } });
+    await put({});
+    expect(store.get(K.removed)).toEqual({ [URL]: 2000 });
+  });
+
+  it("GET returns the removals", async () => {
+    await put({ removed: { [URL]: 2000 } });
+    const res = await GET(new Request("http://localhost/api/state", { headers: { "x-user-id": UID } }));
+    expect((await res.json()).removed).toEqual({ [URL]: 2000 });
   });
 });
 

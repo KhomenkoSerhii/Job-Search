@@ -21,6 +21,7 @@ import { CompanyProbe } from "@/components/CompanyProbe";
 import { JobsTable, type SortCol, type SortState } from "@/components/JobsTable";
 import { COMPANY_PACKS } from "@/lib/catalog";
 import { MAX_AI_JOBS } from "@/lib/ai-limits";
+import { mergeRemoved, mergeStatuses, trackRemoved, type RemovedMap } from "@/lib/status-sync";
 import { belongsToWorkspace, type Workspace } from "@/lib/workspace";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,6 +42,8 @@ const KEY_API = "jobSearchBuilder.api.v1";
 const KEY_CACHE = "jobSearchBuilder.cache.v1";
 const KEY_SEEN = "jobSearchBuilder.seen.v1";
 const KEY_STATUS = "jobSearchBuilder.status.v1";
+// Deleted statuses, so the cloud sync removes them too instead of bringing them back.
+const KEY_REMOVED = "jobSearchBuilder.statusRemoved.v1";
 const KEY_AI = "jobSearchBuilder.ai.v1";
 const KEY_PROFILE = "jobSearchBuilder.profile";
 // Active workspace (shared key). Each workspace's state (companies/
@@ -164,6 +167,8 @@ function JobsWorkspace({ workspace, marketSwitch }: { workspace: Workspace; mark
 
   const kvEnabledRef = useRef(false);
   const initializedRef = useRef(false);
+  // Last status map seen here; what later disappears from storage was deleted.
+  const lastStatusesRef = useRef<StatusMap>({});
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Hydrate localStorage-only bits on mount, then try cloud sync (B1).
@@ -182,6 +187,7 @@ function JobsWorkspace({ workspace, marketSwitch }: { workspace: Workspace; mark
   useEffect(() => {
     const localStatuses = loadJSON<StatusMap>(KEY_STATUS, {});
     const localSeenArr = loadJSON<string[]>(KEY_SEEN, []);
+    lastStatusesRef.current = localStatuses;
     setStatusMap(localStatuses);
     setSeen(new Set(localSeenArr));
     setAiScores(loadJSON<Record<string, AiScore>>(kAi, {}));
@@ -210,11 +216,11 @@ function JobsWorkspace({ workspace, marketSwitch }: { workspace: Workspace; mark
         }
         kvEnabledRef.current = true;
         const remoteStatuses = (data.statuses || {}) as StatusMap;
-        const merged: StatusMap = { ...localStatuses };
-        for (const [url, remoteEntry] of Object.entries(remoteStatuses)) {
-          const cur = merged[url];
-          if (!cur || remoteEntry.ts >= cur.ts) merged[url] = remoteEntry;
-        }
+        // Read again: the Board or the Inbox may have changed statuses while this request ran.
+        const removed = mergeRemoved(loadJSON<RemovedMap>(KEY_REMOVED, {}), (data.removed || {}) as RemovedMap);
+        const merged = mergeStatuses(loadJSON<StatusMap>(KEY_STATUS, {}), remoteStatuses, removed);
+        saveJSON(KEY_REMOVED, removed);
+        lastStatusesRef.current = merged;
         const mergedSeenSet = new Set([...localSeenArr, ...((data.seen as string[]) || [])]);
         const trimmedSeen = [...mergedSeenSet].slice(-30000);
         saveJSON(KEY_STATUS, merged);
@@ -241,7 +247,7 @@ function JobsWorkspace({ workspace, marketSwitch }: { workspace: Workspace; mark
       fetch("/api/state", {
         method: "PUT",
         headers: { "Content-Type": "application/json", "x-user-id": getUserId() },
-        body: JSON.stringify({ statuses: statusMap, seen: [...seen] }),
+        body: JSON.stringify({ statuses: statusMap, seen: [...seen], removed: loadJSON<RemovedMap>(KEY_REMOVED, {}) }),
       }).catch(() => {});
     }, 2000);
     return () => {
@@ -251,7 +257,18 @@ function JobsWorkspace({ workspace, marketSwitch }: { workspace: Workspace; mark
 
   // The Board and the Feed write the same key. Follow their writes so this
   // copy (and the KV sync below) never resurrects a card they removed.
-  useEffect(() => subscribe(KEY_STATUS, () => setStatusMap(loadJSON<StatusMap>(KEY_STATUS, {}))), []);
+  useEffect(
+    () =>
+      subscribe(KEY_STATUS, () => {
+        const next = loadJSON<StatusMap>(KEY_STATUS, {});
+        const removed = loadJSON<RemovedMap>(KEY_REMOVED, {});
+        const tracked = trackRemoved(lastStatusesRef.current, next, removed, Date.now());
+        if (tracked !== removed) saveJSON(KEY_REMOVED, tracked);
+        lastStatusesRef.current = next;
+        setStatusMap(next);
+      }),
+    [],
+  );
 
   // IMPORTANT: saveJSON must not be called inside a setState updater —
   // React runs updaters during render, and emit() inside saveJSON
