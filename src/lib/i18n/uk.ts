@@ -104,6 +104,7 @@ const uk: Record<string, string> = {
     "Google-пошук по ATS шумний і з неточною датою. Перемкнись на вкладку",
   "google.apiTextSuffix":
     "— вона тягне вакансії напряму з JSON API Ashby / Lever / Greenhouse / SmartRecruiters, з реальною датою публікації та точними локаціями.",
+  "google.confirmTabs": "Відкрити {n} вкладок із пошуком?",
   "google.noPlatform": "Обери хоча б одну платформу",
   "google.bing": "Bing",
   "google.bingTitle": "Той самий запит у Bing",

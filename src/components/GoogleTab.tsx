@@ -16,9 +16,10 @@ import {
   PLATFORMS,
   DATE_LABEL,
   ENGINES,
-  buildQuery,
+  buildQueries,
   buildDiagnosticQuery,
   countWords,
+  MAX_QUERY_WORDS,
   effectiveDate,
 } from "@/lib/google-query";
 import { Panel, PanelFooter } from "@/components/layout/Panel";
@@ -44,6 +45,8 @@ const KEY = "jobSearchBuilder.v1";
 const KEY_OPENED = "jobSearchBuilder.opened.v1";
 const KEY_API = "jobSearchBuilder.api.v1";
 const DEFAULT_ON = ["ashby"];
+// Opening more tabs than this at once asks first.
+const CONFIRM_TABS = 5;
 
 interface GoogleState {
   keywords: string;
@@ -68,6 +71,8 @@ const DEFAULT_STATE: GoogleState = {
   selected: DEFAULT_ON,
 };
 
+// The first part keeps the plain key, so earlier "opened" marks still apply.
+const partKey = (key: string, i: number) => (i ? `${key}:${i + 1}` : key);
 const noSubscription = () => () => {};
 
 function openedLabel(
@@ -179,6 +184,49 @@ function LinkRow({
   );
 }
 
+/** One row per query; several when the search had to be split to fit Google's word limit. */
+function QueryRows({
+  tag,
+  queries,
+  openKey,
+  openedLog,
+  ...row
+}: {
+  tag: ReactNode;
+  queries: string[];
+  openKey: string;
+  openedLog: Record<string, number>;
+  engines?: boolean;
+  muted?: boolean;
+  onOpen: (key: string) => void;
+}) {
+  const { t } = useI18n();
+  const longest = Math.max(...queries.map(countWords));
+  return (
+    <>
+      {queries.map((query, i) => {
+        const key = partKey(openKey, i);
+        return (
+          <LinkRow
+            key={key}
+            {...row}
+            tag={queries.length > 1 ? <>{tag} {i + 1}/{queries.length}</> : tag}
+            query={query}
+            openKey={key}
+            openedAt={openedLog[key]}
+          />
+        );
+      })}
+      {longest > MAX_QUERY_WORDS ? (
+        <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
+          <TriangleAlert size={13} className="inline shrink-0" />{" "}
+          {t("google.wordsWarning", { n: longest })}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 export function GoogleTab() {
   const { t } = useI18n();
   const fid = useId();
@@ -231,28 +279,32 @@ export function GoogleTab() {
     });
   };
 
+  const combinedQueries = combined
+    ? buildQueries(
+        selectedPlatforms.flatMap((p) => p.sites),
+        buildOpts(state.date),
+      )
+    : [];
+
   const openAll = () => {
     if (!selectedPlatforms.length) {
       alert(t("google.noPlatform"));
       return;
     }
-    if (combined) {
-      const q = buildQuery(
-        selectedPlatforms.flatMap((p) => p.sites),
-        buildOpts(state.date),
-      );
-      window.open(ENGINES.google(q), "_blank");
-      markOpened("combined");
-      return;
+    const searches = combined
+      ? [{ key: "combined", queries: combinedQueries }]
+      : selectedPlatforms.map((p) => ({
+          key: "pf:" + p.id,
+          queries: buildQueries(p.sites, buildOpts(effectiveDate(p.idx, state.date).chosen)),
+        }));
+    const tabs = searches.reduce((sum, s) => sum + s.queries.length, 0);
+    if (tabs > CONFIRM_TABS && !window.confirm(t("google.confirmTabs", { n: tabs }))) return;
+    for (const { key, queries } of searches) {
+      queries.forEach((q, i) => {
+        window.open(ENGINES.google(q), "_blank");
+        markOpened(partKey(key, i));
+      });
     }
-    selectedPlatforms.forEach((p) => {
-      const ed = effectiveDate(p.idx, state.date);
-      window.open(
-        ENGINES.google(buildQuery(p.sites, buildOpts(ed.chosen))),
-        "_blank",
-      );
-      markOpened("pf:" + p.id);
-    });
   };
 
   const syncKeywordsFromApi = () => {
@@ -270,14 +322,6 @@ export function GoogleTab() {
       .join(" OR ");
     setState((prev) => ({ ...prev, keywords }));
   };
-
-  let combinedQuery = "";
-  if (combined) {
-    combinedQuery = buildQuery(
-      selectedPlatforms.flatMap((p) => p.sites),
-      buildOpts(state.date),
-    );
-  }
 
   return (
     <SidebarLayout
@@ -468,41 +512,30 @@ export function GoogleTab() {
             {selectedPlatforms.length === 0 ? null : (
               <>
                 {combined ? (
-                  <>
-                    <LinkRow
-                      tag={
-                        <>
-                          <Globe size={12} className="inline shrink-0" />{" "}
-                          {t("google.combinedLabel")}
-                        </>
-                      }
-                      query={combinedQuery}
-                      openKey="combined"
-                      onOpen={markOpened}
-                      openedAt={openedLog["combined"]}
-                    />
-                    {countWords(combinedQuery) > 32 ? (
-                      <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
-                        <TriangleAlert size={13} className="inline shrink-0" />{" "}
-                        {t("google.wordsWarning", {
-                          n: countWords(combinedQuery),
-                        })}
-                      </div>
-                    ) : null}
-                  </>
+                  <QueryRows
+                    tag={
+                      <>
+                        <Globe size={12} className="inline shrink-0" />{" "}
+                        {t("google.combinedLabel")}
+                      </>
+                    }
+                    queries={combinedQueries}
+                    openKey="combined"
+                    openedLog={openedLog}
+                    onOpen={markOpened}
+                  />
                 ) : null}
 
                 {selectedPlatforms.map((p) => {
                   const ed = effectiveDate(p.idx, state.date);
-                  const q = buildQuery(p.sites, buildOpts(ed.chosen));
                   return (
                     <div key={p.id} className="flex flex-col gap-2">
-                      <LinkRow
+                      <QueryRows
                         tag={p.name}
-                        query={q}
+                        queries={buildQueries(p.sites, buildOpts(ed.chosen))}
                         openKey={"pf:" + p.id}
+                        openedLog={openedLog}
                         onOpen={markOpened}
-                        openedAt={openedLog["pf:" + p.id]}
                       />
                       {ed.relaxed && !combined ? (
                         <>
@@ -517,14 +550,14 @@ export function GoogleTab() {
                               fallback: DATE_LABEL[ed.date],
                             })}
                           </div>
-                          <LinkRow
+                          <QueryRows
                             tag={t("google.fallbackTag")}
-                            query={buildQuery(p.sites, buildOpts(ed.date))}
+                            queries={buildQueries(p.sites, buildOpts(ed.date))}
                             openKey={"alt:" + p.id}
                             engines={false}
                             muted
+                            openedLog={openedLog}
                             onOpen={markOpened}
-                            openedAt={openedLog["alt:" + p.id]}
                           />
                         </>
                       ) : null}
