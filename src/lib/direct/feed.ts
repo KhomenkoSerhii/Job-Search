@@ -7,19 +7,29 @@ export const FEED_PAGE = 50;
 export const FEED_ROLES = ["frontend", "fullstack", "backend", "mobile", "general"] as const satisfies readonly JobRole[];
 export const FEED_SENIORITY = ["junior", "mid", "senior", "lead"] as const satisfies readonly Seniority[];
 
-export interface FeedFilter { q: string; roles: JobRole[]; seniority: Seniority[]; openToUa: boolean; salary: boolean; stack: string[] }
-export const DEFAULT_FEED_FILTER: FeedFilter = { q: "", roles: [], seniority: [], openToUa: true, salary: false, stack: [] };
+/** "posted": the employer's publish date; "found": when the scanner first saw the job. */
+export const FEED_SORTS = ["posted", "found"] as const;
+export type FeedSort = (typeof FEED_SORTS)[number];
 
-export interface FeedCursor { firstSeen: string; id: string }
+/** Filters shared by the Feed and the Inbox. */
+export interface ListFilter { q: string; roles: JobRole[]; seniority: Seniority[]; openToUa: boolean; salary: boolean; stack: string[] }
+export interface FeedFilter extends ListFilter { sort: FeedSort }
+export const DEFAULT_FEED_FILTER: FeedFilter = { q: "", roles: [], seniority: [], openToUa: true, salary: false, stack: [], sort: "posted" };
+
+/** postedAt is the key of the "posted" sort (the found date when the publish date is unknown). */
+export interface FeedCursor { firstSeen: string; id: string; postedAt?: string }
 export interface FeedJob {
   id: string; sourceId: string; company: string; title: string; url: string; applyUrl: string;
   locations: string[]; published: string | null; firstSeen: string;
+  /** Parsed publish date; null when the source gives none. */
+  postedAt: string | null;
   role: JobRole; seniority: Seniority | null; regions: Region[]; openToUa: boolean | null;
   salary: Salary | null; stack: string[]; flags: JobFlag[];
 }
 export interface FeedPage { jobs: FeedJob[]; nextCursor: string | null; total: number }
 
-const cursorSchema = z.object({ firstSeen: z.iso.datetime({ offset: true }), id: z.string().min(1).max(200) });
+const instant = z.iso.datetime({ offset: true });
+const cursorSchema = z.object({ firstSeen: instant, id: z.string().min(1).max(200), postedAt: instant.optional() });
 
 export function encodeCursor(cursor: FeedCursor): string {
   return Buffer.from(JSON.stringify(cursor)).toString("base64url");
@@ -58,16 +68,22 @@ export function feedQueryInput(params: URLSearchParams) {
   };
 }
 
-export function toFeedFilter(q: z.infer<typeof feedQuerySchema>): FeedFilter {
+export function toListFilter(q: z.infer<typeof feedQuerySchema>): ListFilter {
   return { q: q.q, roles: q.role, seniority: q.seniority, openToUa: q.openToUa === "1", salary: q.salary === "1", stack: q.stack };
 }
 
 export function parseFeedQuery(params: URLSearchParams): { filter: FeedFilter; cursor: FeedCursor | null } {
-  const q = feedQuerySchema.parse(feedQueryInput(params));
-  return { filter: toFeedFilter(q), cursor: q.cursor ? decodeCursor(q.cursor) : null };
+  const q = feedQuerySchema.extend({ sort: z.enum(FEED_SORTS).default("posted") }).parse({ ...feedQueryInput(params), sort: params.get("sort") ?? undefined });
+  return { filter: { ...toListFilter(q), sort: q.sort }, cursor: q.cursor ? decodeCursor(q.cursor) : null };
 }
 
 export function feedSearchParams(filter: FeedFilter, cursor: string | null): URLSearchParams {
+  const params = listSearchParams(filter, cursor);
+  params.set("sort", filter.sort);
+  return params;
+}
+
+export function listSearchParams(filter: ListFilter, cursor: string | null): URLSearchParams {
   const params = new URLSearchParams();
   if (filter.q.trim()) params.set("q", filter.q.trim());
   for (const role of filter.roles) params.append("role", role);

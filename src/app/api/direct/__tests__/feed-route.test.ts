@@ -42,7 +42,8 @@ describe("GET /api/direct/feed", () => {
     ]);
     const body = await r.json();
     expect(body.total).toBe(120);
-    expect(body.nextCursor).toBe(encodeCursor({ firstSeen: jobs[49].firstSeen, id: "j49" }));
+    // No publish date on the last row: the found date is its "posted" key.
+    expect(body.nextCursor).toBe(encodeCursor({ firstSeen: jobs[49].firstSeen, id: "j49", postedAt: jobs[49].firstSeen }));
   });
   it("returns no next cursor on the last page", async () => {
     vi.mocked(db.feed).mockResolvedValue({ jobs: [job("a", "2026-12-01T10:00:00.000Z")], total: 1 });

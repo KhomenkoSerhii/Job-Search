@@ -8,6 +8,8 @@ const ROLE_LABEL: Record<FeedJob["role"], string> = { frontend: "Frontend", full
 const LEVEL_LABEL = { junior: "Junior", mid: "Middle", senior: "Senior", lead: "Lead" } as const;
 const PERIOD = { year: "рік", month: "міс", hour: "год" } as const;
 
+const day = (iso: string) => new Date(iso).toLocaleDateString("uk-UA");
+
 export function salaryText(s: NonNullable<FeedJob["salary"]>): string {
   const n = (v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v));
   return `${s.currency} ${n(s.min ?? 0)}${s.max ? `–${n(s.max)}` : "+"} / ${PERIOD[s.period]}`;
@@ -18,7 +20,10 @@ export function FeedJobCard({ job, starred, onDetails, onStar }: { job: FeedJob;
     <article className="card-surface rounded-[12px] p-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-[15px] font-semibold">{job.title}</h3>
-        <span className="text-xs text-(--muted)">{new Date(job.firstSeen).toLocaleDateString("uk-UA")}</span>
+        {/* The publish date; jobs without one fall back to the date the scanner found them, and say so. */}
+        <span className="text-xs text-(--muted)" title={job.postedAt ? `Знайдено ${day(job.firstSeen)}` : undefined}>
+          {job.postedAt ? `Опубліковано ${day(job.postedAt)}` : `Знайдено ${day(job.firstSeen)}`}
+        </span>
       </div>
       <p className="text-sm text-(--muted)">{job.company}{job.locations.length ? ` · ${job.locations.slice(0, 2).join(", ")}` : ""}</p>
       <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
