@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { seedStorage } from "./helpers";
 
-const SECTIONS = ["inbox", "board", "search", "monitor"] as const;
+const SECTIONS = ["inbox", "search", "board", "monitor"] as const;
 const DEFAULT_VIEW: Record<string, string | undefined> = { board: "kanban", search: "google" };
 
 const LEGACY = [

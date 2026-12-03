@@ -234,30 +234,6 @@ export default function Home() {
                 ) : null,
             },
             {
-              id: "board",
-              label: icon(<SquareKanban size={14} className="inline shrink-0" />, t("sections.board")),
-              content: (
-                <Tabs
-                  label={t("sections.board")}
-                  variant="underline"
-                  active={views.board ?? "kanban"}
-                  onChange={setView}
-                  tabs={[
-                    {
-                      id: "kanban",
-                      label: icon(<SquareKanban size={14} className="inline shrink-0" />, t("views.kanban")),
-                      content: seen("board/kanban") ? <BoardTab /> : null,
-                    },
-                    {
-                      id: "applications",
-                      label: icon(<Send size={14} className="inline shrink-0" />, t("views.applications")),
-                      content: navReady && section === "board" && view === "applications" ? <ApplyTab /> : null,
-                    },
-                  ]}
-                />
-              ),
-            },
-            {
               id: "search",
               label: icon(<Search size={14} className="inline shrink-0" />, t("sections.search")),
               content: (
@@ -281,6 +257,30 @@ export default function Home() {
                       id: "threads",
                       label: icon(<AtSign size={14} className="inline shrink-0" />, t("views.threads")),
                       content: seen("search/threads") ? <ThreadsSearchTab /> : null,
+                    },
+                  ]}
+                />
+              ),
+            },
+            {
+              id: "board",
+              label: icon(<SquareKanban size={14} className="inline shrink-0" />, t("sections.board")),
+              content: (
+                <Tabs
+                  label={t("sections.board")}
+                  variant="underline"
+                  active={views.board ?? "kanban"}
+                  onChange={setView}
+                  tabs={[
+                    {
+                      id: "kanban",
+                      label: icon(<SquareKanban size={14} className="inline shrink-0" />, t("views.kanban")),
+                      content: seen("board/kanban") ? <BoardTab /> : null,
+                    },
+                    {
+                      id: "applications",
+                      label: icon(<Send size={14} className="inline shrink-0" />, t("views.applications")),
+                      content: navReady && section === "board" && view === "applications" ? <ApplyTab /> : null,
                     },
                   ]}
                 />

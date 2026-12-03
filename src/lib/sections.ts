@@ -1,14 +1,14 @@
 // The app's four sections and their sub-views, plus the mapping from URL
 // parameters (?tab=<section>&view=<sub>) and from the pre-redesign ?tab= ids.
 
-export const SECTION_IDS = ["inbox", "board", "search", "monitor"] as const;
+export const SECTION_IDS = ["inbox", "search", "board", "monitor"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 export const SUB_VIEWS = {
   // The Inbox renders its own segment chips; the others are sub-tabs.
   inbox: ["matches", "engineering", "startups"],
-  board: ["kanban", "applications"],
   search: ["google", "jobs", "threads"],
+  board: ["kanban", "applications"],
   monitor: [],
 } as const satisfies Record<SectionId, readonly string[]>;
 
