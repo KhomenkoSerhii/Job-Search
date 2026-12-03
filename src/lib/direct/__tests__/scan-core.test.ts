@@ -175,3 +175,33 @@ describe("feed rows", () => {
     expect(payload.upsert[0].description.length).toBe(long.description.length);
   });
 });
+
+describe("unchanged jobs", () => {
+  type Raw = { title: string; url: string; applyUrl: string; description: string; locations: string[]; remote: "remote" | "office"; published: null };
+  const office: Raw = { title: "Office Manager", url: "https://jobs.example.com/om", applyUrl: "", description: "Run the office.", locations: ["Kyiv"], remote: "office", published: null };
+  const react: Raw = { title: "Frontend Engineer", url: "https://jobs.example.com/fe", applyUrl: "", description: "Build React apps.", locations: ["Remote"], remote: "remote", published: null };
+  const run = (known: Record<string, string>, jobs: Raw[], old: Parameters<typeof applyResult>[0]["old"] = []) =>
+    applyResult({ ...base, source: source({ baseline: true, known }), old, result: ok(jobs) }).payload;
+
+  it("a job skipped last time with the same content is skipped again and stays known", () => {
+    const first = run({}, [office, react]);
+    const second = run(first.source.known, [office, react], first.upsert);
+    expect(second.upsert.map((j) => j.url)).toEqual([react.url]);
+    expect(second.source.known).toEqual(first.source.known);
+  });
+  it("a changed job is evaluated again", () => {
+    const first = run({}, [office]);
+    const changed: Raw = { ...office, title: "Frontend Engineer", description: "Build React apps.", remote: "remote" };
+    expect(run(first.source.known, [changed]).upsert.map((j) => j.match.kind)).toEqual(["match"]);
+  });
+  it("a change of work arrangement or location counts as a change", () => {
+    const first = run({}, [office]);
+    expect(run(first.source.known, [{ ...office, remote: "remote" }]).source.known).not.toEqual(first.source.known);
+    expect(run(first.source.known, [{ ...office, locations: ["Lviv"] }]).source.known).not.toEqual(first.source.known);
+  });
+  it("fingerprints from before RULES_VERSION do not match, so every job is evaluated once more", () => {
+    const id = jobIdsOf([react])[0];
+    expect(run({ [id]: idFor(react.title + react.description) }, [react]).upsert.map((j) => j.match.kind)).toEqual(["match"]);
+  });
+});
+

@@ -16,6 +16,13 @@ export const STARTUP_RECHECK_MINUTES = 60;
  * source is quiet, so this frees the 10-minute ticks for active companies.
  */
 export const QUIET_FACTOR = 4;
+/**
+ * Part of every job fingerprint. A job whose fingerprint is unchanged and that was not
+ * stored last time is skipped without running the matcher again, which is most of the
+ * scan's CPU. Bump this when matching, flag or classification rules change, so the next
+ * pass evaluates every job once more.
+ */
+export const RULES_VERSION = 1;
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -106,10 +113,12 @@ export function applyResult(input: {
   for (const raw of data.jobs) {
     const url = canonical(raw.url);
     const id = idFor(url);
-    const fingerprint = idFor(raw.title + raw.description);
+    const fingerprint = idFor(`${RULES_VERSION}\n${raw.title}\n${raw.remote}\n${raw.locations.join("|")}\n${raw.description}`);
     known[id] = fingerprint;
     // A repeated id within one feed sees the earlier copy as old, so it is neither fresh nor queued twice.
     const previous: OldJob | undefined = upserted.get(id) ?? oldById.get(id);
+    // Skipped last time with the same content and rules: it would be skipped again.
+    if (!previous && source.known[id] === fingerprint) continue;
     const match = matchJob(raw.title, raw.description);
     const flags = jobFlags({ title: raw.title, company: source.name, description: raw.description, locations: raw.locations });
     const jobClass = classifyJob({ title: raw.title, description: raw.description, locations: raw.locations, flags });
