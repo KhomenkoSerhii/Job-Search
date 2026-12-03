@@ -109,7 +109,14 @@ export function ProductTour() {
       onPopoverRender: decoratePopover,
       // Dismissing counts as completing: the tour is informational, so someone
       // who closes it early should not be ambushed by it again next visit.
-      onDestroyed: () => saveJSON<TourState>(KEY_TOUR, { completed: true }),
+      // Saved here rather than in onDestroyed, which driver.js skips while the
+      // first step is still animating in (an Escape in the first ~400 ms).
+      // This hook runs for every close by the user (Escape, ×, the last
+      // button), not for destroy() on unmount, and must finish the close itself.
+      onDestroyStarted: () => {
+        saveJSON<TourState>(KEY_TOUR, { completed: true });
+        instance.destroy();
+      },
     });
 
     driverRef.current = instance;
