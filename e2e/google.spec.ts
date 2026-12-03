@@ -72,7 +72,10 @@ test("one query covers every selected platform, with the date right after the si
   // A single search opens with a single click.
   await expect(page.getByRole("button", { name: /Відкрити пошук \(нова вкладка\)|Open search \(new tab\)/ })).toBeVisible();
   // Too long for Google: the row offers separate searches, which then fit in full.
-  await page.getByRole("button", { name: /Шукати окремо по платформах|Search each platform separately/ }).click();
+  // Shown as an alert both next to the open button and above the query.
+  await expect(page.getByRole("alert").filter({ hasText: /Запит задовгий|The query is too long/ })).toHaveCount(2);
+  await page.getByRole("button", { name: /Шукати окремо по платформах|Search each platform separately/ }).first().click();
+  await expect(page.getByRole("alert").filter({ hasText: /Запит задовгий|The query is too long/ })).toHaveCount(0);
   await expect(combined).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: /Один запит по всіх вибраних|One query for all selected/ })).toHaveAttribute("aria-checked", "false");
   await expect(page.getByRole("button", { name: /Відкрити пошук 1\/6|Open search 1\/6/ })).toBeVisible();

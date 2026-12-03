@@ -182,6 +182,28 @@ function LinkRow({
   );
 }
 
+/** A clearly visible warning that the combined query is too long, with the way out. */
+function TooLongNotice({ words, onSplit, compact = false }: { words: number; onSplit: () => void; compact?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <div
+      role="alert"
+      className="flex flex-col gap-2 rounded-[10px] border border-amber-500/60 bg-amber-500/15 p-3 text-[13px] text-(--fg) shadow-sm"
+    >
+      <div className="flex items-start gap-2">
+        <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
+        <div>
+          <div className="font-semibold">{t("google.tooLongTitle", { n: words })}</div>
+          {compact ? null : <div className="mt-0.5">{t("google.tooLongBody")}</div>}
+        </div>
+      </div>
+      <Button type="button" size="sm" variant="outline" className="self-start" onClick={onSplit}>
+        {t("google.splitAction")}
+      </Button>
+    </div>
+  );
+}
+
 /** A query row, with a warning when Google would ignore the end of it. */
 function QueryRows({
   tag,
@@ -203,8 +225,10 @@ function QueryRows({
 }) {
   const { t } = useI18n();
   const longest = Math.max(...queries.map(countWords));
+  const tooLong = longest > MAX_QUERY_WORDS;
   return (
     <>
+      {tooLong && onSplit ? <TooLongNotice words={longest} onSplit={onSplit} /> : null}
       {queries.map((query, i) => {
         const key = partKey(openKey, i);
         return (
@@ -218,17 +242,10 @@ function QueryRows({
           />
         );
       })}
-      {longest > MAX_QUERY_WORDS ? (
-        <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-(--muted)">
-          <span className="inline-flex items-center gap-1.5">
-            <TriangleAlert size={13} className="inline shrink-0" />{" "}
-            {t(onSplit ? "google.tooLongSplit" : "google.wordsWarning", { n: longest })}
-          </span>
-          {onSplit ? (
-            <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={onSplit}>
-              {t("google.splitAction")}
-            </Button>
-          ) : null}
+      {tooLong && !onSplit ? (
+        <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
+          <TriangleAlert size={13} className="inline shrink-0" />{" "}
+          {t("google.wordsWarning", { n: longest })}
         </div>
       ) : null}
     </>
@@ -313,6 +330,8 @@ export function GoogleTab() {
     markOpened(key);
     setCursor({ signature, next: (next + 1) % searches.length });
   };
+  const combinedWords = combined ? countWords(combinedQueries[0] ?? "") : 0;
+  const splitSearch = () => setState((s) => ({ ...s, combined: false }));
   const openLabel =
     searches.length < 2
       ? t("google.openAll")
@@ -342,6 +361,12 @@ export function GoogleTab() {
           className={SIDEBAR_PANEL_CLASS}
           bodyClassName={SIDEBAR_BODY_CLASS}
           footer={
+            <>
+            {combinedWords > MAX_QUERY_WORDS ? (
+              <div className="mb-3">
+                <TooLongNotice words={combinedWords} onSplit={splitSearch} compact />
+              </div>
+            ) : null}
             <PanelFooter
               start={
                 <span className="text-xs text-(--muted)">
@@ -355,6 +380,7 @@ export function GoogleTab() {
                 </Button>
               }
             />
+            </>
           }
         >
           <section>
@@ -534,7 +560,7 @@ export function GoogleTab() {
                     openKey="combined"
                     openedLog={openedLog}
                     onOpen={markOpened}
-                    onSplit={() => setState((s) => ({ ...s, combined: false }))}
+                    onSplit={splitSearch}
                   />
                 ) : null}
 

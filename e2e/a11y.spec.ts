@@ -61,6 +61,15 @@ for (const theme of THEMES) {
       await expectNoViolations(page);
     });
 
+    test("Google view with the too-long warning has no WCAG A/AA violations", async ({ page }) => {
+      await page.goto("/?tab=search&view=google");
+      for (const name of ["Lever", "Greenhouse", "Workable", "Personio"]) {
+        await page.locator("label").filter({ has: page.getByText(name, { exact: true }) }).getByRole("checkbox").click();
+      }
+      await expect(page.getByRole("alert").first()).toBeVisible();
+      await expectNoViolations(page);
+    });
+
     test("Settings modal has no WCAG A/AA violations", async ({ page }) => {
       await page.goto("/?tab=search&view=google");
       await page.locator('[data-tour="settings"]').click();
