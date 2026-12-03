@@ -183,7 +183,7 @@ function LinkRow({
 }
 
 /** A clearly visible warning that the combined query is too long, with the way out. */
-function TooLongNotice({ words, onSplit, compact = false }: { words: number; onSplit: () => void; compact?: boolean }) {
+function TooLongNotice({ words, onSplit }: { words: number; onSplit: () => void }) {
   const { t } = useI18n();
   return (
     <div
@@ -194,7 +194,7 @@ function TooLongNotice({ words, onSplit, compact = false }: { words: number; onS
         <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
         <div>
           <div className="font-semibold">{t("google.tooLongTitle", { n: words })}</div>
-          {compact ? null : <div className="mt-0.5">{t("google.tooLongBody")}</div>}
+          <div className="mt-0.5">{t("google.tooLongBody")}</div>
         </div>
       </div>
       <Button type="button" size="sm" variant="outline" className="self-start" onClick={onSplit}>
@@ -210,7 +210,7 @@ function QueryRows({
   queries,
   openKey,
   openedLog,
-  onSplit,
+  warn = true,
   ...row
 }: {
   tag: ReactNode;
@@ -220,15 +220,14 @@ function QueryRows({
   engines?: boolean;
   muted?: boolean;
   onOpen: (key: string) => void;
-  /** Offered when the query is too long: search each platform separately instead. */
-  onSplit?: () => void;
+  /** False where the too-long warning is shown elsewhere (the combined query, in the left panel). */
+  warn?: boolean;
 }) {
   const { t } = useI18n();
   const longest = Math.max(...queries.map(countWords));
-  const tooLong = longest > MAX_QUERY_WORDS;
+  const tooLong = warn && longest > MAX_QUERY_WORDS;
   return (
     <>
-      {tooLong && onSplit ? <TooLongNotice words={longest} onSplit={onSplit} /> : null}
       {queries.map((query, i) => {
         const key = partKey(openKey, i);
         return (
@@ -242,7 +241,7 @@ function QueryRows({
           />
         );
       })}
-      {tooLong && !onSplit ? (
+      {tooLong ? (
         <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
           <TriangleAlert size={13} className="inline shrink-0" />{" "}
           {t("google.wordsWarning", { n: longest })}
@@ -364,7 +363,7 @@ export function GoogleTab() {
             <>
             {combinedWords > MAX_QUERY_WORDS ? (
               <div className="mb-3">
-                <TooLongNotice words={combinedWords} onSplit={splitSearch} compact />
+                <TooLongNotice words={combinedWords} onSplit={splitSearch} />
               </div>
             ) : null}
             <PanelFooter
@@ -560,7 +559,7 @@ export function GoogleTab() {
                     openKey="combined"
                     openedLog={openedLog}
                     onOpen={markOpened}
-                    onSplit={splitSearch}
+                    warn={false}
                   />
                 ) : null}
 
