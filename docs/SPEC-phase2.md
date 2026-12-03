@@ -1,6 +1,6 @@
 # Job Search Next — фаза 2: синхронізація, Telegram-бот, AI-скоринг, статистика
 
-Розширення проєкту `/Users/serhiikh/Desktop/JobSearch/job-search-next` (Next 16, App Router,
+Розширення проєкту (Next 16, App Router,
 TS strict, Tailwind v4, vitest). Базова спека — `SPEC.md`. Це доповнення описує 8 нових фіч.
 `src/lib/types.ts` УЖЕ оновлено (див. нижче) — не редагувати, лише імпортувати.
 
