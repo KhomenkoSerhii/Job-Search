@@ -13,7 +13,7 @@ interface TourStepDef {
 }
 
 // The tour anchors only to permanently visible chrome: the top-level section
-// buttons (inbox / board / search / monitor), the header buttons, and the
+// buttons (inbox / search / board / monitor), the header buttons, and the
 // language switcher. Sub-view rails are not anchored because some are hidden
 // (see Tabs.tsx) and driver.js cannot position a popover against zero-size elements.
 const TOUR_STEPS: TourStepDef[] = [
@@ -37,16 +37,16 @@ const TOUR_STEPS: TourStepDef[] = [
     align: "start",
   },
   {
-    selector: '[data-tour-tab="board"]',
-    titleKey: "tour.board.title",
-    bodyKey: "tour.board.body",
+    selector: '[data-tour-tab="search"]',
+    titleKey: "tour.search.title",
+    bodyKey: "tour.search.body",
     side: "bottom",
     align: "start",
   },
   {
-    selector: '[data-tour-tab="search"]',
-    titleKey: "tour.search.title",
-    bodyKey: "tour.search.body",
+    selector: '[data-tour-tab="board"]',
+    titleKey: "tour.board.title",
+    bodyKey: "tour.board.body",
     side: "bottom",
     align: "start",
   },
