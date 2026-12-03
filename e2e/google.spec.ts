@@ -71,6 +71,12 @@ test("one query covers every selected platform, with the date right after the si
   expect(q).toMatch(/^\(site:[^)]+\) after:\d{4}-\d{2}-\d{2} /);
   // A single search opens with a single click.
   await expect(page.getByRole("button", { name: /Відкрити пошук \(нова вкладка\)|Open search \(new tab\)/ })).toBeVisible();
+  // Too long for Google: the row offers separate searches, which then fit in full.
+  await page.getByRole("button", { name: /Шукати окремо по платформах|Search each platform separately/ }).click();
+  await expect(combined).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /Один запит по всіх вибраних|One query for all selected/ })).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByRole("button", { name: /Відкрити пошук 1\/6|Open search 1\/6/ })).toBeVisible();
+  for (const text of await googleLinks(page).allInnerTexts()) expect(text.split(/\s+/).length).toBeLessThanOrEqual(32);
 });
 
 // A browser opens one tab per click and blocks the rest as pop-ups, so the button

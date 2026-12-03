@@ -88,6 +88,9 @@ const en: Record<string, string> = {
   "google.actionTitle": "Queries",
   "google.openAll": "Open search (new tab)",
   "google.orClickBelow": "or open the ones you need on the right →",
+  "google.tooLongSplit":
+    "The query is too long ({n} words): Google only considers ~32, so part of the location and the exclusions will not apply. Separate queries per platform fit in full.",
+  "google.splitAction": "Search each platform separately",
   "google.wordsWarning":
     "The query has {n} words — Google only considers ~32, so the end (exclusions, part of the location) is ignored. Sites and the date come first and still apply.",
   "google.weakIndexWarning":

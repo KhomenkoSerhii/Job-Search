@@ -188,6 +188,7 @@ function QueryRows({
   queries,
   openKey,
   openedLog,
+  onSplit,
   ...row
 }: {
   tag: ReactNode;
@@ -197,6 +198,8 @@ function QueryRows({
   engines?: boolean;
   muted?: boolean;
   onOpen: (key: string) => void;
+  /** Offered when the query is too long: search each platform separately instead. */
+  onSplit?: () => void;
 }) {
   const { t } = useI18n();
   const longest = Math.max(...queries.map(countWords));
@@ -216,9 +219,16 @@ function QueryRows({
         );
       })}
       {longest > MAX_QUERY_WORDS ? (
-        <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
-          <TriangleAlert size={13} className="inline shrink-0" />{" "}
-          {t("google.wordsWarning", { n: longest })}
+        <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-(--muted)">
+          <span className="inline-flex items-center gap-1.5">
+            <TriangleAlert size={13} className="inline shrink-0" />{" "}
+            {t(onSplit ? "google.tooLongSplit" : "google.wordsWarning", { n: longest })}
+          </span>
+          {onSplit ? (
+            <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={onSplit}>
+              {t("google.splitAction")}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </>
@@ -524,6 +534,7 @@ export function GoogleTab() {
                     openKey="combined"
                     openedLog={openedLog}
                     onOpen={markOpened}
+                    onSplit={() => setState((s) => ({ ...s, combined: false }))}
                   />
                 ) : null}
 
