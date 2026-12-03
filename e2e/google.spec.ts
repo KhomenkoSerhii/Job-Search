@@ -59,28 +59,32 @@ test("opening the app days after the build causes no hydration error", async ({ 
   expect(errors).toEqual([]);
 });
 
-test("a search over many platforms is split into queries that keep every filter", async ({ page }) => {
+test("one query covers every selected platform, with the date right after the sites", async ({ page }) => {
   await page.goto("/?tab=search&view=google");
   for (const name of ["Lever", "Greenhouse", "Workable", "Personio", "LinkedIn"]) await platformCheckbox(page, name).click();
-  const parts = googleLinks(page).filter({ hasText: / OR site:/ }).filter({ hasText: "jobs.ashbyhq.com" });
-  await expect(parts.first()).toContainText("after:");
-  await expect(page.getByText(/(Один запит по всіх вибраних|One query for all selected) 1\/[2-9]$/)).toBeVisible();
-  for (const text of await googleLinks(page).allInnerTexts()) {
-    expect(text.split(/\s+/).length).toBeLessThanOrEqual(32);
-    expect(text).toContain("after:");
+  const combined = page.locator(".card-surface").filter({ hasText: /Один запит по всіх вибраних|One query for all selected/ }).locator('a[href^="https://www.google.com/search"]');
+  await expect(combined).toHaveCount(1);
+  const q = new URL((await combined.getAttribute("href"))!).searchParams.get("q")!;
+  for (const site of ["jobs.ashbyhq.com", "jobs.lever.co", "job-boards.greenhouse.io", "apply.workable.com", "jobs.personio.de", "linkedin.com/jobs"]) {
+    expect(q).toContain(`site:${site}`);
   }
+  expect(q).toMatch(/^\(site:[^)]+\) after:\d{4}-\d{2}-\d{2} /);
+  // A single search opens with a single click.
+  await expect(page.getByRole("button", { name: /Відкрити пошук \(нова вкладка\)|Open search \(new tab\)/ })).toBeVisible();
 });
 
 // A browser opens one tab per click and blocks the rest as pop-ups, so the button
 // must open the searches one at a time, never several at once.
 test("the open button runs several searches one per click", async ({ page, context }) => {
   await page.goto("/?tab=search&view=google");
-  for (const name of ["Lever", "Greenhouse"]) await platformCheckbox(page, name).click();
+  // Separate searches per platform: Ashby (on by default) and Lever.
+  await page.getByText(/Один запит по всіх вибраних|One query for all selected/).first().click();
+  await platformCheckbox(page, "Lever").click();
   await context.route(/google\.com/, (route) => route.fulfill({ body: "ok" }));
-  // The parts of the combined search, in order.
-  const queries = await page.locator(".card-surface").filter({ hasText: /Один запит по всіх вибраних|One query for all selected/ })
-    .locator('a[href^="https://www.google.com/search"]').allInnerTexts();
-  expect(queries.length).toBe(2);
+  const queries = [];
+  for (const name of ["Ashby", "Lever"]) {
+    queries.push(await page.locator(".card-surface").filter({ has: page.getByText(name, { exact: true }) }).locator('a[href^="https://www.google.com/search"]').first().innerText());
+  }
   const open = page.getByRole("button", { name: /Відкрити|Open/ }).filter({ hasText: /\d\/\d/ });
   await expect(open).toHaveText(/1\/2/);
   for (const [i, query] of queries.entries()) {

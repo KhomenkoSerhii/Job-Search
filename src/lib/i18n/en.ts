@@ -89,7 +89,7 @@ const en: Record<string, string> = {
   "google.openAll": "Open search (new tab)",
   "google.orClickBelow": "or open the ones you need on the right →",
   "google.wordsWarning":
-    "The query has {n} words — Google only considers ~32, the rest will be ignored. Remove some platforms/keywords.",
+    "The query has {n} words — Google only considers ~32, so the end (exclusions, part of the location) is ignored. Sites and the date come first and still apply.",
   "google.weakIndexWarning":
     "{name} is weakly indexed — with the «{date}» filter you may get zero results. Fallback («{fallback}») below:",
   "google.fallbackTag": "fallback",

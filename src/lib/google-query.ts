@@ -230,44 +230,19 @@ function siteGroup(sites: string[]): string {
 export function buildQuery(sites: string[], opts: BuildQueryOptions): string {
   return [
     siteGroup(sites),
+    opts.noDate ? "" : afterPart(opts.dateCode, opts.now),
     kwGroup(opts.keywords, opts.intitleOnly),
     locPart(opts.expandLoc, opts.location),
     opts.exclude.trim(),
-    opts.noDate ? "" : afterPart(opts.dateCode, opts.now),
   ]
     .filter(Boolean)
     .join(" ");
 }
 
 // Google враховує ~32 слова запиту (оператори теж рахуються), а решту відкидає.
-// Фільтри стоять у кінці, тож задовгий запит губить спершу дату й мінус-слова.
+// Тому buildQuery ставить найважливіше першим: сайти, дату, ключові слова; мінус-слова
+// й локація в кінці, і задовгий запит губить саме їх.
 export const MAX_QUERY_WORDS = 32;
-
-/** Greedily joins items into "a OR b" groups of at most maxWords words; an item that is too long stays alone. */
-function orGroups(items: string[], maxWords: number): string[][] {
-  const groups: string[][] = [];
-  for (const item of items) {
-    const last = groups.at(-1);
-    if (last && countWords([...last, item].join(" OR ")) <= maxWords) last.push(item);
-    else groups.push([item]);
-  }
-  return groups;
-}
-
-/**
- * The same search as buildQuery, split so that each query fits Google's word limit:
- * first by sites, and by keywords only when they do not all fit next to one site.
- */
-export function buildQueries(sites: string[], opts: BuildQueryOptions): string[] {
-  const filterWords = countWords(buildQuery(sites.slice(0, 1), { ...opts, keywords: "" })) - 1;
-  const terms = kwTerms(opts.keywords);
-  const keywordGroups = terms.length ? orGroups(terms, MAX_QUERY_WORDS - filterWords - 1) : [[]];
-  return keywordGroups.flatMap((group) => {
-    const keywords = group.join(" OR ");
-    const siteWords = MAX_QUERY_WORDS - filterWords - countWords(keywords);
-    return orGroups(sites, siteWords).map((part) => buildQuery(part, { ...opts, keywords }));
-  });
-}
 
 // Мінімальний запит без дати й локації — щоб перевірити, чи домен
 // взагалі має проіндексовані вакансії за першим ключовим словом.

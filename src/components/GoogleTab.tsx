@@ -16,7 +16,7 @@ import {
   PLATFORMS,
   DATE_LABEL,
   ENGINES,
-  buildQueries,
+  buildQuery,
   buildDiagnosticQuery,
   countWords,
   MAX_QUERY_WORDS,
@@ -182,7 +182,7 @@ function LinkRow({
   );
 }
 
-/** One row per query; several when the search had to be split to fit Google's word limit. */
+/** A query row, with a warning when Google would ignore the end of it. */
 function QueryRows({
   tag,
   queries,
@@ -278,10 +278,7 @@ export function GoogleTab() {
   };
 
   const combinedQueries = combined
-    ? buildQueries(
-        selectedPlatforms.flatMap((p) => p.sites),
-        buildOpts(state.date),
-      )
+    ? [buildQuery(selectedPlatforms.flatMap((p) => p.sites), buildOpts(state.date))]
     : [];
 
   // Every search to run, in order. A browser opens one tab per click (the rest is
@@ -289,7 +286,7 @@ export function GoogleTab() {
   const searches = combined
     ? combinedQueries.map((q, i) => ({ key: partKey("combined", i), q }))
     : selectedPlatforms.flatMap((p) =>
-        buildQueries(p.sites, buildOpts(effectiveDate(p.idx, state.date).chosen)).map((q, i) => ({ key: partKey("pf:" + p.id, i), q })),
+        [buildQuery(p.sites, buildOpts(effectiveDate(p.idx, state.date).chosen))].map((q, i) => ({ key: partKey("pf:" + p.id, i), q })),
       );
   const signature = searches.map((s) => s.q).join("\n");
   // Position of the next search; starts over whenever the searches change.
@@ -536,7 +533,7 @@ export function GoogleTab() {
                     <div key={p.id} className="flex flex-col gap-2">
                       <QueryRows
                         tag={p.name}
-                        queries={buildQueries(p.sites, buildOpts(ed.chosen))}
+                        queries={[buildQuery(p.sites, buildOpts(ed.chosen))]}
                         openKey={"pf:" + p.id}
                         openedLog={openedLog}
                         onOpen={markOpened}
@@ -556,7 +553,7 @@ export function GoogleTab() {
                           </div>
                           <QueryRows
                             tag={t("google.fallbackTag")}
-                            queries={buildQueries(p.sites, buildOpts(ed.date))}
+                            queries={[buildQuery(p.sites, buildOpts(ed.date))]}
                             openKey={"alt:" + p.id}
                             engines={false}
                             muted
