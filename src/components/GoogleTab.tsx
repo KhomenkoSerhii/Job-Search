@@ -45,8 +45,6 @@ const KEY = "jobSearchBuilder.v1";
 const KEY_OPENED = "jobSearchBuilder.opened.v1";
 const KEY_API = "jobSearchBuilder.api.v1";
 const DEFAULT_ON = ["ashby"];
-// Opening more tabs than this at once asks first.
-const CONFIRM_TABS = 5;
 
 interface GoogleState {
   keywords: string;
@@ -286,26 +284,32 @@ export function GoogleTab() {
       )
     : [];
 
+  // Every search to run, in order. A browser opens one tab per click (the rest is
+  // blocked as pop-ups), so the button opens them one by one.
+  const searches = combined
+    ? combinedQueries.map((q, i) => ({ key: partKey("combined", i), q }))
+    : selectedPlatforms.flatMap((p) =>
+        buildQueries(p.sites, buildOpts(effectiveDate(p.idx, state.date).chosen)).map((q, i) => ({ key: partKey("pf:" + p.id, i), q })),
+      );
+  const signature = searches.map((s) => s.q).join("\n");
+  // Position of the next search; starts over whenever the searches change.
+  const [cursor, setCursor] = useState({ signature: "", next: 0 });
+  const next = cursor.signature === signature ? cursor.next : 0;
+
   const openAll = () => {
-    if (!selectedPlatforms.length) {
+    if (!searches.length) {
       alert(t("google.noPlatform"));
       return;
     }
-    const searches = combined
-      ? [{ key: "combined", queries: combinedQueries }]
-      : selectedPlatforms.map((p) => ({
-          key: "pf:" + p.id,
-          queries: buildQueries(p.sites, buildOpts(effectiveDate(p.idx, state.date).chosen)),
-        }));
-    const tabs = searches.reduce((sum, s) => sum + s.queries.length, 0);
-    if (tabs > CONFIRM_TABS && !window.confirm(t("google.confirmTabs", { n: tabs }))) return;
-    for (const { key, queries } of searches) {
-      queries.forEach((q, i) => {
-        window.open(ENGINES.google(q), "_blank");
-        markOpened(partKey(key, i));
-      });
-    }
+    const { key, q } = searches[next];
+    window.open(ENGINES.google(q), "_blank");
+    markOpened(key);
+    setCursor({ signature, next: (next + 1) % searches.length });
   };
+  const openLabel =
+    searches.length < 2
+      ? t("google.openAll")
+      : t(next ? "google.openNext" : "google.openFirst", { n: next + 1, total: searches.length });
 
   const syncKeywordsFromApi = () => {
     const apiState = loadJSON<{ keywords?: string }>(KEY_API, {});
@@ -340,7 +344,7 @@ export function GoogleTab() {
               end={
                 <Button onClick={openAll}>
                   <ExternalLink size={14} className="inline shrink-0" />{" "}
-                  {t("google.openAll")}
+                  {openLabel}
                 </Button>
               }
             />

@@ -64,22 +64,36 @@ test("a search over many platforms is split into queries that keep every filter"
   for (const name of ["Lever", "Greenhouse", "Workable", "Personio", "LinkedIn"]) await platformCheckbox(page, name).click();
   const parts = googleLinks(page).filter({ hasText: / OR site:/ }).filter({ hasText: "jobs.ashbyhq.com" });
   await expect(parts.first()).toContainText("after:");
-  await expect(page.getByText(/ 1\/[2-9]$/)).toBeVisible();
+  await expect(page.getByText(/(Один запит по всіх вибраних|One query for all selected) 1\/[2-9]$/)).toBeVisible();
   for (const text of await googleLinks(page).allInnerTexts()) {
     expect(text.split(/\s+/).length).toBeLessThanOrEqual(32);
     expect(text).toContain("after:");
   }
 });
 
-test("opening many searches at once asks first", async ({ page, context }) => {
+// A browser opens one tab per click and blocks the rest as pop-ups, so the button
+// must open the searches one at a time, never several at once.
+test("the open button runs several searches one per click", async ({ page, context }) => {
   await page.goto("/?tab=search&view=google");
-  await page.getByText(/Один запит по всіх вибраних|One query/).first().click();
-  for (const name of ["Lever", "Greenhouse", "Workable", "Personio", "LinkedIn"]) await platformCheckbox(page, name).click();
-  let message = "";
-  page.once("dialog", (d) => { message = d.message(); void d.dismiss(); });
-  await page.getByRole("button", { name: /Відкрити пошук|Open/ }).first().click();
-  expect(message).toContain("6");
-  expect(context.pages()).toHaveLength(1);
+  for (const name of ["Lever", "Greenhouse"]) await platformCheckbox(page, name).click();
+  await context.route(/google\.com/, (route) => route.fulfill({ body: "ok" }));
+  // The parts of the combined search, in order.
+  const queries = await page.locator(".card-surface").filter({ hasText: /Один запит по всіх вибраних|One query for all selected/ })
+    .locator('a[href^="https://www.google.com/search"]').allInnerTexts();
+  expect(queries.length).toBe(2);
+  const open = page.getByRole("button", { name: /Відкрити|Open/ }).filter({ hasText: /\d\/\d/ });
+  await expect(open).toHaveText(/1\/2/);
+  for (const [i, query] of queries.entries()) {
+    const opened: string[] = [];
+    context.on("page", (p) => opened.push(p.url()));
+    await open.click();
+    await expect.poll(() => opened.length).toBe(1);
+    await page.waitForTimeout(300);
+    expect(opened).toHaveLength(1);
+    expect(new URL(opened[0]).searchParams.get("q")).toBe(query);
+    context.removeAllListeners("page");
+    await expect(open).toHaveText(i === 0 ? /2\/2/ : /1\/2/);
+  }
 });
 
 test("the keywords label stays on one line", async ({ page }) => {
