@@ -16,7 +16,7 @@ import {
   PLATFORMS,
   DATE_LABEL,
   ENGINES,
-  buildQueries,
+  buildQuery,
   buildDiagnosticQuery,
   countWords,
   MAX_QUERY_WORDS,
@@ -45,8 +45,6 @@ const KEY = "jobSearchBuilder.v1";
 const KEY_OPENED = "jobSearchBuilder.opened.v1";
 const KEY_API = "jobSearchBuilder.api.v1";
 const DEFAULT_ON = ["ashby"];
-// Opening more tabs than this at once asks first.
-const CONFIRM_TABS = 5;
 
 interface GoogleState {
   keywords: string;
@@ -184,12 +182,35 @@ function LinkRow({
   );
 }
 
-/** One row per query; several when the search had to be split to fit Google's word limit. */
+/** A clearly visible warning that the combined query is too long, with the way out. */
+function TooLongNotice({ words, onSplit }: { words: number; onSplit: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div
+      role="alert"
+      className="flex flex-col gap-2 rounded-[10px] border border-amber-500/60 bg-amber-500/15 p-3 text-[13px] text-(--fg) shadow-sm"
+    >
+      <div className="flex items-start gap-2">
+        <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
+        <div>
+          <div className="font-semibold">{t("google.tooLongTitle", { n: words })}</div>
+          <div className="mt-0.5">{t("google.tooLongBody")}</div>
+        </div>
+      </div>
+      <Button type="button" size="sm" variant="outline" className="self-start" onClick={onSplit}>
+        {t("google.splitAction")}
+      </Button>
+    </div>
+  );
+}
+
+/** A query row, with a warning when Google would ignore the end of it. */
 function QueryRows({
   tag,
   queries,
   openKey,
   openedLog,
+  warn = true,
   ...row
 }: {
   tag: ReactNode;
@@ -199,9 +220,12 @@ function QueryRows({
   engines?: boolean;
   muted?: boolean;
   onOpen: (key: string) => void;
+  /** False where the too-long warning is shown elsewhere (the combined query, in the left panel). */
+  warn?: boolean;
 }) {
   const { t } = useI18n();
   const longest = Math.max(...queries.map(countWords));
+  const tooLong = warn && longest > MAX_QUERY_WORDS;
   return (
     <>
       {queries.map((query, i) => {
@@ -217,7 +241,7 @@ function QueryRows({
           />
         );
       })}
-      {longest > MAX_QUERY_WORDS ? (
+      {tooLong ? (
         <div className="inline-flex items-center gap-1.5 text-xs text-(--muted)">
           <TriangleAlert size={13} className="inline shrink-0" />{" "}
           {t("google.wordsWarning", { n: longest })}
@@ -280,32 +304,37 @@ export function GoogleTab() {
   };
 
   const combinedQueries = combined
-    ? buildQueries(
-        selectedPlatforms.flatMap((p) => p.sites),
-        buildOpts(state.date),
-      )
+    ? [buildQuery(selectedPlatforms.flatMap((p) => p.sites), buildOpts(state.date))]
     : [];
 
+  // Every search to run, in order. A browser opens one tab per click (the rest is
+  // blocked as pop-ups), so the button opens them one by one.
+  const searches = combined
+    ? combinedQueries.map((q, i) => ({ key: partKey("combined", i), q }))
+    : selectedPlatforms.flatMap((p) =>
+        [buildQuery(p.sites, buildOpts(effectiveDate(p.idx, state.date).chosen))].map((q, i) => ({ key: partKey("pf:" + p.id, i), q })),
+      );
+  const signature = searches.map((s) => s.q).join("\n");
+  // Position of the next search; starts over whenever the searches change.
+  const [cursor, setCursor] = useState({ signature: "", next: 0 });
+  const next = cursor.signature === signature ? cursor.next : 0;
+
   const openAll = () => {
-    if (!selectedPlatforms.length) {
+    if (!searches.length) {
       alert(t("google.noPlatform"));
       return;
     }
-    const searches = combined
-      ? [{ key: "combined", queries: combinedQueries }]
-      : selectedPlatforms.map((p) => ({
-          key: "pf:" + p.id,
-          queries: buildQueries(p.sites, buildOpts(effectiveDate(p.idx, state.date).chosen)),
-        }));
-    const tabs = searches.reduce((sum, s) => sum + s.queries.length, 0);
-    if (tabs > CONFIRM_TABS && !window.confirm(t("google.confirmTabs", { n: tabs }))) return;
-    for (const { key, queries } of searches) {
-      queries.forEach((q, i) => {
-        window.open(ENGINES.google(q), "_blank");
-        markOpened(partKey(key, i));
-      });
-    }
+    const { key, q } = searches[next];
+    window.open(ENGINES.google(q), "_blank");
+    markOpened(key);
+    setCursor({ signature, next: (next + 1) % searches.length });
   };
+  const combinedWords = combined ? countWords(combinedQueries[0] ?? "") : 0;
+  const splitSearch = () => setState((s) => ({ ...s, combined: false }));
+  const openLabel =
+    searches.length < 2
+      ? t("google.openAll")
+      : t(next ? "google.openNext" : "google.openFirst", { n: next + 1, total: searches.length });
 
   const syncKeywordsFromApi = () => {
     const apiState = loadJSON<{ keywords?: string }>(KEY_API, {});
@@ -331,6 +360,12 @@ export function GoogleTab() {
           className={SIDEBAR_PANEL_CLASS}
           bodyClassName={SIDEBAR_BODY_CLASS}
           footer={
+            <>
+            {combinedWords > MAX_QUERY_WORDS ? (
+              <div className="mb-3">
+                <TooLongNotice words={combinedWords} onSplit={splitSearch} />
+              </div>
+            ) : null}
             <PanelFooter
               start={
                 <span className="text-xs text-(--muted)">
@@ -340,10 +375,11 @@ export function GoogleTab() {
               end={
                 <Button onClick={openAll}>
                   <ExternalLink size={14} className="inline shrink-0" />{" "}
-                  {t("google.openAll")}
+                  {openLabel}
                 </Button>
               }
             />
+            </>
           }
         >
           <section>
@@ -523,6 +559,7 @@ export function GoogleTab() {
                     openKey="combined"
                     openedLog={openedLog}
                     onOpen={markOpened}
+                    warn={false}
                   />
                 ) : null}
 
@@ -532,7 +569,7 @@ export function GoogleTab() {
                     <div key={p.id} className="flex flex-col gap-2">
                       <QueryRows
                         tag={p.name}
-                        queries={buildQueries(p.sites, buildOpts(ed.chosen))}
+                        queries={[buildQuery(p.sites, buildOpts(ed.chosen))]}
                         openKey={"pf:" + p.id}
                         openedLog={openedLog}
                         onOpen={markOpened}
@@ -552,7 +589,7 @@ export function GoogleTab() {
                           </div>
                           <QueryRows
                             tag={t("google.fallbackTag")}
-                            queries={buildQueries(p.sites, buildOpts(ed.date))}
+                            queries={[buildQuery(p.sites, buildOpts(ed.date))]}
                             openKey={"alt:" + p.id}
                             engines={false}
                             muted

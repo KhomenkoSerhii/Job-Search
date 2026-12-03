@@ -89,8 +89,11 @@ const uk: Record<string, string> = {
   "google.actionTitle": "Запити",
   "google.openAll": "Відкрити пошук (нова вкладка)",
   "google.orClickBelow": "або відкрий потрібні праворуч →",
+  "google.tooLongTitle": "Запит задовгий: {n} слів, Google врахує лише ~32",
+  "google.tooLongBody": "Частина локації й мінус-слова не спрацюють, тому результатів буде забагато. Окремі запити по платформах вміщаються повністю.",
+  "google.splitAction": "Шукати окремо по платформах",
   "google.wordsWarning":
-    "У запиті {n} слів — Google враховує лише ~32, хвіст буде проігноровано. Прибери частину платформ/ключових слів.",
+    "У запиті {n} слів — Google враховує лише ~32, тож кінець запиту (мінус-слова, частина локації) буде проігноровано. Сайти й дата стоять першими і працюють.",
   "google.weakIndexWarning":
     "{name} слабко індексується — з фільтром «{date}» можливий нуль результатів. Запасний варіант («{fallback}») нижче:",
   "google.fallbackTag": "запасний",
@@ -100,7 +103,8 @@ const uk: Record<string, string> = {
     "Google-пошук по ATS шумний і з неточною датою. Перемкнись на вкладку",
   "google.apiTextSuffix":
     "— вона тягне вакансії напряму з JSON API Ashby / Lever / Greenhouse / SmartRecruiters, з реальною датою публікації та точними локаціями.",
-  "google.confirmTabs": "Відкрити {n} вкладок із пошуком?",
+  "google.openFirst": "Відкрити пошук 1/{total}",
+  "google.openNext": "Відкрити наступний {n}/{total}",
   "google.noPlatform": "Обери хоча б одну платформу",
   "google.bing": "Bing",
   "google.bingTitle": "Той самий запит у Bing",

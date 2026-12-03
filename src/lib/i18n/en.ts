@@ -88,8 +88,11 @@ const en: Record<string, string> = {
   "google.actionTitle": "Queries",
   "google.openAll": "Open search (new tab)",
   "google.orClickBelow": "or open the ones you need on the right →",
+  "google.tooLongTitle": "The query is too long: {n} words, Google only considers ~32",
+  "google.tooLongBody": "Part of the location and the exclusions will not apply, so there will be too many results. Separate queries per platform fit in full.",
+  "google.splitAction": "Search each platform separately",
   "google.wordsWarning":
-    "The query has {n} words — Google only considers ~32, the rest will be ignored. Remove some platforms/keywords.",
+    "The query has {n} words — Google only considers ~32, so the end (exclusions, part of the location) is ignored. Sites and the date come first and still apply.",
   "google.weakIndexWarning":
     "{name} is weakly indexed — with the «{date}» filter you may get zero results. Fallback («{fallback}») below:",
   "google.fallbackTag": "fallback",
@@ -99,7 +102,8 @@ const en: Record<string, string> = {
     "Google search over ATS sites is noisy and has an imprecise date. Switch to the",
   "google.apiTextSuffix":
     "tab — it pulls jobs directly from the Ashby / Lever / Greenhouse / SmartRecruiters JSON API, with a real publish date and precise locations.",
-  "google.confirmTabs": "Open {n} search tabs?",
+  "google.openFirst": "Open search 1/{total}",
+  "google.openNext": "Open next {n}/{total}",
   "google.noPlatform": "Pick at least one platform",
   "google.bing": "Bing",
   "google.bingTitle": "Same query on Bing",

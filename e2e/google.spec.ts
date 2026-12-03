@@ -59,27 +59,55 @@ test("opening the app days after the build causes no hydration error", async ({ 
   expect(errors).toEqual([]);
 });
 
-test("a search over many platforms is split into queries that keep every filter", async ({ page }) => {
+test("one query covers every selected platform, with the date right after the sites", async ({ page }) => {
   await page.goto("/?tab=search&view=google");
   for (const name of ["Lever", "Greenhouse", "Workable", "Personio", "LinkedIn"]) await platformCheckbox(page, name).click();
-  const parts = googleLinks(page).filter({ hasText: / OR site:/ }).filter({ hasText: "jobs.ashbyhq.com" });
-  await expect(parts.first()).toContainText("after:");
-  await expect(page.getByText(/ 1\/[2-9]$/)).toBeVisible();
-  for (const text of await googleLinks(page).allInnerTexts()) {
-    expect(text.split(/\s+/).length).toBeLessThanOrEqual(32);
-    expect(text).toContain("after:");
+  const combined = page.locator(".card-surface").filter({ hasText: /Один запит по всіх вибраних|One query for all selected/ }).locator('a[href^="https://www.google.com/search"]');
+  await expect(combined).toHaveCount(1);
+  const q = new URL((await combined.getAttribute("href"))!).searchParams.get("q")!;
+  for (const site of ["jobs.ashbyhq.com", "jobs.lever.co", "job-boards.greenhouse.io", "apply.workable.com", "jobs.personio.de", "linkedin.com/jobs"]) {
+    expect(q).toContain(`site:${site}`);
   }
+  expect(q).toMatch(/^\(site:[^)]+\) after:\d{4}-\d{2}-\d{2} /);
+  // A single search opens with a single click.
+  await expect(page.getByRole("button", { name: /Відкрити пошук \(нова вкладка\)|Open search \(new tab\)/ })).toBeVisible();
+  // Too long for Google: the row offers separate searches, which then fit in full.
+  // Shown once, as an alert next to the open button; the query list stays clean.
+  await expect(page.getByText(/Google враховує лише ~32|Google only considers ~32, so/)).toHaveCount(0);
+  await expect(page.getByRole("alert").filter({ hasText: /Запит задовгий|The query is too long/ })).toHaveCount(1);
+  await page.getByRole("button", { name: /Шукати окремо по платформах|Search each platform separately/ }).first().click();
+  await expect(page.getByRole("alert").filter({ hasText: /Запит задовгий|The query is too long/ })).toHaveCount(0);
+  await expect(combined).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /Один запит по всіх вибраних|One query for all selected/ })).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByRole("button", { name: /Відкрити пошук 1\/6|Open search 1\/6/ })).toBeVisible();
+  for (const text of await googleLinks(page).allInnerTexts()) expect(text.split(/\s+/).length).toBeLessThanOrEqual(32);
 });
 
-test("opening many searches at once asks first", async ({ page, context }) => {
+// A browser opens one tab per click and blocks the rest as pop-ups, so the button
+// must open the searches one at a time, never several at once.
+test("the open button runs several searches one per click", async ({ page, context }) => {
   await page.goto("/?tab=search&view=google");
-  await page.getByText(/Один запит по всіх вибраних|One query/).first().click();
-  for (const name of ["Lever", "Greenhouse", "Workable", "Personio", "LinkedIn"]) await platformCheckbox(page, name).click();
-  let message = "";
-  page.once("dialog", (d) => { message = d.message(); void d.dismiss(); });
-  await page.getByRole("button", { name: /Відкрити пошук|Open/ }).first().click();
-  expect(message).toContain("6");
-  expect(context.pages()).toHaveLength(1);
+  // Separate searches per platform: Ashby (on by default) and Lever.
+  await page.getByText(/Один запит по всіх вибраних|One query for all selected/).first().click();
+  await platformCheckbox(page, "Lever").click();
+  await context.route(/google\.com/, (route) => route.fulfill({ body: "ok" }));
+  const queries = [];
+  for (const name of ["Ashby", "Lever"]) {
+    queries.push(await page.locator(".card-surface").filter({ has: page.getByText(name, { exact: true }) }).locator('a[href^="https://www.google.com/search"]').first().innerText());
+  }
+  const open = page.getByRole("button", { name: /Відкрити|Open/ }).filter({ hasText: /\d\/\d/ });
+  await expect(open).toHaveText(/1\/2/);
+  for (const [i, query] of queries.entries()) {
+    const opened: string[] = [];
+    context.on("page", (p) => opened.push(p.url()));
+    await open.click();
+    await expect.poll(() => opened.length).toBe(1);
+    await page.waitForTimeout(300);
+    expect(opened).toHaveLength(1);
+    expect(new URL(opened[0]).searchParams.get("q")).toBe(query);
+    context.removeAllListeners("page");
+    await expect(open).toHaveText(i === 0 ? /2\/2/ : /1\/2/);
+  }
 });
 
 test("the keywords label stays on one line", async ({ page }) => {
