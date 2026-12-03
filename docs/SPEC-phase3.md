@@ -1,6 +1,6 @@
 # Job Search Next — фаза 3: налаштування, i18n, тема
 
-Розширення `/Users/serhiikh/Desktop/JobSearch/job-search-next`. Базові спеки: SPEC.md, SPEC2.md.
+Розширення проєкту. Базові спеки: SPEC.md, SPEC2.md.
 `src/lib/types.ts` УЖЕ оновлено (AppSettings, SettingsStatus) — не редагувати.
 
 ## Оновлені типи (готово, контракт)
