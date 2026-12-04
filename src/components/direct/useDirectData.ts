@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { DirectJob, DirectSnapshot, Lane } from "@/lib/direct/types";
+import type { DirectJob, DirectSnapshot } from "@/lib/direct/types";
 
 const POLL_MS = 15_000;
 const MIN_RELOAD_MS = 60_000;
@@ -196,24 +196,4 @@ export function useDirectData() {
   const error = localError || visibleError(snapshot.error) || visibleError(version.error);
 
   return { data, error, busy: mutation.isPending, needsLogin: locked, reload, action, login, logout, loadJob };
-}
-
-/** While a full scan runs, nudges the server to tick the given lanes every 15 s (only visible tabs, only running lanes). */
-export function useScanPump(lanes: Lane[]) {
-  const key = lanes.join(",");
-  useEffect(() => {
-    if (!key) return;
-    const running = key.split(",") as Lane[];
-    const id = setInterval(() => {
-      if (document.hidden) return;
-      for (const lane of running) {
-        void fetch("/api/direct/tick", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lane }),
-        }).catch(() => {});
-      }
-    }, 15000);
-    return () => clearInterval(id);
-  }, [key]);
 }

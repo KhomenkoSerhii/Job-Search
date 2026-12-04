@@ -7,7 +7,7 @@ import type { DirectSource, Lane, ScanSource, SourceResultPayload } from './type
 
 export const LANES: Lane[] = ['main', 'startups'];
 export const TICK = { leaseSeconds: 150, budgetMs: 80000, limit: 40, concurrency: 6, sourceDeadlineMs: 25000 };
-export interface LaneReport { lane: Lane; checked: number; errors: number; newJobs: number; skipped?: 'lease' | 'off' }
+export interface LaneReport { lane: Lane; checked: number; errors: number; newJobs: number; skipped?: 'lease' | 'off' | 'full-scan' }
 
 export const laneOf = (source: Pick<DirectSource, 'group'>): Lane => (source.group === 'startups' ? 'startups' : 'main');
 
@@ -18,8 +18,13 @@ export interface TickOpts {
   budgetMs?: number;
   /** Lanes to scan; defaults to all. */
   lanes?: Lane[];
-  /** 'owner' ticks (UI pump, manual scan) do not log idle 'off' rows. */
+  /** 'owner' ticks (manual scan) do not log idle 'off' rows. */
   source?: 'owner' | 'cron';
+  /**
+   * Whether this tick may work on a running full scan. Vercel ticks pass false: full scans
+   * run in GitHub Actions (scripts/direct/scan.ts), so they do not use the Vercel CPU limit.
+   */
+  fullScans?: boolean;
 }
 type LaneOpts = Required<Omit<TickOpts, 'lanes'>>;
 
@@ -63,6 +68,7 @@ async function scanLane(lane: Lane, force: boolean, now: () => number, o: LaneOp
   const settings = await db.getSettings();
   const laneRow = await db.getLane(lane);
   const running = laneRow.fullScan?.status === 'running';
+  if (running && !o.fullScans) return { lane, checked: 0, errors: 0, newJobs: 0, skipped: 'full-scan' };
   if (!settings.settings.monitoring && !force && !running) {
     if (o.source === 'owner') return { lane, checked: 0, errors: 0, newJobs: 0, skipped: 'off' };
     await db.logTick({ lane, checked: 0, errors: 0, newJobs: 0, durationMs: now() - started, note: 'off' });
@@ -125,8 +131,8 @@ async function runLane(lane: Lane, force: boolean, now: () => number, o: LaneOpt
 
 /** One cron tick: scans both lanes in parallel, each within its own lease and the shared time budget. */
 export function tick(opts: TickOpts = {}): Promise<LaneReport[]> {
-  const { force = false, now = Date.now, budgetMs = TICK.budgetMs, lanes = LANES, source = 'cron' } = opts;
-  return Promise.all(lanes.map((lane) => runLane(lane, force, now, { force, now, budgetMs, source })));
+  const { force = false, now = Date.now, budgetMs = TICK.budgetMs, lanes = LANES, source = 'cron', fullScans = true } = opts;
+  return Promise.all(lanes.map((lane) => runLane(lane, force, now, { force, now, budgetMs, source, fullScans })));
 }
 
 export async function scanSource(sourceId: string): Promise<void> {

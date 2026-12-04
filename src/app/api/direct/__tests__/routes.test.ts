@@ -76,7 +76,7 @@ describe('/api/direct', () => {
     vi.mocked(monitor.tick).mockResolvedValue([]);
     const res = await POST(post({ action: 'scan' }, ownerHeaders));
     expect(res.status).toBe(200);
-    expect(monitor.tick).toHaveBeenCalledWith(expect.objectContaining({ force: true, budgetMs: 30000, source: 'owner' }));
+    expect(monitor.tick).toHaveBeenCalledWith(expect.objectContaining({ force: true, budgetMs: 30000, source: 'owner', lanes: ['main'], fullScans: false }));
   });
 
   it('rejects resumes over 4 MB', async () => {
@@ -116,6 +116,28 @@ describe('/api/direct', () => {
     expect(db.setStartupsRefresh).toHaveBeenCalledWith(expect.objectContaining({ status: 'running' }));
   });
 
+  it('starting or resuming a full scan starts the GitHub scan for that lane; pausing does not', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect((await POST(post({ action: 'full_start', lane: 'startups' }, ownerHeaders))).status).toBe(200);
+    expect(monitor.fullScanAction).toHaveBeenCalledWith('start', 'startups');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://api.github.com/repos/KhomenkoSerhii/Job-Search/actions/workflows/direct-scan.yml/dispatches');
+    expect(JSON.parse(init.body)).toEqual({ ref: 'main', inputs: { lanes: 'startups' } });
+    await POST(post({ action: 'full_resume' }, ownerHeaders));
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).inputs).toEqual({ lanes: 'main' });
+    await POST(post({ action: 'full_pause' }, ownerHeaders));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('a full scan still starts when GitHub refuses, and the owner is told it will wait for the schedule', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+    const res = await POST(post({ action: 'full_start' }, ownerHeaders));
+    expect(monitor.fullScanAction).toHaveBeenCalledWith('start', 'main');
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/Обхід позначено.*наступним запуском/);
+  });
+
   it('delete_application calls the db for the owner, 400 without id, 401 logged out', async () => {
     const ok = await POST(post({ action: 'delete_application', id: 'a1' }, ownerHeaders));
     expect(ok.status).toBe(200);
@@ -150,7 +172,7 @@ describe('/api/direct/tick', () => {
     );
     expect(yes.status).toBe(200);
     expect(await yes.json()).toEqual({ lanes: [] });
-    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron' });
+    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron', fullScans: false });
   });
 
   it('the owner pump and the cron can ask for one lane', async () => {
@@ -158,9 +180,9 @@ describe('/api/direct/tick', () => {
     const mk = (headers: Record<string, string>) =>
       new Request('http://localhost/api/direct/tick', { method: 'POST', headers, body: JSON.stringify({ lane: 'startups' }) });
     await tickRoute.POST(mk(ownerHeaders));
-    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'owner', lanes: ['startups'] });
+    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'owner', fullScans: false, lanes: ['startups'] });
     await tickRoute.POST(mk({ authorization: 'Bearer cron-secret' }));
-    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron', lanes: ['startups'] });
+    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron', fullScans: false, lanes: ['startups'] });
   });
 });
 

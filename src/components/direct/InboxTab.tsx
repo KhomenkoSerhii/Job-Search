@@ -16,7 +16,7 @@ import { DirectLogin } from "./DirectLogin";
 import { InboxDetail } from "./InboxDetail";
 import { salaryText } from "./labels";
 import { MatchScore } from "./MatchScore";
-import { directKeys, useDirectData, useScanPump } from "./useDirectData";
+import { directKeys, useDirectData } from "./useDirectData";
 import { useDirectNotifier } from "./useDirectNotifier";
 import { useInbox } from "./useInbox";
 
@@ -108,7 +108,6 @@ interface Props {
 export default function InboxTab(props: Props) {
   const direct = useDirectData();
   useDirectNotifier(direct.data);
-  useScanPump((["main", "startups"] as const).filter((lane) => direct.data?.lanes[lane]?.status === "running"));
   if (direct.needsLogin) return <DirectLogin onLogin={direct.login} error={direct.error} />;
   return <InboxView direct={direct} {...props} />;
 }

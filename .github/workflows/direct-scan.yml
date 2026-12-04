@@ -1,13 +1,14 @@
 name: Direct scan
 # Scans the startup lane outside Vercel, so its CPU does not count against the Vercel
 # Hobby limit. Leases keep it from overlapping with any other scan of the same lane.
-# The Supabase cron ticks only the main lane (migration 0014).
+# The Supabase cron ticks only the main lane (migration 0014). Full scans of either lane
+# also run here: Vercel ticks skip a lane while its full scan runs.
 on:
   workflow_dispatch:
     inputs:
       lanes:
-        description: "Lanes to scan: startups, main or main,startups"
-        default: startups
+        description: "Lanes: auto (startups, plus main during its full scan), startups, main or main,startups"
+        default: auto
   # Startup boards are due every 60 min; GitHub may start a scheduled run late.
   schedule:
     - cron: "*/20 * * * *"
@@ -26,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "24", cache: npm }
       - run: npm ci --ignore-scripts
-      - run: npm run direct:scan -- "${{ inputs.lanes || 'startups' }}"
+      - run: npm run direct:scan -- "${{ inputs.lanes || 'auto' }}"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

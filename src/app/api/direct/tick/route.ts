@@ -20,7 +20,8 @@ async function run(request: Request): Promise<NextResponse> {
     let lane: Lane | undefined;
     const body = (await request.json().catch(() => null)) as { lane?: unknown } | null;
     if (body?.lane === 'main' || body?.lane === 'startups') lane = body.lane;
-    const lanes = await tick({ source: isCron(request) ? 'cron' : 'owner', ...(lane ? { lanes: [lane] } : {}) });
+    // Full scans run in GitHub Actions, never here.
+    const lanes = await tick({ source: isCron(request) ? 'cron' : 'owner', fullScans: false, ...(lane ? { lanes: [lane] } : {}) });
     return NextResponse.json({ lanes }, { headers: NO_STORE });
   } catch (e) {
     const status = e instanceof DirectDbMissing ? 503 : 400;

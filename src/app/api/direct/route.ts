@@ -45,22 +45,27 @@ export function GET(request: Request): Promise<NextResponse> {
   });
 }
 
-async function dispatchStartupsRefresh(): Promise<void> {
-  const current = (await db.getSettings()).startupsRefresh;
-  if (refreshStatus(current ?? undefined) === 'running') throw new Error('Оновлення списку стартапів уже триває');
+/** Starts a workflow in the repository's GitHub Actions (token: GITHUB_DISPATCH_TOKEN). */
+async function dispatchWorkflow(file: string, inputs?: Record<string, string>): Promise<void> {
   const token = process.env.GITHUB_DISPATCH_TOKEN;
-  if (!token) throw new Error('Оновлення стартапів не налаштоване: задай GITHUB_DISPATCH_TOKEN');
+  if (!token) throw new Error('GitHub Actions не налаштовані: задай GITHUB_DISPATCH_TOKEN');
   const repo = process.env.GITHUB_REPO || 'KhomenkoSerhii/Job-Search';
-  const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/startups-refresh.yml/dispatches`, {
+  const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${file}/dispatches`, {
     method: 'POST',
     headers: {
       Authorization: 'Bearer ' + token,
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
     },
-    body: JSON.stringify({ ref: 'main' }),
+    body: JSON.stringify({ ref: 'main', ...(inputs ? { inputs } : {}) }),
   });
-  if (res.status !== 204) throw new Error(`GitHub не запустив оновлення: HTTP ${res.status}`);
+  if (res.status !== 204) throw new Error(`GitHub не запустив ${file}: HTTP ${res.status}`);
+}
+
+async function dispatchStartupsRefresh(): Promise<void> {
+  const current = (await db.getSettings()).startupsRefresh;
+  if (refreshStatus(current ?? undefined) === 'running') throw new Error('Оновлення списку стартапів уже триває');
+  await dispatchWorkflow('startups-refresh.yml');
   await db.setStartupsRefresh({ status: 'running', startedAt: new Date().toISOString() });
 }
 
@@ -80,8 +85,9 @@ type Body = Record<string, any>;
 async function ownerAction(body: Body): Promise<NextResponse> {
   switch (body.action) {
     case 'scan':
-      // Manual scans run under maxDuration 60, so use a shorter budget than the cron tick.
-      return json({ lanes: await tick({ force: true, budgetMs: 30000, source: 'owner' }) });
+      // Manual scans run under maxDuration 60, so use a shorter budget than the cron tick. Only the
+      // main lane: startups are scanned in GitHub Actions every 20 min.
+      return json({ lanes: await tick({ force: true, budgetMs: 30000, source: 'owner', lanes: ['main'], fullScans: false }) });
     case 'scan_source':
       if (typeof body.id !== 'string') throw new Error('Невалідне джерело');
       await scanSource(body.id);
@@ -90,7 +96,14 @@ async function ownerAction(body: Body): Promise<NextResponse> {
     case 'full_pause':
     case 'full_resume': {
       const action = body.action === 'full_start' ? 'start' : body.action === 'full_pause' ? 'pause' : 'resume';
-      await fullScanAction(action, body.lane === 'startups' ? 'startups' : 'main');
+      const lane = body.lane === 'startups' ? 'startups' : 'main';
+      await fullScanAction(action, lane);
+      // The scan itself runs in GitHub Actions; the scheduled run picks it up too, this only starts it sooner.
+      if (action !== 'pause') {
+        await dispatchWorkflow('direct-scan.yml', { lanes: lane }).catch((e: unknown) => {
+          throw new Error(`Обхід позначено, але GitHub не запустився (${e instanceof Error ? e.message : String(e)}). Він почнеться з наступним запуском за розкладом, до 20 хв.`);
+        });
+      }
       break;
     }
     case 'settings': {
