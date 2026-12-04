@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
+import { createHmac } from "node:crypto";
 import { E2E_OWNER_SECRET, THEME_KEY } from "./helpers";
+
+const ownerCookie = (secret: string) => createHmac("sha256", secret).update("direct-owner-v1").digest("hex");
 
 // Logged out: no owner cookie.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -39,6 +42,19 @@ test("the login page never sends you to another site", async ({ page }) => {
   await page.getByLabel("Ключ доступу").fill(E2E_OWNER_SECRET);
   await page.getByRole("button", { name: "Увійти" }).click();
   await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/(\?.*)?$/);
+});
+
+test("an old login cookie for /api/direct next to the current one does not lock you out", async ({ page, context }) => {
+  // Before the whole app was locked, the login cookie lived on /api/direct; the browser sends it first there.
+  await context.addCookies([
+    { name: "direct_owner", value: "0".repeat(64), domain: "localhost", path: "/api/direct" },
+    { name: "direct_owner", value: ownerCookie(E2E_OWNER_SECRET), domain: "localhost", path: "/" },
+  ]);
+  const version = await page.request.get("/api/direct?action=version");
+  expect(version.status()).not.toBe(401);
+  await page.goto("/?tab=monitor");
+  await page.waitForLoadState("networkidle");
+  await expect(page).not.toHaveURL(/\/login/);
 });
 
 test("a forged cookie does not open the app", async ({ page, context }) => {

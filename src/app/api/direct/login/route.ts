@@ -10,6 +10,10 @@ const COOKIE_PATH = '/';
 // Where the cookie lived before the whole app was locked; cleared on logout too.
 const OLD_COOKIE_PATH = '/api/direct';
 
+function clearOldCookie(response: NextResponse): void {
+  response.headers.append('Set-Cookie', `${OWNER_COOKIE}=; Path=${OLD_COOKIE_PATH}; Max-Age=0; HttpOnly; Secure; SameSite=Strict`);
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
   let secret = '';
   try {
@@ -31,6 +35,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     path: COOKIE_PATH,
     maxAge: 30 * 86400,
   });
+  // A login cookie from before the whole app was locked would be sent first to /api/direct.
+  clearOldCookie(response);
   return response;
 }
 
@@ -43,6 +49,6 @@ export async function DELETE(): Promise<NextResponse> {
     path: COOKIE_PATH,
     maxAge: 0,
   });
-  response.headers.append('Set-Cookie', `${OWNER_COOKIE}=; Path=${OLD_COOKIE_PATH}; Max-Age=0; HttpOnly; SameSite=Strict`);
+  clearOldCookie(response);
   return response;
 }
