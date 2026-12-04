@@ -96,6 +96,17 @@ describe("tick", () => {
     expect(mocks.fake.logs.find((l: TickLogEntry) => l.note === "full scan")?.lane).toBe("main");
   });
 
+  it("leaves a running full scan alone when told to (Vercel ticks; GitHub runs it)", async () => {
+    reset([src("a")]);
+    mocks.fake.fullScan.main = { id: "f", status: "running", startedAt: "x" };
+    const r = await tick({ fullScans: false });
+    expect(r.find((x) => x.lane === "main")).toMatchObject({ checked: 0, skipped: "full-scan" });
+    expect(mocks.fake.dueOpts.find((o) => o.lane === "main")).toBeUndefined();
+    expect(mocks.fake.applied).toHaveLength(0);
+    // The startup lane, with no full scan, is scanned as usual.
+    expect(r.find((x) => x.lane === "startups")?.skipped).toBeUndefined();
+  });
+
   it("stops starting sources after the time budget", async () => {
     // Six workers start at once, so the budget only gates sources beyond the first wave.
     reset(Array.from({ length: 12 }, (_, i) => src(String(i))));
