@@ -28,7 +28,6 @@ let root: Root;
 let fetchMock: ReturnType<typeof vi.fn>;
 let open: ReturnType<typeof vi.fn>;
 let viewedStatus: number;
-let letterReply: () => Response;
 let wide: boolean;
 let segment: InboxSegment;
 let onSegment: ReturnType<typeof vi.fn<(s: InboxSegment) => void>>;
@@ -63,11 +62,9 @@ beforeEach(() => {
   wide = true;
   segment = "matches";
   onSegment = vi.fn<(s: InboxSegment) => void>();
-  letterReply = () => reply({ letter: "Dear Acme" });
   fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
     const url = String(input);
     if (url.startsWith("/api/direct/inbox")) return reply({ jobs: [job("a"), job("b"), job("c", { matchKind: "skip", score: null })], nextCursor: null, counts: { matches: 3, engineering: 8, startups: 1 } });
-    if (url.startsWith("/api/cover-letter")) return letterReply();
     if (url.includes("action=job")) return reply({ id: "x", description: "Full description", match: { kind: "match", score: 71, reason: "React in the title", evidence: ["React 19"] } });
     if (init?.method === "POST") return reply(viewedStatus === 200 ? { ok: true } : { error: "db down" }, viewedStatus);
     return reply(snapshot);
@@ -195,22 +192,10 @@ describe("InboxTab", () => {
     expect(JSON.parse(localStorage.getItem("jobSearchBuilder.status.v1")!)["https://acme.example/a"].status).toBe("interview");
   });
 
-  it("writes a letter from the description and keeps it when the selection moves", async () => {
+  it("has no cover letter button", async () => {
     await render();
-    await click(button(/^Лист/));
-    expect(posts()[0]).toEqual(["/api/cover-letter", expect.objectContaining({ title: "Job a", description: "Full description", lang: "en" })]);
-    expect(container.textContent).toContain("Dear Acme");
-    await key("KeyJ");
-    expect(container.textContent).not.toContain("Dear Acme");
-    await key("KeyK");
-    expect(container.textContent).toContain("Dear Acme");
-  });
-
-  it("shows the letter error in place", async () => {
-    letterReply = () => reply({ error: "Заповни профіль кандидата" }, 400);
-    await render();
-    await click(button(/^Лист/));
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Заповни профіль");
+    expect(button(/^Лист/)).toBeUndefined();
+    expect(container.querySelector('[aria-label="Мова листа"]')).toBeNull();
   });
 
   it("offers to prepare an application for matches only", async () => {

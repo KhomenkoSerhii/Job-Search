@@ -127,7 +127,6 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
   const [marks, setMarks] = useState<Record<string, boolean>>({});
   // Opened from the «Нові» list: marked as viewed, but kept in place so the row does not jump away.
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  const [letters, setLetters] = useState<Record<string, string>>({});
   const [snack, setSnack] = useState<InboxJob | null>(null);
   const [actionError, setActionError] = useState("");
   const sentinel = useRef<HTMLDivElement>(null);
@@ -315,9 +314,7 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
       starred={!!statusMap[selected.url]}
       application={data?.applications.find((a) => a.jobId === selected.id)}
       busy={busy || !data}
-      letter={letters[selected.id] ?? ""}
       loadJob={loadJob}
-      onLetter={(value) => setLetters((all) => ({ ...all, [selected.id]: value }))}
       onStar={() => toggleBoard(selected)}
       hides={filter.show === "new"}
       onOpen={() => markOpened(selected)}
