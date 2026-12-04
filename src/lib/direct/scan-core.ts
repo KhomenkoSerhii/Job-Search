@@ -9,6 +9,7 @@ import type { DirectJob, DirectState, Lane, OldJob, ScanSource, SnapshotJob, Sou
 /** Feed-only rows keep a shorter description to stay within the Supabase Free database size. */
 export const FEED_DESCRIPTION_MAX = 8000;
 export const HTML_RECHECK_MINUTES = 720;
+/** Startup boards are scanned in GitHub Actions, so their pace does not follow the Vercel-bound interval. */
 export const STARTUP_RECHECK_MINUTES = 60;
 /**
  * Sources whose last pass kept no job we store (no React match, no review, no
@@ -34,7 +35,7 @@ export function nextCheckFor(
   quiet = false,
 ): string {
   const base = src.group === "startups"
-    ? Math.max(intervalMinutes, STARTUP_RECHECK_MINUTES)
+    ? STARTUP_RECHECK_MINUTES
     // ATS APIs and DOU category feeds are cheap, fresh lists: checked every interval.
     : src.ats || (src.url && isDouCategoryUrl(src.url)) ? intervalMinutes : HTML_RECHECK_MINUTES;
   return iso(now + Math.max(base * (quiet ? QUIET_FACTOR : 1), recheckMinutes ?? 0) * 60000);

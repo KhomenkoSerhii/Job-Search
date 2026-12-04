@@ -15,12 +15,11 @@ async function run(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Потрібен вхід' }, { status: 401, headers: NO_STORE });
   }
   try {
-    // The owner's UI pump may ask for one lane; cron always scans both.
+    // One lane when the body names it: the owner's UI pump, and the Supabase cron, which
+    // scans only the main lane since the startup lane runs in GitHub Actions. Else both.
     let lane: Lane | undefined;
-    if (!isCron(request)) {
-      const body = (await request.json().catch(() => null)) as { lane?: unknown } | null;
-      if (body?.lane === 'main' || body?.lane === 'startups') lane = body.lane;
-    }
+    const body = (await request.json().catch(() => null)) as { lane?: unknown } | null;
+    if (body?.lane === 'main' || body?.lane === 'startups') lane = body.lane;
     const lanes = await tick({ source: isCron(request) ? 'cron' : 'owner', ...(lane ? { lanes: [lane] } : {}) });
     return NextResponse.json({ lanes }, { headers: NO_STORE });
   } catch (e) {
