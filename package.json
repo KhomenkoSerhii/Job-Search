@@ -13,6 +13,7 @@
     "direct:migrate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env scripts/direct/migrate-to-supabase.mjs",
     "test:sql": "scripts/direct/test-sql.sh",
     "direct:eval": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env scripts/direct/eval.mjs",
+    "direct:scan": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env scripts/direct/scan.ts",
     "direct:classify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env scripts/direct/classify-backfill.mjs",
     "test:e2e": "playwright test"
   },

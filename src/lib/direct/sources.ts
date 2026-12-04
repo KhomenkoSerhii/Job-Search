@@ -1,10 +1,10 @@
-import { publicText } from "./network";
-import { fetchIntellias } from "./intellias";
-import { fetchCapgemini, CAPGEMINI_HOSTS } from "./capgemini";
-import { fetchDouCompany, fetchDouCategory, isDouCategoryUrl, DOU_RECHECK_MINUTES } from "./dou";
-import { stripHtml } from "../fetchers/shared";
-import type { DirectSource, DirectJob } from "./types";
-import { arrangement } from "./match";
+import { publicText } from "./network.ts";
+import { fetchIntellias } from "./intellias.ts";
+import { fetchCapgemini, CAPGEMINI_HOSTS } from "./capgemini.ts";
+import { fetchDouCompany, fetchDouCategory, isDouCategoryUrl, DOU_RECHECK_MINUTES } from "./dou.ts";
+import { stripHtml } from "../fetchers/shared.ts";
+import type { DirectSource, DirectJob } from "./types.ts";
+import { arrangement } from "./match.ts";
 /** A vacancy as fetched; `company` is set only by multi-company feeds (DOU categories), otherwise the source name is used. */
 export type RawJob=Pick<DirectJob,"title"|"url"|"applyUrl"|"description"|"locations"|"remote"|"published">&{company?:string};
 type Obj=Record<string,unknown>;

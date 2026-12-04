@@ -1,5 +1,5 @@
 import type { Job } from "@/lib/types";
-import { stripHtml, truncateDesc, toIso, fetchText } from "./shared";
+import { stripHtml, truncateDesc, toIso, fetchText } from "./shared.ts";
 
 const FEED_URL = "https://jobs.dou.ua/vacancies/feeds/?category=Front%20End";
 

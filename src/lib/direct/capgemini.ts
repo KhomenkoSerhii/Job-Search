@@ -1,8 +1,8 @@
-import { publicText } from "./network";
-import { arrangement } from "./match";
-import { stripHtml } from "../fetchers/shared";
-import type { DirectSource } from "./types";
-import type { RawJob } from "./sources";
+import { publicText } from "./network.ts";
+import { arrangement } from "./match.ts";
+import { stripHtml } from "../fetchers/shared.ts";
+import type { DirectSource } from "./types.ts";
+import type { RawJob } from "./sources.ts";
 
 // Capgemini publishes vacancies on its own SAP SuccessFactors career site.
 // The search page renders through /services/ (disallowed in robots.txt), so
