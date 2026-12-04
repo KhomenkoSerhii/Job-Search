@@ -38,7 +38,8 @@ export function GET(request: Request): Promise<NextResponse> {
     requireOwner(request);
     if (action === 'version') return json(await db.version());
     if (action === 'job') {
-      const job = await db.getJob(params.get('id') ?? '');
+      const url = params.get('url');
+      const job = url ? await db.getJobByUrl(url) : await db.getJob(params.get('id') ?? '');
       if (!job) throw new HttpError(404, 'Вакансію не знайдено');
       return json(job);
     }

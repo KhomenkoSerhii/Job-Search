@@ -88,3 +88,40 @@ test("a deleted card stays deleted after a reload, even when the cloud still has
   await expect(page.locator('[data-tour-tab="board"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText(TITLE)).toHaveCount(0);
 });
+
+test("a card from the Inbox shows the vacancy: match, salary, flags and description", async ({ page }) => {
+  await page.route("**/api/direct?action=job**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("url") !== JOB_URL) return route.fulfill({ status: 404, json: { error: "Вакансію не знайдено" } });
+    return route.fulfill({ json: {
+      id: "j1", sourceId: "s", company: "Acme", title: TITLE, url: JOB_URL, applyUrl: "", locations: ["Remote, Europe"], remote: "remote",
+      published: "2026-11-20", firstSeen: "2026-12-01T10:00:00.000Z", lastSeen: "2026-12-04T10:00:00.000Z", updatedAt: "2026-12-04T10:00:00.000Z",
+      isNew: false, closed: false, viewed: false, flags: [{ kind: "location", evidence: "Must be based in the EU" }],
+      match: { kind: "match", score: 79, technologies: ["React"], evidence: ["3+ years with React"], reason: "React / Next.js frontend-роль" },
+      role: "frontend", seniority: "senior", regions: ["europe"], openToUa: true, salary: { min: 5000, max: 7000, currency: "USD", period: "month" },
+      stack: ["React", "TypeScript"], description: "We build payments.\nYou will own the web app.",
+    } });
+  });
+  await page.goto("/?tab=board");
+  await column(page, "star").getByText(TITLE).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("region", { name: "Про вакансію" })).toBeVisible();
+  await expect(dialog).toContainText("React / Next.js frontend-роль");
+  await expect(dialog).toContainText("79/100");
+  await expect(dialog).toContainText("USD 5k–7k / міс");
+  await expect(dialog).toContainText("Обмеження локації");
+  await expect(dialog).toContainText("You will own the web app.");
+  // The vacancy's own description replaces the empty free-text field.
+  await expect(dialog.getByRole("textbox", { name: /Опис вакансії|Job description/ })).toHaveCount(0);
+  // A manual card still has the free-text description.
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Додати вакансію|Add job/ }).first().click();
+  await expect(page.getByRole("dialog").getByRole("textbox", { name: /Опис вакансії|Job description/ })).toBeVisible();
+});
+
+test("a card that the Inbox does not know says so", async ({ page }) => {
+  await page.route("**/api/direct?action=job**", (route) => route.fulfill({ status: 404, json: { error: "Вакансію не знайдено" } }));
+  await page.goto("/?tab=board");
+  await column(page, "star").getByText(TITLE).click();
+  await expect(page.getByRole("dialog")).toContainText("Деталей цієї вакансії немає у «Вхідних».");
+});

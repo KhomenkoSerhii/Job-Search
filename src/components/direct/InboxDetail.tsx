@@ -4,17 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Eye, EyeOff, Star, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TextSkeleton } from "@/components/ui/skeletons";
-import { FLAG_LABELS } from "@/lib/direct/flags";
 import type { InboxJob } from "@/lib/direct/inbox";
 import type { DirectJob } from "@/lib/direct/types";
-import { salaryText } from "./labels";
-import { MatchScore } from "./MatchScore";
+import { JobChips, JobFlags, MatchWhy } from "./JobFacts";
 import { directKeys } from "./useDirectData";
 
-const ROLE_LABEL = { frontend: "Frontend", fullstack: "Fullstack", backend: "Backend", mobile: "Mobile", general: "Software" } as const;
-const LEVEL_LABEL = { junior: "Junior", mid: "Middle", senior: "Senior", lead: "Lead" } as const;
-const REMOTE_LABEL = { remote: "Remote", hybrid: "Гібрид", office: "Офіс", unknown: "Формат не вказано" } as const;
-const CHIP = "rounded-full bg-(--chip) px-2 py-0.5";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("uk-UA");
 
@@ -42,15 +36,10 @@ export function InboxDetail({
       <p className="mt-1 text-xs text-(--muted)">
         {job.postedAt ? `Опубліковано ${day(job.postedAt)} · ` : ""}Знайдено {day(job.firstSeen)}
       </p>
-      <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
-        {job.viewed ? <span className="job-viewed"><Eye size={11} className="inline shrink-0" aria-hidden /> Переглянуто</span> : null}
-        <span className={CHIP}>{REMOTE_LABEL[job.remote]}</span>
-        {job.role ? <span className={`${CHIP} font-semibold`}>{ROLE_LABEL[job.role]}</span> : null}
-        {job.seniority ? <span className={CHIP}>{LEVEL_LABEL[job.seniority]}</span> : null}
-        {job.openToUa === true ? <span className={CHIP}>🇺🇦/🇪🇺 доступно</span> : null}
-        {job.openToUa === null ? <span className={CHIP}>регіон невідомий</span> : null}
-        {job.salary ? <span className={`${CHIP} font-semibold text-(--ok-strong)`}>{salaryText(job.salary)}</span> : null}
-        {job.stack.map((tech) => <span key={tech} className="rounded-full border border-(--border) px-2 py-0.5">{tech}</span>)}
+      <div className="mt-3">
+        <JobChips remote={job.remote} role={job.role} seniority={job.seniority} openToUa={job.openToUa} salary={job.salary} stack={job.stack}>
+          {job.viewed ? <span className="job-viewed"><Eye size={11} className="inline shrink-0" aria-hidden /> Переглянуто</span> : null}
+        </JobChips>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -71,21 +60,8 @@ export function InboxDetail({
         </Button>
       </div>
 
-      {job.flags.length ? (
-        <ul className="mt-4 space-y-1.5">
-          {job.flags.map((f) => (
-            <li key={f.kind} className="text-sm"><span className="direct-job-flag">{FLAG_LABELS[f.kind]}</span> <span className="text-(--muted)">{f.evidence}</span></li>
-          ))}
-        </ul>
-      ) : null}
-
-      {job.matchKind !== "skip" && match ? (
-        <section className="mt-4">
-          <h3 className="text-[13px] font-semibold">Чому збіг · <MatchScore score={match.score} /></h3>
-          <p className="mt-1 text-sm">{match.reason}</p>
-          {match.evidence.map((e, i) => <blockquote key={i} className="mt-2 border-l-2 border-(--accent) pl-3 text-sm text-(--muted)">{e}</blockquote>)}
-        </section>
-      ) : null}
+      <JobFlags flags={job.flags} />
+      {job.matchKind !== "skip" && match ? <MatchWhy match={match} /> : null}
 
       <section className="mt-4">
         <h3 className="mb-1 text-[13px] font-semibold">Опис</h3>

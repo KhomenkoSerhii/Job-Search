@@ -64,7 +64,8 @@ const SOURCE_VIEW_COLS =
   "id,name,url,ats,enabled,status,grp,dou,last_checked,next_check,error,count,baseline,full_scan,tracked_count";
 const JOB_LIGHT_COLS =
   "id,source_id,company,title,url,apply_url,locations,remote,published,first_seen,last_seen,updated_at,is_new,closed,viewed,match,flags";
-const JOB_COLS = JOB_LIGHT_COLS + ",description";
+// A single job: everything, with the description and the classification.
+const JOB_COLS = JOB_LIGHT_COLS + ",description,role,seniority,regions,open_to_ua,salary,stack";
 const APP_COLS = "id,job_id,dispatch,status,created_at,updated_at,message,fields,answers,proof";
 
 function baseSource(row: Row) {
@@ -113,6 +114,12 @@ function toJob(row: Row): DirectJob {
     flags: row.flags ?? [],
   };
   if (row.description !== undefined) job.description = row.description;
+  if (row.role !== undefined) {
+    Object.assign(job, {
+      role: row.role ?? null, seniority: row.seniority ?? null, regions: row.regions ?? [],
+      openToUa: row.open_to_ua ?? null, salary: row.salary ?? null, stack: row.stack ?? [],
+    });
+  }
   return job as DirectJob;
 }
 
@@ -366,6 +373,12 @@ export async function snapshot(): Promise<DirectSnapshot> {
 export async function getJob(id: string): Promise<DirectJob | null> {
   const row = check(await client().from("direct_jobs").select(JOB_COLS).eq("id", id).maybeSingle());
   return row ? toJob(row) : null;
+}
+
+/** The job stored under this vacancy URL (Board cards added before they kept the job id). */
+export async function getJobByUrl(url: string): Promise<DirectJob | null> {
+  const rows = check(await client().from("direct_jobs").select(JOB_COLS).eq("url", url).limit(1)) as Row[];
+  return rows[0] ? toJob(rows[0]) : null;
 }
 
 /** ilike wildcards in user text are matched literally. */

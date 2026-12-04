@@ -36,6 +36,7 @@ export interface JobStatusEntry {
   url?: string;               // дублюємо url у значенні — щоб дошка мала лінк за ключем
   description?: string;       // опис вакансії (ручні записи + деталі картки), ≤5000
   manual?: boolean;           // створено вручну на дошці (ключ manual:<uuid>)
+  jobId?: string;             // id вакансії у «Вхідних» (direct_jobs), щоб картка показувала її деталі
 }
 
 export type StatusMap = Record<string, JobStatusEntry>; // key = job.url
