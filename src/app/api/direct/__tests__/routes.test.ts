@@ -8,6 +8,7 @@ vi.mock('@/lib/direct/db', () => {
     version: vi.fn(),
     snapshot: vi.fn(),
     getJob: vi.fn(),
+    getJobByUrl: vi.fn(),
     getSettings: vi.fn(),
     setViewed: vi.fn(),
     updateSettings: vi.fn(),
@@ -70,6 +71,17 @@ describe('/api/direct', () => {
     const res = await GET(new Request('http://localhost/api/direct?action=version', { headers: ownerHeaders }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(v);
+  });
+
+  it('loads one job by id or by its URL, 404 when unknown', async () => {
+    vi.mocked(db.getJob).mockResolvedValue({ id: 'j1' } as never);
+    vi.mocked(db.getJobByUrl).mockResolvedValue(null);
+    const byId = await GET(new Request('http://localhost/api/direct?action=job&id=j1', { headers: ownerHeaders }));
+    expect(await byId.json()).toEqual({ id: 'j1' });
+    const url = 'https://jobs.example.com/a?b=1';
+    const byUrl = await GET(new Request(`http://localhost/api/direct?action=job&url=${encodeURIComponent(url)}`, { headers: ownerHeaders }));
+    expect(db.getJobByUrl).toHaveBeenCalledWith(url);
+    expect(byUrl.status).toBe(404);
   });
 
   it('manual scan uses a 30 s budget and an owner source', async () => {

@@ -260,7 +260,7 @@ function InboxView({ direct, segment, onSegment }: Props & { direct: ReturnType<
       return;
     }
     setStatusMap((prev) => {
-      if (!prev[job.url]) return { ...prev, [job.url]: { status: "star", ts: Date.now(), title: job.title, company: job.company, url: job.url } };
+      if (!prev[job.url]) return { ...prev, [job.url]: { status: "star", ts: Date.now(), title: job.title, company: job.company, url: job.url, jobId: job.id } };
       const next = { ...prev };
       delete next[job.url];
       return next;

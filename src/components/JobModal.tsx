@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import type { JobStatus, JobStatusEntry, StatusMap } from "@/lib/types";
 import { PanelFooter } from "@/components/layout/Panel";
+import { BoardJobDetails } from "@/components/direct/BoardJobDetails";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -140,6 +141,8 @@ export function JobModal({
           </div>
         ) : null}
 
+        {href ? <BoardJobDetails jobId={entry?.jobId} url={href} /> : null}
+
         <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
           <div>
             <Label className="mb-1.5" htmlFor={`${fid}-company`}>{t("job.company")} *</Label>
@@ -167,6 +170,8 @@ export function JobModal({
           </Select>
         </div>
 
+        {/* A card from the Inbox shows the vacancy's own description above; the free text is for manual cards. */}
+        {!href || description ? (
         <div className="mb-3">
           <Label className="mb-1.5" htmlFor={`${fid}-description`}>{t("job.description")}</Label>
           <Textarea
@@ -180,6 +185,7 @@ export function JobModal({
             {description.length}/{MAX_DESCRIPTION_LEN}
           </div>
         </div>
+        ) : null}
 
         {isEdit ? (
           <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
