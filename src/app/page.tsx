@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 const InboxTab = dynamic(() => import("@/components/direct/InboxTab"));
-const ApplyTab = dynamic(() => import("@/components/direct/ApplyTab"));
 const MonitorTab = dynamic(() => import("@/components/direct/MonitorTab"));
 // Tabs without mount-time side effects load on first visit, so the initial
 // bundle only carries the landing tab. JobsTab stays eager: it syncs job
@@ -13,7 +12,7 @@ const ThreadsSearchTab = dynamic(() =>
   import("@/components/ThreadsSearchTab").then((mod) => mod.ThreadsSearchTab),
 );
 const SettingsModal = dynamic(() => import("@/components/SettingsModal").then((mod) => mod.SettingsModal));
-import { Search, MessageSquare, Settings, Zap, SquareKanban, Send, AtSign, BookOpen, Inbox, Radio } from "lucide-react";
+import { Search, MessageSquare, Settings, Zap, SquareKanban, AtSign, BookOpen, Inbox, Radio } from "lucide-react";
 import { loadJSON, useLocalStorage } from "@/hooks/useLocalStorage";
 import { useI18n, type Lang } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
@@ -35,7 +34,7 @@ interface Nav {
 }
 const DEFAULT_NAV: Nav = { section: "inbox", view: "matches" };
 const KEY_LEGACY_TAB = "jobSearchBuilder.activeTab.v1";
-const DEFAULT_VIEWS: Record<SectionId, string | null> = { inbox: "matches", board: "kanban", search: "google", monitor: null };
+const DEFAULT_VIEWS: Record<SectionId, string | null> = { inbox: "matches", board: null, search: "google", monitor: null };
 
 function writeNavToUrl(nav: Nav) {
   const { tab, view } = navParams(nav.section, nav.view);
@@ -136,7 +135,6 @@ export default function Home() {
     },
     [applyNav, nav.section],
   );
-  const openApplications = useCallback(() => applyNav({ section: "board", view: "applications" }), [applyNav]);
 
   const { section, view } = nav;
   // Lazy tabs mount on first visit and then stay mounted, so their state
@@ -230,7 +228,7 @@ export default function Home() {
               label: icon(<Inbox size={14} className="inline shrink-0" />, t("sections.inbox")),
               content:
                 navReady && section === "inbox" ? (
-                  <InboxTab segment={view as InboxSegment} onSegment={setView} onOpenApplications={openApplications} />
+                  <InboxTab segment={view as InboxSegment} onSegment={setView} />
                 ) : null,
             },
             {
@@ -265,26 +263,7 @@ export default function Home() {
             {
               id: "board",
               label: icon(<SquareKanban size={14} className="inline shrink-0" />, t("sections.board")),
-              content: (
-                <Tabs
-                  label={t("sections.board")}
-                  variant="underline"
-                  active={views.board ?? "kanban"}
-                  onChange={setView}
-                  tabs={[
-                    {
-                      id: "kanban",
-                      label: icon(<SquareKanban size={14} className="inline shrink-0" />, t("views.kanban")),
-                      content: seen("board/kanban") ? <BoardTab /> : null,
-                    },
-                    {
-                      id: "applications",
-                      label: icon(<Send size={14} className="inline shrink-0" />, t("views.applications")),
-                      content: navReady && section === "board" && view === "applications" ? <ApplyTab /> : null,
-                    },
-                  ]}
-                />
-              ),
+              content: seen("board") ? <BoardTab /> : null,
             },
             {
               id: "monitor",

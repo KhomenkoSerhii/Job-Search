@@ -9,15 +9,18 @@ describe("resolveNav", () => {
   it("reads new section URLs and falls back to the section's default view", () => {
     expect(resolveNav("search", "threads")).toEqual({ section: "search", view: "threads", resources: false });
     expect(resolveNav("search", "bogus")).toEqual({ section: "search", view: "google", resources: false });
-    expect(resolveNav("board", null)).toEqual({ section: "board", view: "kanban", resources: false });
+    expect(resolveNav("board", null)).toEqual({ section: "board", view: null, resources: false });
+    // The Board has no sub-views: old ones are dropped.
+    expect(resolveNav("board", "applications")).toEqual({ section: "board", view: null, resources: false });
+    expect(resolveNav("board", "kanban")).toEqual({ section: "board", view: null, resources: false });
     expect(resolveNav("monitor", "anything")).toEqual({ section: "monitor", view: null, resources: false });
   });
   it.each([
     ["google", "search", "google"],
     ["jobs", "search", "jobs"],
     ["threads", "search", "threads"],
-    ["board", "board", "kanban"],
-    ["apply", "board", "applications"],
+    ["board", "board", null],
+    ["apply", "board", null],
     ["direct", "inbox", "matches"],
     ["startups", "inbox", "startups"],
     ["feed", "inbox", "engineering"],
@@ -42,6 +45,6 @@ describe("navParams", () => {
   it("writes the section and only a meaningful view", () => {
     expect(navParams("search", "jobs")).toEqual({ tab: "search", view: "jobs" });
     expect(navParams("monitor", "x")).toEqual({ tab: "monitor", view: null });
-    expect(navParams("board", "bogus")).toEqual({ tab: "board", view: "kanban" });
+    expect(navParams("board", "bogus")).toEqual({ tab: "board", view: null });
   });
 });

@@ -85,6 +85,6 @@ test("a deleted card stays deleted after a reload, even when the cloud still has
 
   await page.reload();
   await page.waitForLoadState("networkidle");
-  await expect(page.locator('[data-tour-tab="kanban"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-tour-tab="board"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText(TITLE)).toHaveCount(0);
 });

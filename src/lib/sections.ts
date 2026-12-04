@@ -8,18 +8,20 @@ export const SUB_VIEWS = {
   // The Inbox renders its own segment chips; the others are sub-tabs.
   inbox: ["matches", "engineering", "startups"],
   search: ["google", "jobs", "threads"],
-  board: ["kanban", "applications"],
+  // The Board is the kanban alone.
+  board: [],
   monitor: [],
 } as const satisfies Record<SectionId, readonly string[]>;
 
 export interface NavState { section: SectionId; view: string | null; resources: boolean }
 
-const LEGACY: Record<string, { section: SectionId; view: string }> = {
+const LEGACY: Record<string, { section: SectionId; view: string | null }> = {
   google: { section: "search", view: "google" },
   jobs: { section: "search", view: "jobs" },
   threads: { section: "search", view: "threads" },
-  board: { section: "board", view: "kanban" },
-  apply: { section: "board", view: "applications" },
+  board: { section: "board", view: null },
+  // The applications list was removed; its old links open the Board.
+  apply: { section: "board", view: null },
   direct: { section: "inbox", view: "matches" },
   startups: { section: "inbox", view: "startups" },
   feed: { section: "inbox", view: "engineering" },

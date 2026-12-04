@@ -7,8 +7,6 @@ const en: Record<string, string> = {
   "sections.board": "Board",
   "sections.search": "Search",
   "sections.monitor": "Monitor",
-  "views.kanban": "Kanban",
-  "views.applications": "Applications",
   "views.google": "Google",
   "views.jobs": "Job boards",
   "views.threads": "Threads",
@@ -49,7 +47,7 @@ const en: Record<string, string> = {
   "tour.inbox.body":
     "Vacancies from company sites, startups and DOU: matches (React and AI-native), all remote engineering roles and startups.",
   "tour.board.title": "Board",
-  "tour.board.body": "Kanban of your applications from Starred to Offer, plus auto-apply applications.",
+  "tour.board.body": "Kanban of your applications from Starred to Offer.",
   "tour.search.title": "Search",
   "tour.search.body": "Manual tools: Google queries over ATS boards, job boards with APIs and Threads search.",
   "tour.monitor.title": "Monitor",

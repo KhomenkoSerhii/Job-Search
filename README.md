@@ -14,7 +14,7 @@ tracks what you do with them:
   server every 10 minutes, even when the browser is closed.
 - **Startups**: a separate lane for startup job pages, refreshed weekly.
 - **Inbox**: one list with a detail panel over matches (React and AI-native roles), all remote
-  engineering roles and startups; keyboard triage, hide with undo, cover letters.
+  engineering roles and startups; keyboard triage, hide with undo.
   Vacancies are classified by role, seniority, region, salary and stack.
 
 Applications go through a kanban board (mini-CRM), a Telegram digest with
@@ -109,7 +109,7 @@ npm run dev
 
 Open http://localhost:3000. Four sections, each with sub-views (`?tab=<section>&view=<view>`):
 Inbox (Matches, Engineering, Startups), Search (Google query builder, Jobs, Threads),
-Board (Kanban, Applications) and Monitor. Resources (curated links) opens as a dialog from the header.
+Board (kanban) and Monitor. Resources (curated links) opens as a dialog from the header.
 
 Unit tests for the pure logic (`src/lib`):
 

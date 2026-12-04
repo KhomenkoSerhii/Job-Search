@@ -307,9 +307,12 @@ export async function revision(): Promise<number> {
 
 /** Cheap poll payload: the change counter plus the two live fields that do not bump it. */
 export async function version(): Promise<{ revision: number; workerHeartbeat: string | null; lastScan: string | null }> {
+  // client() first: when Supabase is not configured it throws here, before revision() starts
+  // a promise that nothing would await.
+  const db = client();
   const [rev, row] = await Promise.all([
     revision(),
-    client().from("direct_settings").select("worker_heartbeat,last_scan").eq("id", 1).single().then(check),
+    db.from("direct_settings").select("worker_heartbeat,last_scan").eq("id", 1).single().then(check),
   ]);
   return { revision: rev, workerHeartbeat: ts(row.worker_heartbeat), lastScan: ts(row.last_scan) };
 }

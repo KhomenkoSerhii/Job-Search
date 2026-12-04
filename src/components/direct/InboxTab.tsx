@@ -101,7 +101,6 @@ function Row({ job, selected, isNew, starred, onSelect }: { job: InboxJob; selec
 interface Props {
   segment: InboxSegment;
   onSegment: (segment: InboxSegment) => void;
-  onOpenApplications: () => void;
 }
 
 export default function InboxTab(props: Props) {
@@ -111,8 +110,8 @@ export default function InboxTab(props: Props) {
   return <InboxView direct={direct} {...props} />;
 }
 
-function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & { direct: ReturnType<typeof useDirectData> }) {
-  const { data, busy, action } = direct;
+function InboxView({ direct, segment, onSegment }: Props & { direct: ReturnType<typeof useDirectData> }) {
+  const { data } = direct;
   const queryClient = useQueryClient();
   const [stored, setFilter] = useLocalStorage<InboxFilter>(KEY_FILTER, DEFAULT_INBOX_FILTER);
   // Filters saved before a field existed lack it; the segment comes from the URL.
@@ -127,7 +126,6 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
   const [marks, setMarks] = useState<Record<string, boolean>>({});
   // Opened from the «Нові» list: marked as viewed, but kept in place so the row does not jump away.
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  const [letters, setLetters] = useState<Record<string, string>>({});
   const [snack, setSnack] = useState<InboxJob | null>(null);
   const [actionError, setActionError] = useState("");
   const sentinel = useRef<HTMLDivElement>(null);
@@ -313,17 +311,11 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
       key={selected.id}
       job={selected}
       starred={!!statusMap[selected.url]}
-      application={data?.applications.find((a) => a.jobId === selected.id)}
-      busy={busy || !data}
-      letter={letters[selected.id] ?? ""}
       loadJob={loadJob}
-      onLetter={(value) => setLetters((all) => ({ ...all, [selected.id]: value }))}
       onStar={() => toggleBoard(selected)}
       hides={filter.show === "new"}
       onOpen={() => markOpened(selected)}
       onViewed={() => mark(selected, nextViewed(selected))}
-      onPrepare={() => void action({ action: "prepare", jobId: selected.id })}
-      onApplications={onOpenApplications}
     />
   ) : null;
 
