@@ -3,13 +3,13 @@
 // The feed holds the 25 newest vacancies with full descriptions, so a full feed may be
 // truncated and is reported as incomplete (jobs missing from it are not closed).
 // Requests are spaced across the process, and these sources are rechecked every 6 hours.
-import { publicText } from "./network";
-import { arrangement } from "./match";
-import { isDouCategoryUrl } from "./ids";
+import { publicText } from "./network.ts";
+import { arrangement } from "./match.ts";
+import { isDouCategoryUrl } from "./ids.ts";
 export { isDouCategoryUrl };
-import { parseDouFeed } from "../fetchers/dou";
-import { toIso } from "../fetchers/shared";
-import type { RawJob } from "./sources";
+import { parseDouFeed } from "../fetchers/dou.ts";
+import { toIso } from "../fetchers/shared.ts";
+import type { RawJob } from "./sources.ts";
 
 export const DOU_FEED_LIMIT = 25;
 export const DOU_RECHECK_MINUTES = 360;
