@@ -7,8 +7,8 @@
 // Optional env:
 //   SCREENSHOT_URL      site to capture (default: the live Vercel deployment)
 //   PLAYWRIGHT_CHANNEL  browser channel, e.g. "chrome" to use installed Chrome
-//   DIRECT_OWNER_SECRET log in to the Direct tab so its screenshot shows the
-//                       monitor instead of the login form (read from env only)
+//   DIRECT_OWNER_SECRET log in first: without it every page is the login page
+//                       (the whole app is behind the key; read from env only)
 //
 // Saves docs/screenshots/{google,jobs,board,direct}-{light,dark}.png at
 // 1440x900 (8 files). Each tab is opened via ?tab=<id> with the theme and
