@@ -225,6 +225,9 @@ describe('/api/direct/login', () => {
     const cookie = ok.headers.get('set-cookie') ?? '';
     expect(cookie).toContain(`${OWNER_COOKIE}=${ownerToken(SECRET)}`);
     expect(cookie.toLowerCase()).toContain('httponly');
+    expect(cookie).toMatch(/Path=\/(;|,|$)/);
+    // The cookie from before the whole app was locked is removed.
+    expect(cookie).toMatch(new RegExp(`${OWNER_COOKIE}=; Path=/api/direct; Max-Age=0`));
     const bad = await loginRoute.POST(mk('wrong'));
     expect(bad.status).toBe(401);
     expect(bad.headers.get('set-cookie')).toBeNull();

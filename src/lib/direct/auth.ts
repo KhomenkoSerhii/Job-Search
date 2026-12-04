@@ -22,16 +22,22 @@ export function checkSecret(given: string, expected: string): boolean {
   return timingSafeEqual(a, b);
 }
 
-function readCookie(request: Request, name: string): string | undefined {
+/**
+ * Every value of a cookie. A browser sends several cookies with one name when they were set
+ * for different paths (an old login cookie for /api/direct next to the current one for /),
+ * the more specific path first, so the first one may be stale.
+ */
+function readCookies(request: Request, name: string): string[] {
   const header = request.headers.get("cookie");
-  if (!header) return undefined;
+  if (!header) return [];
+  const values: string[] = [];
   for (const part of header.split(";")) {
     const trimmed = part.trim();
     const eq = trimmed.indexOf("=");
     if (eq === -1) continue;
-    if (trimmed.slice(0, eq) === name) return trimmed.slice(eq + 1);
+    if (trimmed.slice(0, eq) === name) values.push(trimmed.slice(eq + 1));
   }
-  return undefined;
+  return values;
 }
 
 function readBearer(request: Request): string {
@@ -42,9 +48,8 @@ function readBearer(request: Request): string {
 export function isOwner(request: Request): boolean {
   const secret = process.env.DIRECT_OWNER_SECRET ?? "";
   if (!secret) return false;
-  const cookie = readCookie(request, OWNER_COOKIE);
-  if (!cookie) return false;
-  return checkSecret(cookie, ownerToken(secret));
+  const expected = ownerToken(secret);
+  return readCookies(request, OWNER_COOKIE).some((cookie) => checkSecret(cookie, expected));
 }
 
 export function isWorker(request: Request): boolean {

@@ -17,6 +17,13 @@ describe("direct auth", () => {
     expect(isOwner(req({ cookie: `${OWNER_COOKIE}=nope` }))).toBe(false);
     expect(() => requireOwner(req({}))).toThrow("Потрібен вхід");
   });
+  it("finds the owner cookie among several with the same name (an old one for another path comes first)", () => {
+    const good = `${OWNER_COOKIE}=${ownerToken("owner-secret")}`;
+    const stale = `${OWNER_COOKIE}=${ownerToken("old-secret")}`;
+    expect(isOwner(req({ cookie: `${stale}; ${good}` }))).toBe(true);
+    expect(isOwner(req({ cookie: `${good}; ${stale}` }))).toBe(true);
+    expect(isOwner(req({ cookie: `${stale}; ${OWNER_COOKIE}=nope` }))).toBe(false);
+  });
   it("is closed when secrets are unset", () => {
     delete process.env.DIRECT_OWNER_SECRET; delete process.env.DIRECT_WORKER_TOKEN; delete process.env.DIRECT_CRON_SECRET;
     expect(isOwner(req({ cookie: `${OWNER_COOKIE}=${ownerToken("")}` }))).toBe(false);
