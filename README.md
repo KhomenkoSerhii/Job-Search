@@ -29,13 +29,13 @@ A scheduled Telegram digest with inline triage buttons sends new jobs from Searc
 interface is in English and Ukrainian, with light and dark themes, and installs as
 a PWA.
 
-| Google search | Job boards | Board |
-|---|---|---|
-| ![Google search](docs/screenshots/google-light.png) | ![Job boards](docs/screenshots/jobs-light.png) | ![Board](docs/screenshots/board-light.png) |
-| ![Google search, dark theme](docs/screenshots/google-dark.png) | ![Job boards, dark theme](docs/screenshots/jobs-dark.png) | ![Board, dark theme](docs/screenshots/board-dark.png) |
+| Inbox | Search | Board | Monitor |
+|---|---|---|---|
+| ![Inbox: the list of matches and a vacancy with its score and description](docs/screenshots/inbox-light.png) | ![Search: the Google X-ray query builder](docs/screenshots/search-light.png) | ![Board: the kanban](docs/screenshots/board-light.png) | ![Monitor: scan status and the full rescan](docs/screenshots/monitor-light.png) |
+| ![Inbox, dark theme](docs/screenshots/inbox-dark.png) | ![Search, dark theme](docs/screenshots/search-dark.png) | ![Board, dark theme](docs/screenshots/board-dark.png) | ![Monitor, dark theme](docs/screenshots/monitor-dark.png) |
 
-The screenshots predate the current navigation and the Inbox. The deployment is
-private, so there is no public demo.
+The Board shows made-up demo cards. The deployment is private, so there is no
+public demo.
 
 ## How it works
 
@@ -78,6 +78,14 @@ flowchart LR
   other run also starts a GitHub Actions workflow for the startup boards and for
   full rescans, which keeps the heaviest work off the Vercel free-tier CPU limit.
   Lanes are leased, so two runs never scan the same batch.
+- **Scheduling.** Three schedulers share the work:
+  - Supabase **`pg_cron`** calls the scan tick every 10 minutes and purges old jobs
+    daily;
+  - the tick starts the **GitHub Actions** `Direct scan` workflow every 20 minutes
+    through `workflow_dispatch`, because GitHub's own `cron` schedule starts late or
+    not at all; that schedule stays as an hourly fallback;
+  - a weekly **GitHub Actions** `cron` refreshes the startup list, and **Vercel Cron**
+    runs the Telegram digest.
 - **Cheap rescans.** Each job keeps a fingerprint of its text, work arrangement and
   location. A job that was skipped before and has not changed is not evaluated again
   (on the largest board: 622 ms of CPU per check down to 33 ms).
@@ -92,9 +100,18 @@ flowchart LR
 
 ## Stack
 
-Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS v4, Radix UI,
-TanStack Query, Zod, `motion`, `@dnd-kit`, Supabase (Postgres, `pg_cron`), Upstash
-KV, Groq, GitHub Actions, Vercel.
+| Area | Tools |
+|---|---|
+| Framework | Next.js 16 (App Router, route handlers, `proxy.ts`), React 19, TypeScript (strict) |
+| UI | Tailwind CSS v4, Radix UI (dialog, select, checkbox, accordion), `class-variance-authority`, `tailwind-merge`, `lucide-react`, `motion`, `@dnd-kit/core` (drag and drop), `react-loading-skeleton`, `driver.js` (product tour) |
+| Data on the client | TanStack Query 5, Zod 4, `localStorage` with cross-tab sync |
+| Backend | Supabase: Postgres 17 with RLS and security-definer SQL functions, `pg_cron`, `pg_net`, Vault, Storage; Upstash Redis (KV) for statuses and settings |
+| AI | Groq (`groq-sdk`) for job scoring and cover letters in Search |
+| Scanning | Native `fetch` against ATS APIs (Ashby, Lever, Greenhouse, Workable, SmartRecruiters), JSON-LD on career pages, DOU RSS; Node scripts run the same TypeScript (`scripts/direct/scan.ts`) |
+| Integrations | Telegram Bot API (digest, inline buttons, webhook), GitHub REST API (`workflow_dispatch`), an MCP server over the job data (`@modelcontextprotocol/sdk`) |
+| Hosting and jobs | Vercel (Fluid compute, Vercel Cron), GitHub Actions (CI, scanning, startup list refresh), Supabase `pg_cron` |
+| Testing | Vitest with jsdom, Playwright, `@axe-core/playwright`, SQL tests on a local PostgreSQL |
+| Tooling | ESLint (`eslint-config-next`), PostCSS, `tw-animate-css` |
 
 ## Quality
 
