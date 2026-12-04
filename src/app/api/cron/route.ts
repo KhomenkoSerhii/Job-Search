@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkSecret } from "@/lib/direct/auth";
 import type { AtsSource, BoardSource, FilterState, Job, StatusMap } from "@/lib/types";
 import { ATS, BOARDS } from "@/lib/fetchers";
 import { dedupeJobs, filterReason } from "@/lib/filter";
@@ -297,12 +298,11 @@ async function processUser(uid: string | null, jobs: Job[], kvOn: boolean): Prom
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    }
+  // Vercel Cron sends `Bearer $CRON_SECRET`. Without the secret configured nobody gets in.
+  const cronSecret = process.env.CRON_SECRET ?? "";
+  const auth = request.headers.get("authorization") ?? "";
+  if (!checkSecret(auth.startsWith("Bearer ") ? auth.slice("Bearer ".length) : "", cronSecret)) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
   const globalCompanies = parseEnvCompanies(process.env.CRON_COMPANIES);

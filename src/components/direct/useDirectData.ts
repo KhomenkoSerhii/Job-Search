@@ -181,6 +181,8 @@ export function useDirectData() {
     }
     setLocked(true);
     queryClient.removeQueries({ queryKey: directKeys.all });
+    // The whole app is behind the key, so logging out leaves it.
+    window.location.assign("/login");
   }, [queryClient]);
 
   const loadJob = useCallback(

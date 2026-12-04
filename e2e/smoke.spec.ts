@@ -98,20 +98,6 @@ test("Google view lists ATS platforms by site: operator", async ({ page }) => {
   await expect(page.getByText("site:djinni.co")).toHaveCount(0);
 });
 
-test("Inbox asks for the owner secret when logged out", async ({ page }) => {
-  await page.goto("/?tab=inbox");
-  const secret = page.locator('input[type="password"]');
-  await expect(secret).toBeVisible();
-  await expect(page.locator('button[type="submit"]')).toBeDisabled();
-  await secret.fill("not-the-secret");
-  await expect(page.locator('button[type="submit"]')).toBeEnabled();
-});
-
-test("Monitor asks for the owner secret when logged out", async ({ page }) => {
-  await page.goto("/?tab=monitor");
-  await expect(page.locator('input[type="password"]')).toBeVisible();
-});
-
 test("market switch lives in the Jobs sidebar and toggles", async ({ page }) => {
   await page.goto("/?tab=search&view=jobs");
   const group = page.getByRole("group", { name: /^(Ринок|Market)$/ });

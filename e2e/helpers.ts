@@ -1,5 +1,7 @@
 import type { BrowserContext } from "@playwright/test";
 
+/** The test server's owner key (playwright.config.ts); tests start logged in with it. */
+export const E2E_OWNER_SECRET = "e2e-owner-secret";
 export const TOUR_KEY = "jobSearchBuilder.tour.v1";
 export const STATUS_KEY = "jobSearchBuilder.status.v1";
 

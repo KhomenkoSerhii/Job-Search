@@ -5,7 +5,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
-const COOKIE_PATH = '/api/direct';
+// The owner cookie opens the whole app (src/proxy.ts), so it is sent with every request.
+const COOKIE_PATH = '/';
+// Where the cookie lived before the whole app was locked; cleared on logout too.
+const OLD_COOKIE_PATH = '/api/direct';
 
 export async function POST(request: Request): Promise<NextResponse> {
   let secret = '';
@@ -40,5 +43,6 @@ export async function DELETE(): Promise<NextResponse> {
     path: COOKIE_PATH,
     maxAge: 0,
   });
+  response.headers.append('Set-Cookie', `${OWNER_COOKIE}=; Path=${OLD_COOKIE_PATH}; Max-Age=0; HttpOnly; SameSite=Strict`);
   return response;
 }

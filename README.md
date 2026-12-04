@@ -197,7 +197,7 @@ there or trigger the endpoint externally (e.g. cron-job.org with the
 |----------|----------|-------------|
 | `TELEGRAM_BOT_TOKEN`  | no | Bot token from @BotFather. Without it `/api/cron` just returns JSON, nothing is sent. Alternative: configure via the UI (⚙️); UI-saved values take precedence over env. |
 | `TELEGRAM_CHAT_ID`    | no | Chat/channel ID for the digest. Alternative: configure via the UI (⚙️); UI-saved values take precedence over env. |
-| `CRON_SECRET`         | no (recommended in prod) | If set, `/api/cron` requires `Authorization: Bearer <CRON_SECRET>`. Vercel Cron sends this header automatically. |
+| `CRON_SECRET`         | yes, for the digest | `/api/cron` requires `Authorization: Bearer <CRON_SECRET>`; without it the route refuses everyone. Vercel Cron sends this header automatically. |
 | `CRON_COMPANIES`      | no | Comma-separated `platform:slug` list for the cron run. Defaults to a sample set (ashby: clickup/linear/openai/supabase/elevenlabs, lever: spotify/palantir/binance, greenhouse: gitlab/duolingo, workable: netguru). |
 | `CRON_BOARDS`         | no | Comma-separated board list for the cron run. Default: `remotive, arbeitnow`. |
 | `CRON_KEYWORDS`       | no | Comma-separated cron filter keywords. Default: `frontend, front-end, react, typescript, fullstack, full stack`. |
@@ -207,7 +207,6 @@ there or trigger the endpoint externally (e.g. cron-job.org with the
 | `GROQ_API_KEY`        | no | Groq API key for `/api/ai-score` and `/api/cover-letter`. Without it both routes respond 503. |
 | `AI_SCORE_MODEL`      | no | Groq model for AI scoring and cover letters. Default `openai/gpt-oss-120b`. |
 | `AI_RATE_LIMIT`       | no | Daily limit for AI requests (`/api/ai-score`, `/api/cover-letter`) per identity (uid, or IP when uid is absent) per route bucket. Default `20`. With KV: a Redis counter (`INCR` + `EXPIRE` ~25h). Without KV: a weak in-memory fallback (per-lambda-instance, resets on cold start). Over the limit → `429`. |
-| `BASIC_AUTH`          | no | `user:pass` — basic auth for the whole app except `/api/cron` and `/api/telegram`. |
 | `NEXT_PUBLIC_FEEDBACK_URL` | no | URL for the «💬» navbar button and the "Report an issue" link in ⚙️ → Help. Default: the repo's GitHub Issues page. |
 | `NEXT_PUBLIC_TIP_URL` | no | URL for the "☕ Buy me a coffee" link in ⚙️ → Help. Shown only when set. |
 
@@ -359,14 +358,17 @@ description (no invented achievements). Profile resolution:
 (`AI_SCORE_MODEL`, default `openai/gpt-oss-120b`) but as free text (no
 structured output). Without `GROQ_API_KEY`: 503. Returns `{ letter: string }`.
 
-## Basic auth / deployment protection
+## Access: the whole app is private
 
-`src/proxy.ts` checks `Authorization: Basic ...` against the
-`BASIC_AUTH` env (`user:pass`) for the whole app except `/api/cron` and
-`/api/telegram` (they have their own secrets). Without `BASIC_AUTH` the
-proxy is a no-op. On Vercel, **Deployment Protection** (Project
-Settings → Deployment Protection) is an alternative or addition. Note: do not
-enable basic auth if you are sharing the deployment with testers.
+`src/proxy.ts` runs on the server before every page and route. Without the owner
+cookie (set by logging in with `DIRECT_OWNER_SECRET` on `/login`), pages redirect
+to `/login` and API routes answer `401`, so neither the app's HTML nor any data is
+served. Open without the key: `/login`, its endpoint `/api/direct/login`, icons
+and `robots.txt`. Machine callers pass only with their own secret header, which the
+route checks again: Vercel Cron (`CRON_SECRET`), the Supabase cron tick
+(`DIRECT_CRON_SECRET`), the apply worker (`DIRECT_WORKER_TOKEN`) and the Telegram
+webhook (`TELEGRAM_WEBHOOK_SECRET`). With `DIRECT_OWNER_SECRET` unset nothing but the
+login page is reachable. Rules: `src/lib/app-gate.ts`; tests: `e2e/auth.spec.ts`.
 
 ## Direct на Vercel + Supabase
 
@@ -387,7 +389,7 @@ enable basic auth if you are sharing the deployment with testers.
    select vault.create_secret('<DIRECT_CRON_SECRET>', 'direct_cron_secret');
    ```
 7. У GitHub repo secrets додай `SUPABASE_URL` і `SUPABASE_SERVICE_ROLE_KEY` (їх використовує `.github/workflows/startups-refresh.yml`). Воркфлоу має існувати в гілці `main`, інакше кнопка «Оновити список стартапів» у UI не зможе його запустити.
-8. Відкрий вкладку Direct і увійди з `DIRECT_OWNER_SECRET`.
+8. Відкрий застосунок і увійди з `DIRECT_OWNER_SECRET`: без нього весь сайт закритий.
 
 Автоподача працює лише через локальний worker: `DIRECT_APP_URL` і `DIRECT_WORKER_TOKEN` у `.env`, потім `npm run direct:worker`.
 
