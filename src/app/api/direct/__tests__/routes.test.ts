@@ -153,14 +153,14 @@ describe('/api/direct/tick', () => {
     expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron' });
   });
 
-  it('owner pump can ask for one lane; cron ignores the body', async () => {
+  it('the owner pump and the cron can ask for one lane', async () => {
     vi.mocked(monitor.tick).mockResolvedValue([]);
     const mk = (headers: Record<string, string>) =>
       new Request('http://localhost/api/direct/tick', { method: 'POST', headers, body: JSON.stringify({ lane: 'startups' }) });
     await tickRoute.POST(mk(ownerHeaders));
     expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'owner', lanes: ['startups'] });
     await tickRoute.POST(mk({ authorization: 'Bearer cron-secret' }));
-    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron' });
+    expect(monitor.tick).toHaveBeenLastCalledWith({ source: 'cron', lanes: ['startups'] });
   });
 });
 

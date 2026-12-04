@@ -15,7 +15,7 @@ create role anon nologin; create role authenticated nologin; create role service
 create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean default false);
 SQL
-# 0001 already includes the 0003 and 0004 changes (it is the fresh-install schema). 0002 and 0006 schedule pg_cron jobs, which only exist on Supabase.
+# 0001 already includes the 0003 and 0004 changes (it is the fresh-install schema). 0002, 0006 and 0014 schedule pg_cron jobs, which only exist on Supabase.
 for migration in 0001_direct 0005_feed 0008_inbox 0009_feed_sort 0010_inbox_sort 0011_inbox_views 0012_inbox_ai_native 0013_inbox_score; do
   "${PSQL[@]}" -f "$ROOT/supabase/migrations/$migration.sql"
 done

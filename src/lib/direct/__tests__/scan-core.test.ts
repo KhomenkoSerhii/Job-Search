@@ -94,11 +94,14 @@ describe("applyResult", () => {
   });
 });
 describe("nextCheckFor", () => {
-  it("uses the interval for ATS, 12 h for HTML, ≥60 min for startups, and a longer source request", () => {
+  it("uses the interval for ATS, 12 h for HTML, 60 min for startups, and a longer source request", () => {
     expect(Date.parse(nextCheckFor({ ats: "lever:x" }, 30, undefined, NOW)) - NOW).toBe(30 * 60000);
     expect(Date.parse(nextCheckFor({}, 30, undefined, NOW)) - NOW).toBe(HTML_RECHECK_MINUTES * 60000);
     expect(Date.parse(nextCheckFor({ ats: "ashby:x", group: "startups" }, 30, undefined, NOW)) - NOW).toBe(60 * 60000);
     expect(Date.parse(nextCheckFor({ ats: "lever:x" }, 30, 360, NOW)) - NOW).toBe(360 * 60000);
+    // Startups keep their own pace whatever the interval is.
+    expect(Date.parse(nextCheckFor({ ats: "ashby:x", group: "startups" }, 120, undefined, NOW)) - NOW).toBe(60 * 60000);
+    expect(Date.parse(nextCheckFor({ ats: "ashby:x", group: "startups" }, 10, undefined, NOW)) - NOW).toBe(60 * 60000);
   });
   it("rechecks quiet sources QUIET_FACTOR times less often", () => {
     expect(Date.parse(nextCheckFor({ ats: "lever:x" }, 30, undefined, NOW, true)) - NOW).toBe(30 * QUIET_FACTOR * 60000);
