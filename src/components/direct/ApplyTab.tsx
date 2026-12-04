@@ -7,14 +7,13 @@ import { Panel } from '@/components/layout/Panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useDirectData } from './useDirectData';
-import { DirectLogin } from './DirectLogin';
 import { applicationStatusLabels as labels, formatTime as time } from './labels';
 /** Applications list. */
 export default function ApplyTab(){
  const now=useNow(15000);
- const {data,error,busy,needsLogin,action,login}=useDirectData();
+ const {data,error,busy,needsLogin,action}=useDirectData();
  const [answers,setAnswers]=useState<Record<string,Record<string,string>>>({});
- if(needsLogin)return <DirectLogin onLogin={login} error={error}/>;
+ if(needsLogin)return <p role="status" className="py-10 text-center text-sm text-(--muted)">Сесія закінчилась, переходимо до входу…</p>;
  if(!data)return <Panel title="Заявки" icon={<Send size={15}/>}>{error?<p role="status" className="text-sm">{error}</p>:<><LoadingStatus/><RowSkeletons count={3}/></>}</Panel>;
  const running=!!data.workerHeartbeat&&now-Date.parse(data.workerHeartbeat)<300000;
  const waiting=data.applications.filter(a=>a.status==='queued').length;

@@ -12,7 +12,6 @@ import { FEED_ROLES, FEED_SENIORITY, FEED_SORTS } from "@/lib/direct/feed";
 import { DEFAULT_INBOX_FILTER, INBOX_SEGMENTS, INBOX_SHOW, type InboxFilter, type InboxJob, type InboxSegment } from "@/lib/direct/inbox";
 import type { DirectJob } from "@/lib/direct/types";
 import type { StatusMap } from "@/lib/types";
-import { DirectLogin } from "./DirectLogin";
 import { InboxDetail } from "./InboxDetail";
 import { salaryText } from "./labels";
 import { MatchScore } from "./MatchScore";
@@ -108,7 +107,7 @@ interface Props {
 export default function InboxTab(props: Props) {
   const direct = useDirectData();
   useDirectNotifier(direct.data);
-  if (direct.needsLogin) return <DirectLogin onLogin={direct.login} error={direct.error} />;
+  if (direct.needsLogin) return <p role="status" className="py-10 text-center text-sm text-(--muted)">Сесія закінчилась, переходимо до входу…</p>;
   return <InboxView direct={direct} {...props} />;
 }
 
