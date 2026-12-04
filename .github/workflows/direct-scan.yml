@@ -9,9 +9,10 @@ on:
       lanes:
         description: "Lanes: auto (startups, plus main during its full scan), startups, main or main,startups"
         default: auto
-  # Startup boards are due every 60 min; GitHub may start a scheduled run late.
+  # Normally started every 20 min by the Vercel tick (src/lib/direct/github.ts), because
+  # GitHub's own schedule starts late or not at all. This schedule is only a fallback.
   schedule:
-    - cron: "*/20 * * * *"
+    - cron: "15 * * * *"
 permissions:
   contents: read
 concurrency:

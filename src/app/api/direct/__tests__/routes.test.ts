@@ -163,6 +163,32 @@ describe('/api/direct', () => {
 });
 
 describe('/api/direct/tick', () => {
+  it('the cron starts the GitHub scan every other tick; the owner never does', async () => {
+    vi.mocked(monitor.tick).mockResolvedValue([]);
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const cron = () => tickRoute.POST(new Request('http://localhost/api/direct/tick', { method: 'POST', headers: { authorization: 'Bearer cron-secret' }, body: '{"lane":"main"}' }));
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-04T09:20:05Z'));
+      expect((await cron()).status).toBe(200);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][0]).toBe('https://api.github.com/repos/KhomenkoSerhii/Job-Search/actions/workflows/direct-scan.yml/dispatches');
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ ref: 'main', inputs: { lanes: 'auto' } });
+      vi.setSystemTime(new Date('2026-12-04T09:30:05Z'));
+      await cron();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(new Date('2026-12-04T09:40:05Z'));
+      await tickRoute.POST(new Request('http://localhost/api/direct/tick', { method: 'POST', headers: ownerHeaders }));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      // GitHub refusing does not fail the tick.
+      fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
+      expect((await cron()).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('tick requires cron secret or owner', async () => {
     vi.mocked(monitor.tick).mockResolvedValue([]);
     const no = await tickRoute.POST(new Request('http://localhost/api/direct/tick', { method: 'POST' }));
