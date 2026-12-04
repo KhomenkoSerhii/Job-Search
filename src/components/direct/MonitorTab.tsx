@@ -13,20 +13,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useDirectData } from './useDirectData';
 import { useDirectNotifier } from './useDirectNotifier';
-import { DirectLogin } from './DirectLogin';
 import { TickLog } from './TickLog';
 import { formatTime as time } from './labels';
 import type { Candidate } from '@/lib/direct/types';
 /** Monitor: scan status, full scans, startup sources, source catalog and the CV used for auto-apply. */
 export default function MonitorTab(){
  const now=useNow(15000);
- const {data,error,busy,needsLogin,reload,action,login,logout}=useDirectData();
+ const {data,error,busy,needsLogin,reload,action,logout}=useDirectData();
  const [localError,setError]=useState('');
  const [query,setQuery]=useState('');
  const [candidateDraft,setCandidate]=useState<Candidate|null>(null);
  const cvInput=useRef<HTMLInputElement>(null);
  const [notifications,setNotifications]=useDirectNotifier(data);
- if(needsLogin)return <DirectLogin onLogin={login} error={error}/>;
+ if(needsLogin)return <p role="status" className="py-10 text-center text-sm text-(--muted)">Сесія закінчилась, переходимо до входу…</p>;
  if(!data)return error?<Panel title="Монітор" icon={<Radio size={15}/>}><p role="status" className="text-sm">{error}</p></Panel>:<section className="space-y-5"><LoadingStatus/><TileSkeletons count={4}/><Panel title="Монітор" icon={<Radio size={15}/>}><TextSkeleton lines={3}/></Panel><Panel title="Дані для заявки"><TextSkeleton lines={4}/></Panel></section>;
  const candidate=candidateDraft??data.candidate;
  const running=!!data.workerHeartbeat&&now-Date.parse(data.workerHeartbeat)<300000;

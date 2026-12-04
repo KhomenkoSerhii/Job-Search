@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DirectJob, DirectSnapshot } from "@/lib/direct/types";
+import { goToLogin } from "@/lib/go-to-login";
 
 const POLL_MS = 15_000;
 const MIN_RELOAD_MS = 60_000;
@@ -46,12 +47,15 @@ const visibleError = (e: Error | null) => (e && !(e instanceof UnauthorizedError
  * Snapshot of the Direct monitor (TanStack Query). The snapshot is fetched
  * once and shared by every tab that uses this hook; a cheap version poll every
  * 15 s merges heartbeat/last-scan and reloads the snapshot when the server
- * revision changes, at most once per 60 s. A 401 anywhere locks the UI and
- * stops polling until login.
+ * revision changes, at most once per 60 s. A 401 anywhere (an expired login) stops
+ * polling and sends the browser to the login page, the app's only way in.
  */
 export function useDirectData() {
   const queryClient = useQueryClient();
   const [locked, setLocked] = useState(false);
+  useEffect(() => {
+    if (locked) goToLogin();
+  }, [locked]);
   const [localError, setLocalError] = useState("");
 
   // Every request goes through here so a 401 locks the UI wherever it happens.
@@ -147,42 +151,15 @@ export function useDirectData() {
     await queryClient.refetchQueries({ queryKey: directKeys.snapshot });
   }, [queryClient]);
 
-  const login = useCallback(
-    async (secret: string) => {
-      try {
-        const r = await fetch("/api/direct/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ secret }),
-        });
-        if (!r.ok) {
-          const d = await readJson(r);
-          setLocalError(String(d.error ?? r.status));
-          return false;
-        }
-        setLocalError("");
-        setLocked(false);
-        // Fetched directly: the query stays disabled until `locked` re-renders.
-        await queryClient.fetchQuery({ queryKey: directKeys.snapshot, queryFn: fetchSnapshot, staleTime: 0 });
-        return true;
-      } catch (e) {
-        setLocalError(message(e));
-        return false;
-      }
-    },
-    [queryClient, fetchSnapshot],
-  );
-
   const logout = useCallback(async () => {
     try {
       await fetch("/api/direct/login", { method: "DELETE" });
     } catch {
       // The cookie is cleared server-side on a best-effort basis; the UI locks either way.
     }
+    // Locking stops polling and leaves for the login page: the whole app is behind the key.
     setLocked(true);
     queryClient.removeQueries({ queryKey: directKeys.all });
-    // The whole app is behind the key, so logging out leaves it.
-    window.location.assign("/login");
   }, [queryClient]);
 
   const loadJob = useCallback(
@@ -197,5 +174,5 @@ export function useDirectData() {
 
   const error = localError || visibleError(snapshot.error) || visibleError(version.error);
 
-  return { data, error, busy: mutation.isPending, needsLogin: locked, reload, action, login, logout, loadJob };
+  return { data, error, busy: mutation.isPending, needsLogin: locked, reload, action, logout, loadJob };
 }

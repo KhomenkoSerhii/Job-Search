@@ -3,6 +3,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClientProvider, notifyManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { goToLogin } from "@/lib/go-to-login";
+
+vi.mock("@/lib/go-to-login", () => ({ goToLogin: vi.fn() }));
 import { I18nProvider } from "@/hooks/useI18n";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { makeQueryClient } from "@/components/QueryProvider";
@@ -228,9 +231,11 @@ describe("InboxTab", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("shows the login form on 401", async () => {
+  it("sends you to the app's login page on 401, with no second login form", async () => {
+    vi.mocked(goToLogin).mockClear();
     fetchMock.mockImplementation(async () => reply({ error: "Потрібен вхід" }, 401));
     await render();
-    expect(container.querySelector('input[type="password"]')).not.toBeNull();
+    expect(goToLogin).toHaveBeenCalled();
+    expect(container.querySelector('input[type="password"]')).toBeNull();
   });
 });

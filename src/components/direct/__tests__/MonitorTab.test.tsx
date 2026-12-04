@@ -3,6 +3,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClientProvider, notifyManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { goToLogin } from "@/lib/go-to-login";
+
+vi.mock("@/lib/go-to-login", () => ({ goToLogin: vi.fn() }));
 import { I18nProvider } from "@/hooks/useI18n";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { makeQueryClient } from "@/components/QueryProvider";
@@ -72,8 +75,10 @@ describe("MonitorTab", () => {
     expect(toggles.every((b) => b.getAttribute("aria-expanded") === "false")).toBe(true);
   });
 
-  it("shows the login form on 401", async () => {
+  it("sends you to the app's login page on 401, with no second login form", async () => {
+    vi.mocked(goToLogin).mockClear();
     await mount(401);
-    expect(container.querySelector('input[type="password"]')).not.toBeNull();
+    expect(goToLogin).toHaveBeenCalled();
+    expect(container.querySelector('input[type="password"]')).toBeNull();
   });
 });

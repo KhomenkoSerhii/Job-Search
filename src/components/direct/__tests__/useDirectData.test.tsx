@@ -3,6 +3,9 @@ import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClientProvider, notifyManager, type QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { goToLogin } from "@/lib/go-to-login";
+
+vi.mock("@/lib/go-to-login", () => ({ goToLogin: vi.fn() }));
 import { makeQueryClient } from "@/components/QueryProvider";
 import { useDirectData } from "../useDirectData";
 
@@ -105,10 +108,12 @@ describe("useDirectData", () => {
     expect(out()).toBe("2|false|-|false");
   });
 
-  it("asks for login on 401 and stops polling", async () => {
+  it("goes to the login page on 401 and stops polling", async () => {
+    vi.mocked(goToLogin).mockClear();
     unauthorized = true;
     await advance(15_000);
     expect(out()).toBe("1|true|-|false");
+    expect(goToLogin).toHaveBeenCalledTimes(1);
     const before = fetchMock.mock.calls.length;
     await advance(60_000);
     expect(fetchMock.mock.calls.length).toBe(before);
@@ -139,11 +144,13 @@ describe("useDirectData", () => {
     expect(out()).toBe("1|false|-|false");
   });
 
-  it("logout locks the UI and drops cached data", async () => {
+  it("logout drops cached data and leaves for the login page", async () => {
+    vi.mocked(goToLogin).mockClear();
     await act(async () => {
       await hook().logout();
     });
     expect(out()).toBe("none|true|-|false");
+    expect(goToLogin).toHaveBeenCalledTimes(1);
     const before = fetchMock.mock.calls.length;
     await advance(30_000);
     expect(fetchMock.mock.calls.length).toBe(before);
