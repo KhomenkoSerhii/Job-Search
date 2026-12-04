@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isCron, isOwner } from '@/lib/direct/auth';
 import { DirectDbMissing } from '@/lib/direct/db';
+import { dispatchWorkflow, shouldStartGithubScan } from '@/lib/direct/github';
 import { tick } from '@/lib/direct/monitor';
 import type { Lane } from '@/lib/direct/types';
 
@@ -22,6 +23,10 @@ async function run(request: Request): Promise<NextResponse> {
     if (body?.lane === 'main' || body?.lane === 'startups') lane = body.lane;
     // Full scans run in GitHub Actions, never here.
     const lanes = await tick({ source: isCron(request) ? 'cron' : 'owner', fullScans: false, ...(lane ? { lanes: [lane] } : {}) });
+    if (isCron(request) && shouldStartGithubScan(new Date())) {
+      // A failed start must not fail the tick; the next one tries again in 20 min.
+      await dispatchWorkflow('direct-scan.yml', { lanes: 'auto' }).catch((e: unknown) => console.error('[direct tick] GitHub scan', e));
+    }
     return NextResponse.json({ lanes }, { headers: NO_STORE });
   } catch (e) {
     const status = e instanceof DirectDbMissing ? 503 : 400;
