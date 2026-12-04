@@ -44,7 +44,7 @@ async function render() {
   await act(async () => {
     root.render(
       <QueryClientProvider client={makeQueryClient()}>
-        <I18nProvider><MotionProvider><InboxTab segment={segment} onSegment={onSegment} onOpenApplications={() => {}} /></MotionProvider></I18nProvider>
+        <I18nProvider><MotionProvider><InboxTab segment={segment} onSegment={onSegment} /></MotionProvider></I18nProvider>
       </QueryClientProvider>,
     );
   });
@@ -192,18 +192,10 @@ describe("InboxTab", () => {
     expect(JSON.parse(localStorage.getItem("jobSearchBuilder.status.v1")!)["https://acme.example/a"].status).toBe("interview");
   });
 
-  it("has no cover letter button", async () => {
+  it("has no cover letter or application buttons", async () => {
     await render();
     expect(button(/^Лист/)).toBeUndefined();
     expect(container.querySelector('[aria-label="Мова листа"]')).toBeNull();
-  });
-
-  it("offers to prepare an application for matches only", async () => {
-    await render();
-    expect(button(/Підготувати заявку/)).toBeTruthy();
-    await key("KeyJ");
-    await key("KeyJ");
-    expect(current()).toBe("Job c");
     expect(button(/Підготувати заявку/)).toBeUndefined();
   });
 

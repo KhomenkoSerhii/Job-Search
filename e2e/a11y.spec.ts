@@ -9,7 +9,6 @@ const PAGES = [
   { name: "monitor", url: "/?tab=monitor", pressed: "monitor" },
   { name: "search/jobs", url: "/?tab=search&view=jobs", pressed: "jobs" },
   { name: "search/threads", url: "/?tab=search&view=threads", pressed: "threads" },
-  { name: "board/applications", url: "/?tab=board&view=applications", pressed: "applications" },
 ] as const;
 const THEMES = ["light", "dark"] as const;
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

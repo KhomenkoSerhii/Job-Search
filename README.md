@@ -109,7 +109,7 @@ npm run dev
 
 Open http://localhost:3000. Four sections, each with sub-views (`?tab=<section>&view=<view>`):
 Inbox (Matches, Engineering, Startups), Search (Google query builder, Jobs, Threads),
-Board (Kanban, Applications) and Monitor. Resources (curated links) opens as a dialog from the header.
+Board (kanban) and Monitor. Resources (curated links) opens as a dialog from the header.
 
 Unit tests for the pure logic (`src/lib`):
 

@@ -101,7 +101,6 @@ function Row({ job, selected, isNew, starred, onSelect }: { job: InboxJob; selec
 interface Props {
   segment: InboxSegment;
   onSegment: (segment: InboxSegment) => void;
-  onOpenApplications: () => void;
 }
 
 export default function InboxTab(props: Props) {
@@ -111,8 +110,8 @@ export default function InboxTab(props: Props) {
   return <InboxView direct={direct} {...props} />;
 }
 
-function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & { direct: ReturnType<typeof useDirectData> }) {
-  const { data, busy, action } = direct;
+function InboxView({ direct, segment, onSegment }: Props & { direct: ReturnType<typeof useDirectData> }) {
+  const { data } = direct;
   const queryClient = useQueryClient();
   const [stored, setFilter] = useLocalStorage<InboxFilter>(KEY_FILTER, DEFAULT_INBOX_FILTER);
   // Filters saved before a field existed lack it; the segment comes from the URL.
@@ -312,15 +311,11 @@ function InboxView({ direct, segment, onSegment, onOpenApplications }: Props & {
       key={selected.id}
       job={selected}
       starred={!!statusMap[selected.url]}
-      application={data?.applications.find((a) => a.jobId === selected.id)}
-      busy={busy || !data}
       loadJob={loadJob}
       onStar={() => toggleBoard(selected)}
       hides={filter.show === "new"}
       onOpen={() => markOpened(selected)}
       onViewed={() => mark(selected, nextViewed(selected))}
-      onPrepare={() => void action({ action: "prepare", jobId: selected.id })}
-      onApplications={onOpenApplications}
     />
   ) : null;
 

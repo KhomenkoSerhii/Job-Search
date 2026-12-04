@@ -8,8 +8,6 @@ const uk: Record<string, string> = {
   "sections.board": "Борд",
   "sections.search": "Пошук",
   "sections.monitor": "Монітор",
-  "views.kanban": "Канбан",
-  "views.applications": "Заявки",
   "views.google": "Google",
   "views.jobs": "Job-борди",
   "views.threads": "Threads",
@@ -50,7 +48,7 @@ const uk: Record<string, string> = {
   "tour.inbox.body":
     "Вакансії з сайтів компаній, стартапів і DOU: збіги (React і AI-native), усі інженерні remote-вакансії та стартапи.",
   "tour.board.title": "Борд",
-  "tour.board.body": "Канбан відгуків від «Обрані» до «Оффер» і заявки автоподачі.",
+  "tour.board.body": "Канбан відгуків від «Обрані» до «Оффер».",
   "tour.search.title": "Пошук",
   "tour.search.body": "Ручні інструменти: Google-запити по ATS, job-борди з API та пошук у Threads.",
   "tour.monitor.title": "Монітор",

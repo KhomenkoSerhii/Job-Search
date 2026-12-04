@@ -1,13 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Eye, EyeOff, FileText, Star, Undo2 } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, Star, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TextSkeleton } from "@/components/ui/skeletons";
 import { FLAG_LABELS } from "@/lib/direct/flags";
 import type { InboxJob } from "@/lib/direct/inbox";
-import type { Application, DirectJob } from "@/lib/direct/types";
-import { applicationStatusLabels, salaryText } from "./labels";
+import type { DirectJob } from "@/lib/direct/types";
+import { salaryText } from "./labels";
 import { MatchScore } from "./MatchScore";
 import { directKeys } from "./useDirectData";
 
@@ -19,12 +19,10 @@ const CHIP = "rounded-full bg-(--chip) px-2 py-0.5";
 const day = (iso: string) => new Date(iso).toLocaleDateString("uk-UA");
 
 export function InboxDetail({
-  job, starred, application, busy, hides, loadJob, onOpen, onStar, onViewed, onPrepare, onApplications,
+  job, starred, hides, loadJob, onOpen, onStar, onViewed,
 }: {
   job: InboxJob;
   starred: boolean;
-  application: Application | undefined;
-  busy: boolean;
   loadJob: (id: string) => Promise<DirectJob>;
   /** True in the «Нові» list, where marking a row as viewed hides it. */
   hides: boolean;
@@ -32,8 +30,6 @@ export function InboxDetail({
   onOpen: () => void;
   onStar: () => void;
   onViewed: () => void;
-  onPrepare: () => void;
-  onApplications: () => void;
 }) {
   const details = useQuery({ queryKey: directKeys.job(job.id), queryFn: () => loadJob(job.id), staleTime: Infinity });
   const match = details.data?.match;
@@ -70,11 +66,6 @@ export function InboxDetail({
         >
           <Star size={13} fill={starred ? "currentColor" : "none"} /> {starred ? "У Борді" : "У Борд"}
         </Button>
-        {application ? (
-          <Button size="sm" variant="outline" onClick={onApplications}>{applicationStatusLabels[application.status]}</Button>
-        ) : job.matchKind === "match" ? (
-          <Button size="sm" variant="outline" disabled={busy} onClick={onPrepare}><FileText size={13} /> Підготувати заявку</Button>
-        ) : null}
         <Button size="sm" variant="outline" onClick={onViewed}>
           {hides ? <><EyeOff size={13} /> Сховати</> : job.viewed ? <><Undo2 size={13} /> Зняти позначку</> : <><Eye size={13} /> Переглянуто</>}
         </Button>

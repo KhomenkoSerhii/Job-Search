@@ -2,14 +2,14 @@ import { test, expect, type Page } from "@playwright/test";
 import { seedStorage } from "./helpers";
 
 const SECTIONS = ["inbox", "search", "board", "monitor"] as const;
-const DEFAULT_VIEW: Record<string, string | undefined> = { board: "kanban", search: "google" };
+const DEFAULT_VIEW: Record<string, string | undefined> = { search: "google" };
 
 const LEGACY = [
   ["google", "search", "google"],
   ["jobs", "search", "jobs"],
   ["threads", "search", "threads"],
-  ["board", "board", "kanban"],
-  ["apply", "board", "applications"],
+  ["board", "board", null],
+  ["apply", "board", null],
   ["direct", "inbox", "matches"],
   ["startups", "inbox", "startups"],
   ["feed", "inbox", "engineering"],
@@ -48,12 +48,12 @@ for (const [legacy, section, view] of LEGACY) {
     await page.goto(`/?tab=${legacy}`);
     await expect(tabButton(page, section)).toBeVisible();
     await expect(tabButton(page, section)).toHaveAttribute("aria-pressed", "true");
-    // Inbox views are segment chips behind the owner login (see inbox.spec.ts).
-    if (section !== "inbox") {
+    // Inbox views are segment chips (see inbox.spec.ts); the Board has no sub-views.
+    if (view && section !== "inbox") {
       await expect(tabButton(page, view)).toBeVisible();
       await expect(tabButton(page, view)).toHaveAttribute("aria-pressed", "true");
     }
-    await expect(page).toHaveURL(new RegExp(`[?&]tab=${section}&view=${view}$`));
+    await expect(page).toHaveURL(new RegExp(view ? `[?&]tab=${section}&view=${view}$` : `[?&]tab=${section}$`));
   });
 }
 
@@ -69,11 +69,10 @@ test("clicking sections and sub-views syncs ?tab= and ?view=", async ({ page }) 
   await tabButton(page, "board").click();
   await expect(tabButton(page, "board")).toBeVisible();
   await expect(tabButton(page, "board")).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/[?&]tab=board(&|$)/);
-  await tabButton(page, "applications").click();
-  await expect(tabButton(page, "applications")).toBeVisible();
-  await expect(tabButton(page, "applications")).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/[?&]tab=board&view=applications$/);
+  // The Board opens straight on the kanban, with no sub-tabs.
+  await expect(page).toHaveURL(/[?&]tab=board$/);
+  await expect(page.getByRole("button", { name: /Додати вакансію|Add job/ }).first()).toBeVisible();
+  await expect(page.getByRole("group", { name: /Борд|Board/ })).toHaveCount(0);
   await tabButton(page, "search").click();
   await tabButton(page, "jobs").click();
   await expect(page).toHaveURL(/[?&]tab=search&view=jobs$/);
