@@ -88,7 +88,9 @@ test("a guest gets the app with demo data and nothing else", async ({ page }) =>
     const r = await page.request.fetch(path, { method, data: method === "GET" ? undefined : {} });
     expect(r.status(), `${method} ${path}`).toBe(403);
   }
-  // Leaving the demo mode closes the app again.
+  // Leaving the demo mode closes the app again. Leave the app page first: once the cookie is gone,
+  // its background polling gets 401 and redirects to /login, which would abort the goto below.
+  await page.goto("about:blank");
   await page.request.delete("/api/guest");
   await page.goto("/");
   await expect(page).toHaveURL(/\/login/);
