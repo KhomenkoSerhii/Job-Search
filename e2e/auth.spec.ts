@@ -72,3 +72,24 @@ for (const mode of ["light", "dark"] as const) {
     expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))).toEqual([]);
   });
 }
+
+test("a guest gets the app with demo data and nothing else", async ({ page }) => {
+  expect((await page.request.post("/api/guest")).ok()).toBe(true);
+  await page.goto("/?tab=inbox");
+  await expect(page).not.toHaveURL(/\/login/);
+  // Reads of the Inbox and Monitor come from the demo routes (the test server has no database).
+  const inbox = await page.request.get("/api/direct/inbox?segment=matches");
+  expect(inbox.status()).toBe(200);
+  expect(inbox.headers()["x-demo"]).toBe("1");
+  const snapshot = await page.request.get("/api/direct");
+  expect(snapshot.headers()["x-demo"]).toBe("1");
+  // Everything else is refused.
+  for (const [method, path] of [["POST", "/api/direct"], ["GET", "/api/state"], ["POST", "/api/jobs"], ["GET", "/api/settings"], ["POST", "/api/cover-letter"], ["POST", "/api/direct/tick"]] as const) {
+    const r = await page.request.fetch(path, { method, data: method === "GET" ? undefined : {} });
+    expect(r.status(), `${method} ${path}`).toBe(403);
+  }
+  // Leaving the demo mode closes the app again.
+  await page.request.delete("/api/guest");
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login/);
+});
