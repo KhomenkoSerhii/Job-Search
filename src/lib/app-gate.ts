@@ -1,10 +1,35 @@
 // Which requests may reach the app. The whole app is private to the owner: without the
 // owner cookie the server returns neither the app's pages nor any data (see src/proxy.ts).
 
-export type GateDecision = "allow" | "login" | "unauthorized";
+/**
+ * allow: pass on; login: send a page request to /login; unauthorized: 401 for an API call;
+ * forbidden: 403, a guest asking for something guests may not do; demo: serve a guest the
+ * demo data instead (see demoPath).
+ */
+export type GateDecision = "allow" | "login" | "unauthorized" | "forbidden" | "demo";
 
-/** Reachable without the key: the login page and its endpoint, plus icons and robots.txt. */
-const PUBLIC = new Set(["/login", "/api/direct/login", "/robots.txt", "/favicon.ico", "/icon.svg", "/apple-icon", "/manifest.webmanifest"]);
+/** Cookie of the guest (demo) mode, set by POST /api/guest. It never grants owner access. */
+export const GUEST_COOKIE = "jsb_guest";
+
+/**
+ * Reachable without the key: the login page and its endpoint, the guest switch, plus icons
+ * and robots.txt.
+ */
+const PUBLIC = new Set(["/login", "/api/direct/login", "/api/guest", "/robots.txt", "/favicon.ico", "/icon.svg", "/apple-icon", "/manifest.webmanifest"]);
+
+/**
+ * Reads a guest may make, answered from the demo data and never from the database. Real
+ * routes keep refusing guests on their own (they require the owner cookie).
+ */
+const DEMO_READS: Record<string, string> = {
+  "/api/direct": "/api/demo/direct",
+  "/api/direct/inbox": "/api/demo/inbox",
+};
+
+/** The demo route that answers a guest's read of `pathname`, if there is one. */
+export function demoPath(pathname: string): string | null {
+  return Object.hasOwn(DEMO_READS, pathname) ? DEMO_READS[pathname] : null;
+}
 
 /**
  * Machine callers that carry their own secret (Vercel cron, the Supabase cron tick, the
@@ -13,12 +38,28 @@ const PUBLIC = new Set(["/login", "/api/direct/login", "/robots.txt", "/favicon.
  */
 const MACHINE_PREFIXES = ["/api/cron", "/api/telegram", "/api/direct"];
 
-export function gate(input: { pathname: string; owner: boolean; bearer: boolean; telegramSecret: boolean }): GateDecision {
+export function gate(input: {
+  pathname: string;
+  method?: string;
+  owner: boolean;
+  guest?: boolean;
+  bearer: boolean;
+  telegramSecret: boolean;
+}): GateDecision {
   const { pathname, owner } = input;
   if (owner || PUBLIC.has(pathname)) return "allow";
   const machine = MACHINE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
   if (machine && (input.bearer || (pathname.startsWith("/api/telegram") && input.telegramSecret))) return "allow";
-  return pathname === "/api" || pathname.startsWith("/api/") ? "unauthorized" : "login";
+  const api = pathname === "/api" || pathname.startsWith("/api/");
+  if (input.guest) {
+    if (!api) return "allow";
+    const read = (input.method ?? "GET").toUpperCase() === "GET";
+    if (read && demoPath(pathname)) return "demo";
+    if (read && pathname.startsWith("/api/demo/")) return "allow";
+    // Writes, scans, settings, AI, job-board fetches, Telegram and sync: not for guests.
+    return "forbidden";
+  }
+  return api ? "unauthorized" : "login";
 }
 
 /** Where to go after logging in: a same-site path only, never another origin. */

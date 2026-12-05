@@ -36,4 +36,17 @@ describe("proxy", () => {
     expect(proxy(req("/", owner)).status).toBe(307);
     expect(proxy(req("/login")).headers.get("x-middleware-next")).toBe("1");
   });
+  it("serves a guest the demo data and refuses everything else", async () => {
+    const guest = { cookie: "jsb_guest=1" };
+    expect(proxy(req("/?tab=inbox", guest)).headers.get("x-middleware-next")).toBe("1");
+    const inbox = proxy(req("/api/direct/inbox?segment=matches", guest));
+    expect(new URL(inbox.headers.get("x-middleware-rewrite")!).pathname).toBe("/api/demo/inbox");
+    expect(new URL(inbox.headers.get("x-middleware-rewrite")!).search).toBe("?segment=matches");
+    const write = proxy(new NextRequest(new URL("/api/direct", "https://app.example"), { method: "POST", headers: guest }));
+    expect(write.status).toBe(403);
+    expect(await write.json()).toEqual({ error: "Недоступно в демо-режимі" });
+    expect(proxy(req("/api/state", guest)).status).toBe(403);
+    // Only the exact cookie value counts.
+    expect(proxy(req("/api/direct/inbox", { cookie: "jsb_guest=yes" })).status).toBe(401);
+  });
 });
