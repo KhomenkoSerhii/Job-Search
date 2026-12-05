@@ -1,27 +1,14 @@
-// Made-up data for the guest (demo) mode. Nothing here comes from the database.
+// Guest (demo) mode reads: one job, and pages of the Inbox. Nothing here comes from the database.
 // Inbox filtering mirrors the SQL function direct_inbox (supabase/migrations/0013), so the
-// demo behaves like the real list. The vacancies themselves arrive in the next stage.
+// demo behaves like the real list. The made-up vacancies live in ./jobs.ts.
 import { encodeCursor, type FeedCursor } from "../direct/feed.ts";
 import { INBOX_PAGE, INBOX_SEGMENTS, type InboxCounts, type InboxFilter, type InboxJob, type InboxPage, type InboxSegment } from "../direct/inbox.ts";
-import type { DirectJob, DirectSnapshot } from "../direct/types.ts";
+import type { DirectJob } from "../direct/types.ts";
+import { demoJobs, type DemoJob } from "./jobs.ts";
 
-/** A demo vacancy: a full job plus the lane its source belongs to. */
-export type DemoJob = DirectJob & { startup: boolean; postedAt: string | null };
+export { demoJobs, demoSnapshot, type DemoJob } from "./jobs.ts";
 
-const DEMO_JOBS: DemoJob[] = [];
-
-export function demoSnapshot(now = new Date()): DirectSnapshot {
-  return {
-    settings: { monitoring: true, autoApply: false, intervalMinutes: 30, dailyLimit: 10 },
-    candidate: { name: "", email: "", phone: "", linkedin: "", github: "", location: "", resumeName: "" },
-    workerHeartbeat: null, workerMode: null, lastScan: now.toISOString(), startupsRefresh: null, totalCatalog: 0,
-    sources: [], jobs: [], applications: [],
-    lanes: { main: null, startups: null }, progress: { main: null, startups: null },
-    ticks: [], revision: 1,
-  };
-}
-
-export function demoJob(idOrUrl: string, jobs: DemoJob[] = DEMO_JOBS): DirectJob | null {
+export function demoJob(idOrUrl: string, jobs: DemoJob[] = demoJobs()): DirectJob | null {
   return jobs.find((job) => job.id === idOrUrl || job.url === idOrUrl) ?? null;
 }
 
@@ -63,7 +50,7 @@ function toInboxJob(job: DemoJob): InboxJob {
 }
 
 /** One page of a demo Inbox segment with the counts of all segments, like direct_inbox. */
-export function demoInbox(filter: InboxFilter, cursor: FeedCursor | null, jobs: DemoJob[] = DEMO_JOBS): InboxPage {
+export function demoInbox(filter: InboxFilter, cursor: FeedCursor | null, jobs: DemoJob[] = demoJobs()): InboxPage {
   const base = jobs.filter((job) => passes(job, filter));
   const counts = Object.fromEntries(INBOX_SEGMENTS.map((s) => [s, base.filter((job) => inSegment(job, s, filter)).length])) as InboxCounts;
   const after = cursor ? (filter.sort === "posted" ? cursor.postedAt ?? cursor.firstSeen : cursor.firstSeen) : null;

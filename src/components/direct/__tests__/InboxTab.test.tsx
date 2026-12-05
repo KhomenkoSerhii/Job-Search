@@ -10,6 +10,8 @@ import { I18nProvider } from "@/hooks/useI18n";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { makeQueryClient } from "@/components/QueryProvider";
 import type { InboxSegment } from "@/lib/direct/inbox";
+import { demoInbox, demoJob } from "@/lib/demo/data";
+import { parseInboxQuery } from "@/lib/direct/inbox";
 import InboxTab from "../InboxTab";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -214,5 +216,23 @@ describe("InboxTab", () => {
     await render();
     expect(goToLogin).toHaveBeenCalled();
     expect(container.querySelector('input[type="password"]')).toBeNull();
+  });
+
+  it("works on the demo data a guest gets", async () => {
+    fetchMock.mockImplementation(async (input: unknown) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname === "/api/direct/inbox") {
+        const query = parseInboxQuery(url.searchParams);
+        return reply(demoInbox(query.filter, query.cursor));
+      }
+      if (url.searchParams.get("action") === "job") return reply(demoJob(url.searchParams.get("id")!));
+      return reply(snapshot);
+    });
+    await render();
+    const titles = [...container.querySelectorAll("[data-inbox-row]")].map((r) => r.textContent ?? "");
+    expect(titles[0]).toContain("Senior Frontend Engineer (React)");
+    expect(titles.some((t) => t.includes("Orbitwell"))).toBe(false);
+    expect(container.textContent).toContain("React / Next.js frontend-роль");
+    expect(container.querySelector("article")?.textContent).toContain("You will build the editor and the review flow");
   });
 });

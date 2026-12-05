@@ -9,6 +9,7 @@ vi.mock("@/lib/go-to-login", () => ({ goToLogin: vi.fn() }));
 import { I18nProvider } from "@/hooks/useI18n";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { makeQueryClient } from "@/components/QueryProvider";
+import { demoSnapshot } from "@/lib/demo/data";
 import MonitorTab from "../MonitorTab";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -25,8 +26,8 @@ const snapshot = {
 let container: HTMLDivElement;
 let root: Root;
 
-async function mount(status: number) {
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(status === 200 ? snapshot : { error: "no" }), { status })));
+async function mount(status: number, body: unknown = snapshot) {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(status === 200 ? body : { error: "no" }), { status })));
   await act(async () => {
     root.render(
       <QueryClientProvider client={makeQueryClient()}>
@@ -80,5 +81,14 @@ describe("MonitorTab", () => {
     await mount(401);
     expect(goToLogin).toHaveBeenCalled();
     expect(container.querySelector('input[type="password"]')).toBeNull();
+  });
+
+  it("shows the demo snapshot: sources, new matches and the scan log", async () => {
+    await mount(200, demoSnapshot());
+    const text = container.textContent ?? "";
+    expect(text).toContain("14джерел успішно читаються");
+    expect(text).toContain("3нових збігів");
+    expect(text).toContain("Журнал перевірок");
+    expect(text).toContain("Потрібен парсер: 1");
   });
 });

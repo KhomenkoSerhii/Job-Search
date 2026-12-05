@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decodeCursor } from "../../direct/feed";
 import { DEFAULT_INBOX_FILTER, type InboxFilter } from "../../direct/inbox";
 import type { DirectMatch } from "../../direct/types";
-import { demoInbox, demoJob, demoSnapshot, type DemoJob } from "../data";
+import { demoInbox, demoJob, demoJobs, demoSnapshot, type DemoJob } from "../data";
 
 const match = (kind: DirectMatch["kind"], score = 80): DirectMatch => ({ kind, score, technologies: [], evidence: [], reason: "" });
 const job = (id: string, over: Partial<DemoJob> = {}): DemoJob => ({
@@ -52,5 +52,54 @@ describe("demo inbox", () => {
     const snap = demoSnapshot();
     expect(snap.candidate).toMatchObject({ name: "", email: "", phone: "" });
     expect(snap.applications).toEqual([]);
+  });
+});
+
+describe("demo vacancies", () => {
+  const now = new Date("2026-12-05T12:34:56.000Z");
+  const demo = demoJobs(now);
+  const real = (over: Partial<InboxFilter> = {}) => demoInbox({ ...DEFAULT_INBOX_FILTER, ...over }, null, demo);
+
+  it("fill every segment with the default filter and show every kind of row", () => {
+    const page = real();
+    expect(page.counts.matches).toBeGreaterThanOrEqual(5);
+    expect(page.counts.engineering).toBeGreaterThan(page.counts.matches);
+    expect(page.counts.startups).toBeGreaterThanOrEqual(3);
+    expect(page.jobs.every((j) => j.matchKind === "match" && (j.score ?? 0) >= 65)).toBe(true);
+    expect(real({ includeReview: true }).jobs.some((j) => j.matchKind === "review")).toBe(true);
+    expect(real({ segment: "startups", includeOther: true }).jobs.some((j) => j.matchKind === "skip")).toBe(true);
+    expect(real({ show: "viewed" }).jobs).toHaveLength(1);
+    expect(real({ aiNative: true }).jobs.map((j) => j.company)).toContain("Kestrelwave");
+    expect(real({ salary: true }).jobs.length).toBeGreaterThan(0);
+    // A US-only job and the location flag are hidden by the Ukraine/Europe filter, but exist.
+    expect(real({ openToUa: false }).counts.matches).toBeGreaterThan(page.counts.matches);
+  });
+
+  it("quote their own descriptions as the match evidence and the flags", () => {
+    for (const job of demo) {
+      for (const quote of job.match.evidence) expect(job.description, job.id).toContain(quote);
+      for (const flag of job.flags ?? []) if (flag.kind !== "location") expect(job.description, job.id).toContain(flag.evidence);
+    }
+    expect(new Set(demo.flatMap((j) => (j.flags ?? []).map((f) => f.kind)))).toEqual(new Set(["location", "gambling", "unpaid"]));
+  });
+
+  it("link only to example.com, use unique ids and dates before now that hold for 10 minutes", () => {
+    expect(new Set(demo.map((j) => j.id)).size).toBe(demo.length);
+    expect(demo.every((j) => j.url.startsWith("https://example.com/"))).toBe(true);
+    expect(demo.every((j) => j.firstSeen < now.toISOString() && (j.postedAt ?? "") < j.firstSeen)).toBe(true);
+    expect(demoJobs(new Date("2026-12-05T12:39:59.000Z"))).toEqual(demo);
+  });
+
+  it("give the Monitor sources for every job, startups, errors and a scan log, without descriptions", () => {
+    const snap = demoSnapshot(now);
+    const ids = new Set(snap.sources.map((s) => s.id));
+    expect(demo.every((j) => ids.has(j.sourceId))).toBe(true);
+    expect(snap.sources.every((s) => s.url.startsWith("https://example.com/"))).toBe(true);
+    expect(snap.sources.filter((s) => s.group === "startups").length).toBeGreaterThan(0);
+    expect(snap.sources.filter((s) => s.status === "error").length).toBeGreaterThan(0);
+    expect(snap.ticks.length).toBeGreaterThan(0);
+    expect(snap.jobs).toHaveLength(demo.length);
+    expect(snap.jobs.some((j) => "description" in j)).toBe(false);
+    expect(snap.lastScan! < now.toISOString()).toBe(true);
   });
 });

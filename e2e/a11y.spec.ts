@@ -77,3 +77,25 @@ for (const theme of THEMES) {
     });
   });
 }
+
+// The guest (demo) mode: no owner cookie, a guest cookie, made-up data from the demo routes.
+test.describe("guest demo data", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  for (const theme of THEMES) {
+    for (const { name, url, pressed, text } of [
+      { name: "inbox", url: "/?tab=inbox", pressed: "inbox", text: "Senior Frontend Engineer (React)" },
+      { name: "monitor", url: "/?tab=monitor", pressed: "monitor", text: "джерел успішно читаються" },
+    ] as const) {
+      test(`${theme} ${name} shows demo data with no WCAG A/AA violations`, async ({ page, context }) => {
+        await seedStorage(context, { [THEME_KEY]: { mode: theme, accent: "" } });
+        expect((await page.request.post("/api/guest")).ok()).toBe(true);
+        await page.goto(url);
+        await expect(page.locator(`[data-tour-tab="${pressed}"]`)).toHaveAttribute("aria-pressed", "true");
+        await expect(page.getByText(text).first()).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        await expectNoViolations(page);
+      });
+    }
+  }
+});
