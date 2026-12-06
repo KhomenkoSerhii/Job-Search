@@ -74,9 +74,10 @@ for (const mode of ["light", "dark"] as const) {
 }
 
 test("a guest gets the app with demo data and nothing else", async ({ page }) => {
-  expect((await page.request.post("/api/guest")).ok()).toBe(true);
-  await page.goto("/?tab=inbox");
+  await page.goto("/login?next=/?tab=inbox");
+  await page.getByRole("button", { name: "Увійти як гість" }).click();
   await expect(page).not.toHaveURL(/\/login/);
+  await expect(page.getByLabel("Демо-режим")).toContainText("дані вигадані");
   // Reads of the Inbox and Monitor come from the demo routes (the test server has no database).
   const inbox = await page.request.get("/api/direct/inbox?segment=matches");
   expect(inbox.status()).toBe(200);
@@ -88,10 +89,6 @@ test("a guest gets the app with demo data and nothing else", async ({ page }) =>
     const r = await page.request.fetch(path, { method, data: method === "GET" ? undefined : {} });
     expect(r.status(), `${method} ${path}`).toBe(403);
   }
-  // Leaving the demo mode closes the app again. Leave the app page first: once the cookie is gone,
-  // its background polling gets 401 and redirects to /login, which would abort the goto below.
-  await page.goto("about:blank");
-  await page.request.delete("/api/guest");
-  await page.goto("/");
+  await page.getByRole("button", { name: "Вийти з демо" }).click();
   await expect(page).toHaveURL(/\/login/);
 });

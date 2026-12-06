@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DirectJob, DirectSnapshot } from "@/lib/direct/types";
 import { goToLogin } from "@/lib/go-to-login";
+import { useDemoMode } from "@/components/demo/DemoMode";
 
 const POLL_MS = 15_000;
 const MIN_RELOAD_MS = 60_000;
@@ -51,6 +52,7 @@ const visibleError = (e: Error | null) => (e && !(e instanceof UnauthorizedError
  * polling and sends the browser to the login page, the app's only way in.
  */
 export function useDirectData() {
+  const isDemo = useDemoMode();
   const queryClient = useQueryClient();
   const [locked, setLocked] = useState(false);
   useEffect(() => {
@@ -136,6 +138,10 @@ export function useDirectData() {
 
   const action = useCallback(
     async (body: Record<string, unknown>) => {
+      if (isDemo) {
+        setLocalError("У демо-режимі дії, що змінюють дані або запускають перевірки, вимкнені.");
+        return undefined;
+      }
       setLocalError("");
       try {
         return await mutateAsync(body);
@@ -144,7 +150,7 @@ export function useDirectData() {
         return undefined;
       }
     },
-    [mutateAsync],
+    [mutateAsync, isDemo],
   );
 
   const reload = useCallback(async () => {
@@ -152,6 +158,11 @@ export function useDirectData() {
   }, [queryClient]);
 
   const logout = useCallback(async () => {
+    if (isDemo) {
+      await fetch("/api/guest", { method: "DELETE" }).catch(() => undefined);
+      window.location.assign("/login");
+      return;
+    }
     try {
       await fetch("/api/direct/login", { method: "DELETE" });
     } catch {
@@ -160,7 +171,7 @@ export function useDirectData() {
     // Locking stops polling and leaves for the login page: the whole app is behind the key.
     setLocked(true);
     queryClient.removeQueries({ queryKey: directKeys.all });
-  }, [queryClient]);
+  }, [queryClient, isDemo]);
 
   const loadJob = useCallback(
     (id: string) =>
@@ -174,5 +185,5 @@ export function useDirectData() {
 
   const error = localError || visibleError(snapshot.error) || visibleError(version.error);
 
-  return { data, error, busy: mutation.isPending, needsLogin: locked, reload, action, logout, loadJob };
+  return { data, error, busy: mutation.isPending, needsLogin: locked, isDemo, reload, action, logout, loadJob };
 }

@@ -13,10 +13,11 @@ import { directKeys } from "./useDirectData";
 const day = (iso: string) => new Date(iso).toLocaleDateString("uk-UA");
 
 export function InboxDetail({
-  job, starred, hides, loadJob, onOpen, onStar, onViewed,
+  job, starred, hides, isDemo = false, loadJob, onOpen, onStar, onViewed,
 }: {
   job: InboxJob;
   starred: boolean;
+  isDemo?: boolean;
   loadJob: (id: string) => Promise<DirectJob>;
   /** True in the «Нові» list, where marking a row as viewed hides it. */
   hides: boolean;
@@ -55,7 +56,7 @@ export function InboxDetail({
         >
           <Star size={13} fill={starred ? "currentColor" : "none"} /> {starred ? "У Борді" : "У Борд"}
         </Button>
-        <Button size="sm" variant="outline" onClick={onViewed}>
+        <Button size="sm" variant="outline" onClick={onViewed} disabled={isDemo} title={isDemo ? "Недоступно в демо-режимі" : undefined}>
           {hides ? <><EyeOff size={13} /> Сховати</> : job.viewed ? <><Undo2 size={13} /> Зняти позначку</> : <><Eye size={13} /> Переглянуто</>}
         </Button>
       </div>
