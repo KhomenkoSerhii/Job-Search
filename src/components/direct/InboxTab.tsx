@@ -18,6 +18,7 @@ import { MatchScore } from "./MatchScore";
 import { directKeys, useDirectData } from "./useDirectData";
 import { useDirectNotifier } from "./useDirectNotifier";
 import { useInbox } from "./useInbox";
+import { useDemoMode } from "@/components/demo/DemoMode";
 
 const KEY_FILTER = "jobSearchBuilder.inbox.filter.v1";
 const KEY_VISIT = "jobSearchBuilder.inbox.visit.v1";
@@ -105,12 +106,13 @@ interface Props {
 
 export default function InboxTab(props: Props) {
   const direct = useDirectData();
+  const isDemo = useDemoMode();
   useDirectNotifier(direct.data);
   if (direct.needsLogin) return <p role="status" className="py-10 text-center text-sm text-(--muted)">Сесія закінчилась, переходимо до входу…</p>;
-  return <InboxView direct={direct} {...props} />;
+  return <InboxView direct={direct} isDemo={isDemo} {...props} />;
 }
 
-function InboxView({ direct, segment, onSegment }: Props & { direct: ReturnType<typeof useDirectData> }) {
+function InboxView({ direct, segment, onSegment, isDemo }: Props & { direct: ReturnType<typeof useDirectData>; isDemo: boolean }) {
   const { data } = direct;
   const queryClient = useQueryClient();
   const [stored, setFilter] = useLocalStorage<InboxFilter>(KEY_FILTER, DEFAULT_INBOX_FILTER);
@@ -118,7 +120,7 @@ function InboxView({ direct, segment, onSegment }: Props & { direct: ReturnType<
   const filter = useMemo<InboxFilter>(() => ({ ...DEFAULT_INBOX_FILTER, ...stored, segment }), [stored, segment]);
   const [text, setText] = useState(filter.q);
   const [more, setMore] = useState(false);
-  const [statusMap, setStatusMap] = useLocalStorage<StatusMap>(KEY_STATUS, {});
+  const [statusMap, setStatusMap] = useLocalStorage<StatusMap>(isDemo ? "jobSearchBuilder.demo.status.v1" : KEY_STATUS, {});
   const [since] = useState(visitSince);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
@@ -198,6 +200,7 @@ function InboxView({ direct, segment, onSegment }: Props & { direct: ReturnType<
 
   // Posts directly instead of `action`, which reloads the whole snapshot after every click.
   const saveViewed = async (job: InboxJob, viewed: boolean) => {
+    if (isDemo) return;
     setActionError("");
     setMarks((m) => ({ ...m, [job.id]: viewed }));
     try {
@@ -311,6 +314,7 @@ function InboxView({ direct, segment, onSegment }: Props & { direct: ReturnType<
       key={selected.id}
       job={selected}
       starred={!!statusMap[selected.url]}
+      isDemo={isDemo}
       loadJob={loadJob}
       onStar={() => toggleBoard(selected)}
       hides={filter.show === "new"}

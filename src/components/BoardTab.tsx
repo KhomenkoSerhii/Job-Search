@@ -302,10 +302,10 @@ function BoardColumn({
   );
 }
 
-export function BoardTab() {
+export function BoardTab({ storageKey = KEY_STATUS }: { storageKey?: string }) {
   const { t, lang } = useI18n();
   const locale = lang === "uk" ? "uk" : "en-GB";
-  const [statusMap, setStatusMap] = useLocalStorage<StatusMap>(KEY_STATUS, {});
+  const [statusMap, setStatusMap] = useLocalStorage<StatusMap>(storageKey, {});
   const wasDraggedRef = useRef(false);
   const [modalState, setModalState] = useState<
     | { mode: "create"; status: JobStatus }
