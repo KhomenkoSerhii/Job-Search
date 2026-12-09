@@ -3,12 +3,15 @@
 
 /**
  * allow: pass on; login: send a page request to /login; unauthorized: 401 for an API call;
- * forbidden: 403, a guest asking for something guests may not do; demo: serve a guest the
- * demo data instead (see demoPath).
+ * forbidden: 403, a guest asking for something guests may not do; guest-read: answer a guest's
+ * read from its guest route instead (see guestReadPath).
  */
-export type GateDecision = "allow" | "login" | "unauthorized" | "forbidden" | "demo";
+export type GateDecision = "allow" | "login" | "unauthorized" | "forbidden" | "guest-read";
 
-/** Cookie of the guest (demo) mode, set by POST /api/guest. It never grants owner access. */
+/**
+ * Cookie of the guest mode, set by POST /api/guest: a signed token with its end time
+ * (src/lib/direct/guest.ts). It never grants owner access.
+ */
 export const GUEST_COOKIE = "jsb_guest";
 
 /**
@@ -18,17 +21,17 @@ export const GUEST_COOKIE = "jsb_guest";
 const PUBLIC = new Set(["/login", "/api/direct/login", "/api/guest", "/robots.txt", "/favicon.ico", "/icon.svg", "/apple-icon", "/manifest.webmanifest"]);
 
 /**
- * Reads a guest may make, answered from the demo data and never from the database. Real
- * routes keep refusing guests on their own (they require the owner cookie).
+ * Reads a guest may make, answered by the guest routes: the real vacancies, read only, without
+ * the personal data. Real routes keep refusing guests on their own (they require the owner cookie).
  */
-const DEMO_READS: Record<string, string> = {
-  "/api/direct": "/api/demo/direct",
-  "/api/direct/inbox": "/api/demo/inbox",
+const GUEST_READS: Record<string, string> = {
+  "/api/direct": "/api/guest/direct",
+  "/api/direct/inbox": "/api/guest/inbox",
 };
 
-/** The demo route that answers a guest's read of `pathname`, if there is one. */
-export function demoPath(pathname: string): string | null {
-  return Object.hasOwn(DEMO_READS, pathname) ? DEMO_READS[pathname] : null;
+/** The guest route that answers a guest's read of `pathname`, if there is one. */
+export function guestReadPath(pathname: string): string | null {
+  return Object.hasOwn(GUEST_READS, pathname) ? GUEST_READS[pathname] : null;
 }
 
 /**
@@ -54,8 +57,8 @@ export function gate(input: {
   if (input.guest) {
     if (!api) return "allow";
     const read = (input.method ?? "GET").toUpperCase() === "GET";
-    if (read && demoPath(pathname)) return "demo";
-    if (read && pathname.startsWith("/api/demo/")) return "allow";
+    if (read && guestReadPath(pathname)) return "guest-read";
+    if (read && pathname.startsWith("/api/guest/")) return "allow";
     // Writes, scans, settings, AI, job-board fetches, Telegram and sync: not for guests.
     return "forbidden";
   }

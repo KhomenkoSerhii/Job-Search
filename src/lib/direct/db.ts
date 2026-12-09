@@ -324,6 +324,15 @@ export async function version(): Promise<{ revision: number; workerHeartbeat: st
   return { revision: rev, workerHeartbeat: ts(row.worker_heartbeat), lastScan: ts(row.last_scan) };
 }
 
+/**
+ * Starts or resumes a guest visit under these keys (migration 0016): returns when it started, in
+ * ms. A visit started earlier within the last day keeps its start, so the guest gets no new time.
+ */
+export async function guestStart(keys: string[]): Promise<number> {
+  const started = check(await client().rpc("direct_guest_start", { p_keys: keys })) as unknown as string;
+  return Date.parse(started);
+}
+
 // ---------- snapshot ----------
 
 export async function snapshot(): Promise<DirectSnapshot> {

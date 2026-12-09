@@ -16,13 +16,14 @@ create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean default false);
 SQL
 # 0001 already includes the 0003 and 0004 changes (it is the fresh-install schema). 0002, 0006, 0014 and 0015 schedule pg_cron jobs, which only exist on Supabase.
-for migration in 0001_direct 0005_feed 0008_inbox 0009_feed_sort 0010_inbox_sort 0011_inbox_views 0012_inbox_ai_native 0013_inbox_score; do
+for migration in 0001_direct 0005_feed 0008_inbox 0009_feed_sort 0010_inbox_sort 0011_inbox_views 0012_inbox_ai_native 0013_inbox_score 0016_guest_visits; do
   "${PSQL[@]}" -f "$ROOT/supabase/migrations/$migration.sql"
 done
 "${PSQL[@]}" -f "$ROOT/supabase/tests/direct.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/tests/feed.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/tests/inbox.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/tests/feed_sort.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/tests/guest.sql"
 # Data migrations run after the schema tests, which count their own seeded sources. Applied twice: must be idempotent.
 "${PSQL[@]}" -f "$ROOT/supabase/migrations/0007_dou_categories.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/migrations/0007_dou_categories.sql"
