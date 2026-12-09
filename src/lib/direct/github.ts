@@ -14,10 +14,3 @@ export async function dispatchWorkflow(file: string, inputs?: Record<string, str
   });
   if (res.status !== 204) throw new Error(`GitHub не запустив ${file}: HTTP ${res.status}`);
 }
-
-/**
- * The Supabase cron ticks every 10 min; every other tick (minutes 0–9, 20–29, 40–49) it also
- * starts the GitHub scan of the startup lane and of running full scans. GitHub's own schedule
- * starts late or not at all, so it is only a fallback.
- */
-export const shouldStartGithubScan = (now: Date): boolean => Math.floor(now.getUTCMinutes() / 10) % 2 === 0;

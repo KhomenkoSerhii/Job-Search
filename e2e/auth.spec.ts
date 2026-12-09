@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 import { createHmac } from "node:crypto";
-import { E2E_OWNER_SECRET, THEME_KEY } from "./helpers";
+import { E2E_OWNER_SECRET, THEME_KEY, seedStorage } from "./helpers";
 
 const ownerCookie = (secret: string) => createHmac("sha256", secret).update("direct-owner-v1").digest("hex");
 
@@ -29,10 +29,10 @@ test("a wrong key is refused; the right one opens the page you asked for", async
   await page.goto("/?tab=search&view=google");
   const key = page.getByLabel("Ключ доступу");
   await key.fill("not-the-key");
-  await page.getByRole("button", { name: "Увійти" }).click();
+  await page.getByRole("button", { name: "Увійти", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Невірний секрет" })).toBeVisible();
   await key.fill(E2E_OWNER_SECRET);
-  await page.getByRole("button", { name: "Увійти" }).click();
+  await page.getByRole("button", { name: "Увійти", exact: true }).click();
   await expect(page).toHaveURL(/\?tab=search&view=google$/);
   await expect(page.locator('[data-tour-tab="google"]')).toHaveAttribute("aria-pressed", "true");
 });
@@ -40,7 +40,7 @@ test("a wrong key is refused; the right one opens the page you asked for", async
 test("the login page never sends you to another site", async ({ page }) => {
   await page.goto("/login?next=//evil.example/x");
   await page.getByLabel("Ключ доступу").fill(E2E_OWNER_SECRET);
-  await page.getByRole("button", { name: "Увійти" }).click();
+  await page.getByRole("button", { name: "Увійти", exact: true }).click();
   await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/(\?.*)?$/);
 });
 
@@ -73,7 +73,9 @@ for (const mode of ["light", "dark"] as const) {
   });
 }
 
-test("a guest gets the app with demo data and nothing else", async ({ page }) => {
+test("a guest gets the app with demo data and nothing else", async ({ page, context }) => {
+  // The product tour would cover the banner's exit button; it has its own test.
+  await seedStorage(context);
   await page.goto("/login?next=/?tab=inbox");
   await page.getByRole("button", { name: "Увійти як гість" }).click();
   await expect(page).not.toHaveURL(/\/login/);
