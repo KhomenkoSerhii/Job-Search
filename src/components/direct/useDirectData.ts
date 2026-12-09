@@ -139,7 +139,7 @@ export function useDirectData() {
   const action = useCallback(
     async (body: Record<string, unknown>) => {
       if (isDemo) {
-        setLocalError("У демо-режимі дії, що змінюють дані або запускають перевірки, вимкнені.");
+        setLocalError("У гостьовому режимі дії, що змінюють дані або запускають перевірки, вимкнені.");
         return undefined;
       }
       setLocalError("");

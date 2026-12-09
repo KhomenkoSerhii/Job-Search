@@ -1,44 +1,68 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
-import { FlaskConical, LogOut } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { Eye, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const DemoModeContext = createContext(false);
+// Guest mode: 10 minutes of the real vacancies, read only (src/lib/direct/guest.ts). The server
+// decides; this only shows it and hides the actions a guest may not take.
+const DemoModeContext = createContext<{ demo: boolean; until: number | null }>({ demo: false, until: null });
 
+/** The guest's Board lives only in the guest's browser, apart from the owner's. */
 export const DEMO_STATUS_KEY = "jobSearchBuilder.demo.status.v1";
 
 export function useDemoMode() {
-  return useContext(DemoModeContext);
+  return useContext(DemoModeContext).demo;
 }
 
-export function DemoModeProvider({ demo, children }: { demo: boolean; children: React.ReactNode }) {
-  return <DemoModeContext value={demo}>{children}</DemoModeContext>;
+export function DemoModeProvider({ demo, until = null, children }: { demo: boolean; until?: number | null; children: React.ReactNode }) {
+  return <DemoModeContext value={{ demo, until }}>{children}</DemoModeContext>;
 }
 
-/** Persistent, keyboard-accessible reminder that this visit has no side effects. */
+const clock = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+/** Persistent, keyboard-accessible reminder of the guest mode, with the time left and an exit. */
 export function DemoBanner() {
-  const demo = useDemoMode();
+  const { demo, until } = useContext(DemoModeContext);
   const [leaving, setLeaving] = useState(false);
-  if (!demo) return null;
+  const [now, setNow] = useState<number | null>(null);
 
-  const leave = async () => {
+  const leave = useCallback(async (expired: boolean) => {
     setLeaving(true);
     try {
       await fetch("/api/guest", { method: "DELETE" });
     } finally {
-      window.location.assign("/login");
+      window.location.assign(expired ? "/login?guest=expired" : "/login");
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!demo || until === null) return;
+    const tick = () => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= until) void leave(true);
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [demo, until, leave]);
+
+  if (!demo) return null;
+  // Rendered on the server without the clock (no hydration mismatch); the client fills it in.
+  const left = until !== null && now !== null ? clock(until - now) : null;
 
   return (
-    <aside className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/50 bg-amber-400/12 px-3.5 py-2.5 text-sm shadow-sm" aria-label="Демо-режим">
+    <aside className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/50 bg-amber-400/12 px-3.5 py-2.5 text-sm shadow-sm" aria-label="Гостьовий режим">
       <p className="flex items-center gap-2 font-medium text-(--fg)">
-        <FlaskConical size={16} aria-hidden />
-        Демо-режим <span className="font-normal text-(--muted)">· дані вигадані, зміни й синхронізація вимкнені</span>
+        <Eye size={16} aria-hidden />
+        Гостьовий режим <span className="font-normal text-(--muted)">· справжні вакансії, лише перегляд{left ? <> · залишилось <span className="font-mono tabular-nums">{left}</span></> : null}</span>
       </p>
-      <Button size="sm" variant="outline" onClick={() => void leave()} disabled={leaving}>
-        <LogOut size={14} aria-hidden /> {leaving ? "Виходимо…" : "Вийти з демо"}
+      <Button size="sm" variant="outline" onClick={() => void leave(false)} disabled={leaving}>
+        <LogOut size={14} aria-hidden /> {leaving ? "Виходимо…" : "Вийти"}
       </Button>
     </aside>
   );

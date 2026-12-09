@@ -78,7 +78,7 @@ for (const theme of THEMES) {
   });
 }
 
-// The guest (demo) mode: no owner cookie, a guest cookie, made-up data from the demo routes.
+// The guest mode: no owner cookie, a guest visit; without a database the guest routes serve the demo data.
 test.describe("guest demo data", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 

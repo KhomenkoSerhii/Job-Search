@@ -34,8 +34,8 @@ a PWA.
 | ![Inbox: the list of matches and a vacancy with its score and description](docs/screenshots/inbox-light.png) | ![Search: the Google X-ray query builder](docs/screenshots/search-light.png) | ![Board: the kanban](docs/screenshots/board-light.png) | ![Monitor: scan status and the full rescan](docs/screenshots/monitor-light.png) |
 | ![Inbox, dark theme](docs/screenshots/inbox-dark.png) | ![Search, dark theme](docs/screenshots/search-dark.png) | ![Board, dark theme](docs/screenshots/board-dark.png) | ![Monitor, dark theme](docs/screenshots/monitor-dark.png) |
 
-The Board shows made-up demo cards. The deployment is private, so there is no
-public demo.
+The Board shows made-up demo cards. To look around without the key, press «Увійти як
+гість» on the login page: 10 minutes of the real vacancies, read only, once a day.
 
 ## How it works
 
@@ -69,6 +69,11 @@ flowchart LR
   server before any page or route, so without the key the server sends neither the
   app's HTML nor any data. Scheduled callers (cron jobs, a Telegram webhook) pass
   only with their own secret, which each route checks again.
+- **Guest access.** A guest gets a cookie signed with the owner key that holds its end
+  time, 10 minutes ahead. The server lets it read the vacancies and sources only, with
+  the personal data (application details, CV, the owner's Board) left out; every write,
+  scan, AI call and sync answers 403. One visit a day per IP address and per device:
+  the database keeps only HMAC hashes of both.
 - **Background scanning in GitHub Actions.** Every 10 minutes Supabase `pg_cron` starts
   the `Direct scan` workflow through the GitHub API (`workflow_dispatch`). It scans company
   sources and startup boards in two lanes, in batches under a time budget, and runs full

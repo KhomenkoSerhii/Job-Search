@@ -73,24 +73,33 @@ for (const mode of ["light", "dark"] as const) {
   });
 }
 
-test("a guest gets the app with demo data and nothing else", async ({ page, context }) => {
+test("a guest gets the vacancies, read only, and nothing else", async ({ page, context }) => {
   // The product tour would cover the banner's exit button; it has its own test.
   await seedStorage(context);
   await page.goto("/login?next=/?tab=inbox");
   await page.getByRole("button", { name: "Увійти як гість" }).click();
   await expect(page).not.toHaveURL(/\/login/);
-  await expect(page.getByLabel("Демо-режим")).toContainText("дані вигадані");
-  // Reads of the Inbox and Monitor come from the demo routes (the test server has no database).
+  await expect(page.getByLabel("Гостьовий режим")).toContainText("лише перегляд");
+  await expect(page.getByLabel("Гостьовий режим")).toContainText(/залишилось \d+:\d\d/);
+  // Reads of the Inbox and Monitor come from the guest routes (with no database here: the demo data).
   const inbox = await page.request.get("/api/direct/inbox?segment=matches");
   expect(inbox.status()).toBe(200);
-  expect(inbox.headers()["x-demo"]).toBe("1");
+  expect(inbox.headers()["x-guest"]).toBe("1");
   const snapshot = await page.request.get("/api/direct");
-  expect(snapshot.headers()["x-demo"]).toBe("1");
+  expect(snapshot.headers()["x-guest"]).toBe("1");
   // Everything else is refused.
   for (const [method, path] of [["POST", "/api/direct"], ["GET", "/api/state"], ["POST", "/api/jobs"], ["GET", "/api/settings"], ["POST", "/api/cover-letter"], ["POST", "/api/direct/tick"]] as const) {
     const r = await page.request.fetch(path, { method, data: method === "GET" ? undefined : {} });
     expect(r.status(), `${method} ${path}`).toBe(403);
   }
-  await page.getByRole("button", { name: "Вийти з демо" }).click();
+  await page.getByLabel("Гостьовий режим").getByRole("button", { name: "Вийти" }).click();
   await expect(page).toHaveURL(/\/login/);
+});
+
+test("a guest whose time ran out lands on the login page with the reason", async ({ page, context }) => {
+  await seedStorage(context);
+  await context.addCookies([{ name: "jsb_guest", value: "1", domain: "localhost", path: "/" }]);
+  await page.goto("/?tab=inbox");
+  await expect(page).toHaveURL(/\/login\?.*guest=expired/);
+  await expect(page.getByRole("status")).toContainText("Гостьові 10 хвилин закінчилися");
 });

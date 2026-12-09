@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoPath, gate, safeNext } from "../app-gate";
+import { gate, guestReadPath, safeNext } from "../app-gate";
 
 const anon = { owner: false, bearer: false, telegramSecret: false };
 
@@ -38,22 +38,24 @@ describe("gate", () => {
   });
 });
 
-describe("gate for a guest (demo mode)", () => {
+describe("gate for a guest (10 minutes, read only)", () => {
   const guest = { ...anon, guest: true };
   it("opens every page", () => {
     for (const pathname of ["/", "/terms", "/login"]) expect(gate({ ...guest, pathname }), pathname).toBe("allow");
   });
-  it("answers the Inbox and Monitor reads from the demo data", () => {
-    for (const pathname of ["/api/direct", "/api/direct/inbox"]) expect(gate({ ...guest, method: "GET", pathname }), pathname).toBe("demo");
-    expect(demoPath("/api/direct")).toBe("/api/demo/direct");
-    expect(demoPath("/api/direct/inbox")).toBe("/api/demo/inbox");
-    expect(demoPath("/api/state")).toBeNull();
-    expect(demoPath("constructor")).toBeNull();
-    expect(gate({ ...guest, method: "GET", pathname: "/api/demo/inbox" })).toBe("allow");
+  it("answers the Inbox and Monitor reads from the guest routes", () => {
+    for (const pathname of ["/api/direct", "/api/direct/inbox"]) expect(gate({ ...guest, method: "GET", pathname }), pathname).toBe("guest-read");
+    expect(guestReadPath("/api/direct")).toBe("/api/guest/direct");
+    expect(guestReadPath("/api/direct/inbox")).toBe("/api/guest/inbox");
+    expect(guestReadPath("/api/state")).toBeNull();
+    expect(guestReadPath("constructor")).toBeNull();
+    expect(gate({ ...guest, method: "GET", pathname: "/api/guest/inbox" })).toBe("allow");
+    // Without a valid guest cookie the guest routes are closed like any other.
+    expect(gate({ ...anon, method: "GET", pathname: "/api/guest/inbox" })).toBe("unauthorized");
   });
   it("refuses every write and everything that touches real data or costs resources", () => {
     const refused: [string, string][] = [
-      ["POST", "/api/direct"], ["POST", "/api/direct/tick"], ["GET", "/api/direct/tick"], ["POST", "/api/demo/inbox"],
+      ["POST", "/api/direct"], ["POST", "/api/direct/tick"], ["GET", "/api/direct/tick"], ["POST", "/api/guest/inbox"],
       ["GET", "/api/state"], ["PUT", "/api/state"], ["POST", "/api/jobs"], ["GET", "/api/settings"], ["POST", "/api/settings"],
       ["POST", "/api/ai-score"], ["POST", "/api/cover-letter"], ["GET", "/api/probe"], ["GET", "/api/cron"], ["POST", "/api/telegram"],
     ];

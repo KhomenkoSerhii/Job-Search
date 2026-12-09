@@ -56,7 +56,7 @@ export function InboxDetail({
         >
           <Star size={13} fill={starred ? "currentColor" : "none"} /> {starred ? "У Борді" : "У Борд"}
         </Button>
-        <Button size="sm" variant="outline" onClick={onViewed} disabled={isDemo} title={isDemo ? "Недоступно в демо-режимі" : undefined}>
+        <Button size="sm" variant="outline" onClick={onViewed} disabled={isDemo} title={isDemo ? "Недоступно в гостьовому режимі" : undefined}>
           {hides ? <><EyeOff size={13} /> Сховати</> : job.viewed ? <><Undo2 size={13} /> Зняти позначку</> : <><Eye size={13} /> Переглянуто</>}
         </Button>
       </div>

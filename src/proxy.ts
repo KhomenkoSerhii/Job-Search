@@ -1,20 +1,22 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { GUEST_COOKIE, demoPath, gate } from "@/lib/app-gate";
+import { GUEST_COOKIE, gate, guestReadPath } from "@/lib/app-gate";
 import { isOwner } from "@/lib/direct/auth";
+import { guestExpiry } from "@/lib/direct/guest";
 
 // The whole app is behind the owner key (DIRECT_OWNER_SECRET). This runs on the server
 // before any page or route, so a request without the owner cookie never gets the app's
 // HTML or data: pages redirect to /login, API routes answer 401. With no key configured,
-// nothing is reachable. A guest (demo mode, POST /api/guest) gets the pages and reads served
-// from the demo data; the real data routes keep refusing guests on their own.
+// nothing is reachable. A guest (POST /api/guest, 10 minutes) gets the pages and the guest
+// read routes: the real vacancies, read only; the real data routes keep refusing guests.
 export function proxy(request: NextRequest): Response {
   const { pathname, search } = request.nextUrl;
+  const guestCookie = request.cookies.get(GUEST_COOKIE)?.value;
   const decision = gate({
     pathname,
     method: request.method,
     owner: isOwner(request),
-    guest: request.cookies.get(GUEST_COOKIE)?.value === "1",
+    guest: guestExpiry(guestCookie) !== null,
     bearer: (request.headers.get("authorization") ?? "").startsWith("Bearer "),
     telegramSecret: request.headers.has("x-telegram-bot-api-secret-token"),
   });
@@ -24,12 +26,14 @@ export function proxy(request: NextRequest): Response {
     return NextResponse.json({ error: "Потрібен вхід" }, { status: 401, headers: noStore });
   }
   if (decision === "forbidden") {
-    return NextResponse.json({ error: "Недоступно в демо-режимі" }, { status: 403, headers: noStore });
+    return NextResponse.json({ error: "Недоступно в гостьовому режимі" }, { status: 403, headers: noStore });
   }
-  if (decision === "demo") {
-    return NextResponse.rewrite(new URL(demoPath(pathname)! + search, request.url));
+  if (decision === "guest-read") {
+    return NextResponse.rewrite(new URL(guestReadPath(pathname)! + search, request.url));
   }
   const login = new URL("/login", request.url);
+  // A guest whose 10 minutes ran out is told so on the login page.
+  if (guestCookie) login.searchParams.set("guest", "expired");
   if (pathname !== "/") login.searchParams.set("next", pathname + search);
   else if (search) login.searchParams.set("next", "/" + search);
   const response = NextResponse.redirect(login);
