@@ -103,8 +103,8 @@ there or trigger the endpoint externally (e.g. cron-job.org with the
 |----------|----------|-------------|
 | `DIRECT_OWNER_SECRET` | yes | The owner key. Without it nothing but the login page is reachable. A long random string (`openssl rand -hex 32`). |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | yes, for the Inbox and Monitor | Supabase project holding the scanned jobs. Server-side only. |
-| `DIRECT_CRON_SECRET`  | yes, for scanning | Bearer secret that `pg_cron` sends to `/api/direct/tick` (also in Supabase Vault as `direct_cron_secret`). |
-| `GITHUB_DISPATCH_TOKEN` | yes, for scanning | GitHub token with Actions write access to this repository: the tick starts the `Direct scan` workflow; Monitor buttons start rescans and the startups refresh. `GITHUB_REPO` overrides the default `KhomenkoSerhii/Job-Search`. |
+| `DIRECT_CRON_SECRET`  | yes, for scanning | Bearer secret for a manual `POST /api/direct/tick` (scheduled scans run in GitHub Actions). |
+| `GITHUB_DISPATCH_TOKEN` | yes, for scanning | GitHub token with Actions write access to this repository (also in Supabase Vault as `github_dispatch_token`, so `pg_cron` can start the `Direct scan` workflow); Monitor buttons start rescans and the startups refresh. `GITHUB_REPO` overrides the default `KhomenkoSerhii/Job-Search`. |
 | `DIRECT_WORKER_TOKEN` | no | Token of the local apply worker (`npm run direct:worker`). The worker is not used and has no UI now. |
 | `TELEGRAM_BOT_TOKEN`  | no | Bot token from @BotFather. Without it `/api/cron` just returns JSON, nothing is sent. Alternative: configure via the UI (⚙️); UI-saved values take precedence over env. |
 | `TELEGRAM_CHAT_ID`    | no | Chat/channel ID for the digest. Alternative: configure via the UI (⚙️); UI-saved values take precedence over env. |
@@ -276,38 +276,38 @@ cookie (set by logging in with `DIRECT_OWNER_SECRET` on `/login`), pages redirec
 to `/login` and API routes answer `401`, so neither the app's HTML nor any data is
 served. Open without the key: `/login`, its endpoint `/api/direct/login`, icons
 and `robots.txt`. Machine callers pass only with their own secret header, which the
-route checks again: Vercel Cron (`CRON_SECRET`), the Supabase cron tick
+route checks again: Vercel Cron (`CRON_SECRET`), a manual scan tick
 (`DIRECT_CRON_SECRET`), the apply worker (`DIRECT_WORKER_TOKEN`) and the Telegram
 webhook (`TELEGRAM_WEBHOOK_SECRET`). With `DIRECT_OWNER_SECRET` unset nothing but the
 login page is reachable. Rules: `src/lib/app-gate.ts`; tests: `e2e/auth.spec.ts`.
 
 ## Вхідні й Монітор: Vercel + Supabase + GitHub Actions
 
-Сканування для «Вхідних» і «Монітора» працює без твого комп'ютера. Тіки компаній запускає pg_cron у Supabase, стартапи й повні обходи сканує GitHub Actions (його запускає тік), дані лежать у Supabase, список стартапів оновлює щотижневий workflow. Детальніше: [`direct-monitoring.md`](direct-monitoring.md).
+Сканування для «Вхідних» і «Монітора» працює без твого комп'ютера. Усе сканує GitHub Actions, workflow кожні 10 хв запускає pg_cron у Supabase через GitHub API, дані лежать у Supabase, список стартапів оновлює щотижневий workflow. Детальніше: [`direct-monitoring.md`](direct-monitoring.md).
 
 Налаштування:
 
 1. Створи проєкт на [supabase.com](https://supabase.com) і візьми `SUPABASE_URL` та `service_role`-ключ (Project Settings → API).
-2. У SQL editor виконай міграції з `supabase/migrations` по порядку: `0001` (вже містить `0003` і `0004`), потім `0005`, `0007`–`0013`. `0002`, `0006` і `0014` створюють завдання pg_cron, вони йдуть у кроці 6.
+2. У SQL editor виконай міграції з `supabase/migrations` по порядку: `0001` (вже містить `0003` і `0004`), потім `0005`, `0007`–`0013`. `0002`, `0006`, `0014` і `0015` створюють завдання pg_cron, вони йдуть у кроці 6.
 3. У Vercel (Project Settings → Environment Variables) задай `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DIRECT_CRON_SECRET`, `DIRECT_OWNER_SECRET`, `DIRECT_WORKER_TOKEN`, `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPO` (опис у `.env.example`).
 4. Задеплой застосунок.
 5. Локально, з тими самими Supabase-змінними в `.env`, виконай `npm run direct:migrate`: він переносить `.direct/state.json` і `.direct/resume.pdf` у Supabase (ідемпотентно; `--dry-run` лише друкує кількості). Якщо `.direct/` немає, база наповнюється з `research/`.
 
    > **Увага:** `npm run direct:migrate` запускай один раз, до ввімкнення розкладу pg_cron (крок 6). Повторний запуск пізніше перезапише в Supabase статуси known/viewed/closed і статуси заявок старим локальним станом із `.direct/`.
-6. У SQL editor створи Vault-секрети й виконай `0002_cron.sql`, `0006_feed_cron.sql` і `0014_cron_main_lane.sql` (останній залишає тіку лише лінію компаній):
+6. У SQL editor створи Vault-секрети й виконай `0002_cron.sql`, `0006_feed_cron.sql`, `0014_cron_main_lane.sql` і `0015_cron_github_scan.sql` (останній замінює тік Vercel запуском GitHub workflow):
    ```sql
    select vault.create_secret('https://<твій-застосунок>.vercel.app', 'direct_app_url');
    select vault.create_secret('<DIRECT_CRON_SECRET>', 'direct_cron_secret');
+   select vault.create_secret('<GITHUB_DISPATCH_TOKEN>', 'github_dispatch_token');
    ```
-7. У GitHub repo secrets додай `SUPABASE_URL` і `SUPABASE_SERVICE_ROLE_KEY` (їх використовують `.github/workflows/direct-scan.yml` і `startups-refresh.yml`). Обидва воркфлоу мають бути в гілці `main`: їх запускають тік і кнопки «Монітора».
+7. У GitHub repo secrets додай `SUPABASE_URL` і `SUPABASE_SERVICE_ROLE_KEY` (їх використовують `.github/workflows/direct-scan.yml` і `startups-refresh.yml`). Обидва воркфлоу мають бути в гілці `main`: їх запускають pg_cron і кнопки «Монітора».
 8. Відкрий застосунок і увійди з `DIRECT_OWNER_SECRET`: без нього весь сайт закритий.
 
 Локальний worker автоподачі (`npm run direct:worker`) ще є в коді, але вимкнений і без інтерфейсу: вкладку заявок прибрано.
 
 Важливі налаштування:
 
-- Увімкни **Fluid compute** у Vercel (Project Settings → Functions). Без нього Hobby обмежує функції 60 секундами, і `maxDuration = 120` для тіку не спрацює.
-- pg_cron має звертатися до production-домену, який не закритий **Deployment Protection** (інакше запит `/api/direct/tick` отримає 401 від Vercel). Значення `direct_app_url` у Vault: саме цей домен.
+- Токен `github_dispatch_token` у Vault — той самий `GITHUB_DISPATCH_TOKEN` (fine-grained, лише цей репозиторій, Actions: Read and write). Відповіді GitHub видно в `net._http_response` (204 — запуск прийнято).
 - У Supabase (Settings → API) `Max rows` має лишатися не меншим за 1000: `pageAll` у `src/lib/direct/db.ts` читає сторінками по 1000 рядків.
 - `0002_cron.sql` створює розширення як у документації Supabase: `pg_cron` у схемі `pg_catalog`, `pg_net` у схемі `extensions`.
 - Резюме: PDF до 4 MB (Vercel відхиляє тіла запитів понад 4.5 MB).

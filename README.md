@@ -46,7 +46,6 @@ flowchart LR
   subgraph Vercel["Vercel"]
     PROXY["Owner key check<br/>src/proxy.ts"]
     API["Route handlers"]
-    TICK["Scan tick<br/>company sites"]
   end
 
   subgraph Supabase["Supabase · Postgres"]
@@ -54,17 +53,14 @@ flowchart LR
     DB[("Jobs, sources<br/>RLS + RPCs")]
   end
 
-  SCAN["GitHub Actions<br/>startup boards,<br/>full rescans"]
+  SCAN["GitHub Actions<br/>Direct scan:<br/>companies, startups,<br/>full rescans"]
   SRC["ATS APIs, career pages,<br/>job boards, DOU"]
   LLM["Groq LLM"]
 
   UI --> PROXY --> API
   API --> DB
   API --> LLM
-  PGCRON --> TICK
-  TICK --> SRC
-  TICK --> DB
-  TICK -- "every 20 min" --> SCAN
+  PGCRON -- "GitHub API,<br/>every 10 min" --> SCAN
   SCAN --> SRC
   SCAN --> DB
 ```
@@ -73,19 +69,18 @@ flowchart LR
   server before any page or route, so without the key the server sends neither the
   app's HTML nor any data. Scheduled callers (cron jobs, a Telegram webhook) pass
   only with their own secret, which each route checks again.
-- **Background scanning in two lanes.** Supabase `pg_cron` calls a Vercel function
-  every 10 minutes; it scans company sources in batches under a time budget. Every
-  other run also starts a GitHub Actions workflow for the startup boards and for
-  full rescans, which keeps the heaviest work off the Vercel free-tier CPU limit.
-  Lanes are leased, so two runs never scan the same batch.
+- **Background scanning in GitHub Actions.** Every 10 minutes Supabase `pg_cron` starts
+  the `Direct scan` workflow through the GitHub API (`workflow_dispatch`). It scans company
+  sources and startup boards in two lanes, in batches under a time budget, and runs full
+  rescans. Vercel only serves the app, so it stays far under the free-tier CPU limit, and
+  Actions minutes are free in a public repository. Lanes are leased, so two runs never
+  scan the same batch.
 - **Scheduling.** Three schedulers share the work:
-  - Supabase **`pg_cron`** calls the scan tick every 10 minutes and purges old jobs
-    daily;
-  - the tick starts the **GitHub Actions** `Direct scan` workflow every 20 minutes
-    through `workflow_dispatch`, because GitHub's own `cron` schedule starts late or
-    not at all; that schedule stays as an hourly fallback;
-  - a weekly **GitHub Actions** `cron` refreshes the startup list, and **Vercel Cron**
-    runs the Telegram digest.
+  - Supabase **`pg_cron`** starts the scan every 10 minutes and purges old jobs daily;
+    GitHub's own `cron` schedule starts late or not at all, so it stays only as an hourly
+    fallback;
+  - a weekly **GitHub Actions** `cron` refreshes the startup list;
+  - **Vercel Cron** runs the Telegram digest.
 - **Cheap rescans.** Each job keeps a fingerprint of its text, work arrangement and
   location. A job that was skipped before and has not changed is not evaluated again
   (on the largest board: 622 ms of CPU per check down to 33 ms).

@@ -1,17 +1,14 @@
 // Runs the Direct scan outside Vercel (GitHub Actions or locally), with the same code and
-// database as the cron tick: `npm run direct:scan -- startups` (lanes: main, startups, or
-// auto = startups, plus main while its full scan runs; the schedule uses auto).
+// database as the app: `npm run direct:scan -- startups` (lanes: main, startups, or
+// auto = both; the Supabase cron starts the workflow with auto every 10 min).
 // Repeats ticks until no source is due or the time budget is spent. A lane that another
 // scan is working on (lease taken) is left alone, so this can run next to the cron.
-import * as db from "../../src/lib/direct/db.ts";
 import { tick } from "../../src/lib/direct/monitor.ts";
 import type { Lane } from "../../src/lib/direct/types.ts";
 
 const LANES: Lane[] = ["main", "startups"];
 const arg = process.argv[2] ?? "auto";
-const lanes = (arg === "auto"
-  ? ["startups", ...((await db.getLane("main")).fullScan?.status === "running" ? ["main"] : [])]
-  : arg.split(",").map((lane) => lane.trim())) as Lane[];
+const lanes = (arg === "auto" ? LANES : arg.split(",").map((lane) => lane.trim())) as Lane[];
 if (!lanes.length || lanes.some((lane) => !LANES.includes(lane))) {
   console.error(`Usage: npm run direct:scan -- auto | <${LANES.join("|")}>[,…]`);
   process.exit(2);

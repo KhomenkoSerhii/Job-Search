@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { HttpError, isOwner, isWorker, requireOwner } from '@/lib/direct/auth';
 import * as db from '@/lib/direct/db';
-import { claim, fullScanAction, scanSource, tick } from '@/lib/direct/monitor';
+import { claim, fullScanAction, scanSource } from '@/lib/direct/monitor';
 import { refreshStatus } from '@/lib/direct/startups-refresh';
 import { dispatchWorkflow } from '@/lib/direct/github';
 import type { ApplicationStatus } from '@/lib/direct/types';
@@ -70,9 +70,11 @@ type Body = Record<string, any>;
 async function ownerAction(body: Body): Promise<NextResponse> {
   switch (body.action) {
     case 'scan':
-      // Manual scans run under maxDuration 60, so use a shorter budget than the cron tick. Only the
-      // main lane: startups are scanned in GitHub Actions every 20 min.
-      return json({ lanes: await tick({ force: true, budgetMs: 30000, source: 'owner', lanes: ['main'], fullScans: false }) });
+      // Scans run in GitHub Actions, not on Vercel: this only starts the next run sooner.
+      await dispatchWorkflow('direct-scan.yml', { lanes: 'main,startups' }).catch((e: unknown) => {
+        throw new Error(`GitHub не запустив перевірку (${e instanceof Error ? e.message : String(e)}). Наступна почнеться за розкладом, до 10 хв.`);
+      });
+      break;
     case 'scan_source':
       if (typeof body.id !== 'string') throw new Error('Невалідне джерело');
       await scanSource(body.id);
@@ -86,7 +88,7 @@ async function ownerAction(body: Body): Promise<NextResponse> {
       // The scan itself runs in GitHub Actions; the scheduled run picks it up too, this only starts it sooner.
       if (action !== 'pause') {
         await dispatchWorkflow('direct-scan.yml', { lanes: lane }).catch((e: unknown) => {
-          throw new Error(`Обхід позначено, але GitHub не запустився (${e instanceof Error ? e.message : String(e)}). Він почнеться з наступним запуском за розкладом, до 20 хв.`);
+          throw new Error(`Обхід позначено, але GitHub не запустився (${e instanceof Error ? e.message : String(e)}). Він почнеться з наступним запуском за розкладом, до 10 хв.`);
         });
       }
       break;

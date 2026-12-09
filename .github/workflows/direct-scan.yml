@@ -1,16 +1,15 @@
 name: Direct scan
-# Scans the startup lane outside Vercel, so its CPU does not count against the Vercel
-# Hobby limit. Leases keep it from overlapping with any other scan of the same lane.
-# The Supabase cron ticks only the main lane (migration 0014). Full scans of either lane
-# also run here: Vercel ticks skip a lane while its full scan runs.
+# All Direct scanning runs here, outside Vercel, so it does not count against the Vercel
+# Hobby CPU limit (Actions minutes are free in a public repository). Leases keep two runs
+# from scanning the same lane; full scans of either lane run here too.
 on:
   workflow_dispatch:
     inputs:
       lanes:
-        description: "Lanes: auto (startups, plus main during its full scan), startups, main or main,startups"
+        description: "Lanes: auto (= main,startups), startups, main or main,startups"
         default: auto
-  # Normally started every 20 min by the Vercel tick (src/lib/direct/github.ts), because
-  # GitHub's own schedule starts late or not at all. This schedule is only a fallback.
+  # Normally started every 10 min by the Supabase cron through the GitHub API (migration 0015),
+  # because GitHub's own schedule starts late or not at all. This schedule is only a fallback.
   schedule:
     - cron: "15 * * * *"
 permissions:
