@@ -22,6 +22,7 @@ vi.mock('@/lib/direct/db', () => {
     setStartupsRefresh: vi.fn(),
     uploadResume: vi.fn(),
     resumeSignedUrl: vi.fn(),
+    statsReport: vi.fn(),
   };
 });
 vi.mock('@/lib/direct/monitor', () => ({
@@ -37,6 +38,7 @@ import { OWNER_COOKIE, ownerToken } from '@/lib/direct/auth';
 import { GET, POST } from '../route';
 import * as tickRoute from '../tick/route';
 import * as loginRoute from '../login/route';
+import * as statsRoute from '../stats/route';
 
 const SECRET = 'owner-secret';
 const ownerHeaders = { cookie: `${OWNER_COOKIE}=${ownerToken(SECRET)}` };
@@ -235,5 +237,30 @@ describe('/api/direct/login', () => {
     const bad = await loginRoute.POST(mk('wrong'));
     expect(bad.status).toBe(401);
     expect(bad.headers.get('set-cookie')).toBeNull();
+  });
+});
+
+describe('/api/direct/stats', () => {
+  const get = (query = '', headers: Record<string, string> = ownerHeaders) => statsRoute.GET(new Request(`http://localhost/api/direct/stats${query}`, { headers }));
+
+  it('gives the owner the counters and the history, days clamped to 1–366', async () => {
+    const report = { now: { sources: {}, jobs: {}, today: {} }, days: [], ticks: [] };
+    vi.mocked(db.statsReport).mockResolvedValue(report as never);
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(report);
+    expect(db.statsReport).toHaveBeenLastCalledWith(90);
+    await get('?days=7');
+    expect(db.statsReport).toHaveBeenLastCalledWith(7);
+    await get('?days=5000');
+    expect(db.statsReport).toHaveBeenLastCalledWith(366);
+    await get('?days=abc');
+    expect(db.statsReport).toHaveBeenLastCalledWith(90);
+  });
+
+  it('refuses anyone but the owner, and says when there is no database', async () => {
+    expect((await get('', {})).status).toBe(401);
+    vi.mocked(db.statsReport).mockRejectedValue(new db.DirectDbMissing('no db'));
+    expect((await get()).status).toBe(503);
   });
 });
