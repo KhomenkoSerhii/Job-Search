@@ -55,7 +55,7 @@ describe("gate for a guest (10 minutes, read only)", () => {
   });
   it("refuses every write and everything that touches real data or costs resources", () => {
     const refused: [string, string][] = [
-      ["POST", "/api/direct"], ["POST", "/api/direct/tick"], ["GET", "/api/direct/tick"], ["POST", "/api/guest/inbox"],
+      ["POST", "/api/direct"], ["POST", "/api/direct/tick"], ["GET", "/api/direct/tick"], ["POST", "/api/guest/inbox"], ["GET", "/api/direct/stats"],
       ["GET", "/api/state"], ["PUT", "/api/state"], ["POST", "/api/jobs"], ["GET", "/api/settings"], ["POST", "/api/settings"],
       ["POST", "/api/ai-score"], ["POST", "/api/cover-letter"], ["GET", "/api/probe"], ["GET", "/api/cron"], ["POST", "/api/telegram"],
     ];

@@ -21,6 +21,7 @@ import type {
 } from "./types.ts";
 import type { FeedCursor, FeedJob } from "./feed.ts";
 import type { InboxCounts, InboxFilter, InboxJob } from "./inbox.ts";
+import type { StatsReport } from "./stats.ts";
 
 export class DirectDbMissing extends Error {}
 
@@ -331,6 +332,11 @@ export async function version(): Promise<{ revision: number; workerHeartbeat: st
 export async function guestStart(keys: string[]): Promise<number> {
   const started = check(await client().rpc("direct_guest_start", { p_keys: keys })) as unknown as string;
   return Date.parse(started);
+}
+
+/** The «Статистика» numbers: counters now plus the last `days` days of snapshots and tick sums. */
+export async function statsReport(days = 90): Promise<StatsReport> {
+  return check(await client().rpc("direct_stats_report", { p_days: days })) as StatsReport;
 }
 
 // ---------- snapshot ----------

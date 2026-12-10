@@ -1,0 +1,19 @@
+// «Статистика» dashboard: the shape of GET /api/direct/stats (SQL: direct_stats_report, migration 0017).
+import type { Lane } from "./types.ts";
+
+export interface StatsCounters {
+  sources: { total: number; enabled: number; ok: number; error: number; pending: number; startups: number; overdue: number; active30d: number };
+  jobs: {
+    open: number; found1d: number; found7d: number; found30d: number;
+    matches: number; matches1d: number; matches7d: number; reviews: number; aiNative: number; openToUa: number; viewed: number;
+  };
+  /** Today's scan ticks per lane (Kyiv day). */
+  today: Partial<Record<Lane, TickSums>>;
+}
+export interface TickSums { ticks: number; checked: number; errors: number; newJobs: number; durationMs: number }
+export interface StatsReport {
+  now: StatsCounters;
+  /** One snapshot per Kyiv day, oldest first; history starts with the first snapshot. */
+  days: { day: string; takenAt: string; stats: StatsCounters }[];
+  ticks: (TickSums & { day: string; lane: Lane })[];
+}
