@@ -1,0 +1,9 @@
+{
+  "now": {
+    "sources": { "total": 2928, "enabled": 2872, "ok": 2699, "error": 173, "pending": 0, "startups": 461, "overdue": 0, "active30d": 644 },
+    "jobs": { "open": 2475, "found1d": 77, "found7d": 2573, "found30d": 2718, "matches": 723, "matches1d": 19, "matches7d": 711, "reviews": 639, "aiNative": 336, "openToUa": 249, "viewed": 83 },
+    "today": { "main": { "ticks": 30, "checked": 820, "errors": 41, "newJobs": 3, "durationMs": 900000 }, "startups": { "ticks": 12, "checked": 300, "errors": 2, "newJobs": 1, "durationMs": 260000 } }
+  },
+  "days": [],
+  "ticks": []
+}

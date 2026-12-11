@@ -33,6 +33,7 @@
   --nav-active-fg: var(--accent-fg);
   --ok: #16a34a;
   --ok-strong: #166534;
+  --warn-strong: #92400e;
   --score-l: 0.46;
   --accent-text: #4338ca;
   /* Базовий радіус для shadcn-компонентів (≈ наші rounded-[9px]). */
@@ -141,6 +142,8 @@
   --nav-active-fg: var(--accent-fg);
     --ok: #4ade80;
     --ok-strong: #4ade80;
+  --warn-strong: #fbbf24;
+    --warn-strong: #fbbf24;
     --score-l: 0.82;
     --accent-text: #a3e635;
   }
@@ -174,6 +177,7 @@
   --nav-active-fg: var(--accent-fg);
   --ok: #4ade80;
   --ok-strong: #4ade80;
+  --warn-strong: #fbbf24;
   --score-l: 0.82;
   --accent-text: #a3e635;
 }
@@ -205,6 +209,7 @@
   --nav-active-fg: var(--accent-fg);
   --ok: #16a34a;
   --ok-strong: #166534;
+  --warn-strong: #92400e;
   --score-l: 0.46;
   --accent-text: #4338ca;
 }

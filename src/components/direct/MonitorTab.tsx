@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { useDirectData } from './useDirectData';
 import { useDirectNotifier } from './useDirectNotifier';
 import { TickLog } from './TickLog';
+import { StatsPanel } from './StatsPanel';
 import { formatTime as time } from './labels';
 import type { Candidate } from '@/lib/direct/types';
 /** Monitor: scan status, full scans, startup sources, source catalog and the CV used for auto-apply. */
@@ -44,6 +45,7 @@ export default function MonitorTab(){
    <p className="text-xs text-(--muted)">Ці помилки означають, що вакансії не вдалося отримати, а не що їх немає. Для сайтів без парсера потрібне окреме підключення. Лічильник повного обходу — результат того обходу; поточні стани можуть змінюватися.</p>
    <p className="text-xs text-(--muted)">Сповіщення діють, поки відкриті Вхідні або Монітор. Фонові перевірки працюють на сервері. Першість серед усіх кандидатів гарантувати неможливо.</p>
   </Panel>
+  {isDemo?null:<StatsPanel/>}
   <FullScanPanel scan={data.lanes.main} progress={data.progress.main} busy={busy||isDemo} title="Повний обхід бази" description="Старі вакансії видаляються, усі ввімкнені компанії скануються заново в GitHub Actions, це займає близько години. Стартапи не зачіпаються. Подача заявок на паузі." startLabel="Просканувати всю базу" onAction={a=>void action({action:a})}/>
   <TickLog ticks={data.ticks}/>
   {error||localError?<div role="alert" className="rounded-lg border border-red-400/40 bg-red-500/5 p-3 text-sm text-red-600">{error||localError}</div>:null}

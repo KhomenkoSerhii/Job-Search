@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { STATUS_KEY, THEME_KEY, seedStorage } from "./helpers";
+import { demoSnapshot } from "../src/lib/demo/jobs";
 
 const PAGES = [
   { name: "inbox", url: "/?tab=inbox", pressed: "inbox" },
@@ -99,3 +100,19 @@ test.describe("guest demo data", () => {
     }
   }
 });
+
+// The «Статистика» panel with real-looking numbers (the test server has no database).
+for (const theme of THEMES) {
+  test(`${theme}: the Monitor statistics have no WCAG A/AA violations`, async ({ page, context }) => {
+    await seedStorage(context, { [THEME_KEY]: { mode: theme, accent: "" } });
+    // The Monitor needs a snapshot first; the later route (stats) takes precedence over the earlier one.
+    await page.route("**/api/direct?**", (route) => route.fulfill({ json: { revision: 1, workerHeartbeat: null, lastScan: null } }));
+    await page.route("**/api/direct", (route) => route.fulfill({ json: demoSnapshot() }));
+    await page.route("**/api/direct/stats**", (route) => route.fulfill({ path: "e2e/fixtures/stats.json", contentType: "application/json" }));
+    await page.goto("/?tab=monitor");
+    await expect(page.getByRole("heading", { name: "Статистика" })).toBeVisible();
+    await expect(page.getByText("нових збігів за добу")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expectNoViolations(page);
+  });
+}

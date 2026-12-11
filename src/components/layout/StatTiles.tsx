@@ -4,7 +4,7 @@ const TONE: Record<string, string> = {
   default: "text-foreground",
   accent: "text-(--accent-text)",
   ok: "text-(--ok-strong)",
-  warn: "text-amber-500",
+  warn: "text-(--warn-strong)",
 };
 
 export function StatTiles({
