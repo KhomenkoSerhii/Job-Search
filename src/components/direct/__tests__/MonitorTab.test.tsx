@@ -10,6 +10,8 @@ import { I18nProvider } from "@/hooks/useI18n";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { makeQueryClient } from "@/components/QueryProvider";
 import { demoSnapshot } from "@/lib/demo/data";
+import { DemoModeProvider } from "@/components/demo/DemoMode";
+import stats from "../../../../e2e/fixtures/stats.json";
 import MonitorTab from "../MonitorTab";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -26,12 +28,15 @@ const snapshot = {
 let container: HTMLDivElement;
 let root: Root;
 
-async function mount(status: number, body: unknown = snapshot) {
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(status === 200 ? body : { error: "no" }), { status })));
+async function mount(status: number, body: unknown = snapshot, demo = false) {
+  vi.stubGlobal("fetch", vi.fn(async (url: unknown) => {
+    if (String(url).startsWith("/api/direct/stats")) return new Response(JSON.stringify(stats), { status: 200 });
+    return new Response(JSON.stringify(status === 200 ? body : { error: "no" }), { status });
+  }));
   await act(async () => {
     root.render(
       <QueryClientProvider client={makeQueryClient()}>
-        <I18nProvider><MotionProvider><MonitorTab /></MotionProvider></I18nProvider>
+        <DemoModeProvider demo={demo}><I18nProvider><MotionProvider><MonitorTab /></MotionProvider></I18nProvider></DemoModeProvider>
       </QueryClientProvider>,
     );
   });
@@ -90,5 +95,23 @@ describe("MonitorTab", () => {
     expect(text).toContain("3нових збігів");
     expect(text).toContain("Журнал перевірок");
     expect(text).toContain("Потрібен парсер: 1");
+  });
+
+  it("shows the owner the statistics: companies, vacancies and the work on the Board", async () => {
+    localStorage.setItem("jobSearchBuilder.status.v1", JSON.stringify({ a: { status: "applied", ts: 1 }, b: { status: "interview", ts: 1 }, c: { status: "hidden", ts: 1 } }));
+    await mount(200);
+    expect(headings()).toContain("Статистика");
+    const text = container.textContent ?? "";
+    expect(text).toContain("2\u00a0699читаються");
+    expect(text).toContain("19нових збігів за добу");
+    expect(text).toContain("2у Борді");
+    expect(text).toContain("2подано");
+    expect(text).toContain("1співбесід і оферів");
+    expect(text).toContain("Сьогодні: 1\u00a0120 перевірок джерел за 42 тіків, помилок 43, нових збігів 4.");
+  });
+
+  it("has no statistics for a guest", async () => {
+    await mount(200, snapshot, true);
+    expect(headings()).not.toContain("Статистика");
   });
 });

@@ -16,6 +16,7 @@ export const directKeys = {
   version: ["direct", "version"] as const,
   inbox: ["direct", "inbox"] as const,
   job: (id: string) => ["direct", "job", id] as const,
+  stats: ["direct", "stats"] as const,
 };
 
 class UnauthorizedError extends Error {}
