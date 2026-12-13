@@ -11,7 +11,7 @@ import { MotionProvider } from "@/components/layout/MotionProvider";
 import { makeQueryClient } from "@/components/QueryProvider";
 import { demoSnapshot } from "@/lib/demo/data";
 import { DemoModeProvider } from "@/components/demo/DemoMode";
-import stats from "../../../../e2e/fixtures/stats.json";
+import { statsReport } from "../../../../e2e/fixtures/stats";
 import MonitorTab from "../MonitorTab";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -30,7 +30,7 @@ let root: Root;
 
 async function mount(status: number, body: unknown = snapshot, demo = false) {
   vi.stubGlobal("fetch", vi.fn(async (url: unknown) => {
-    if (String(url).startsWith("/api/direct/stats")) return new Response(JSON.stringify(stats), { status: 200 });
+    if (String(url).startsWith("/api/direct/stats")) return new Response(JSON.stringify(statsReport()), { status: 200 });
     return new Response(JSON.stringify(status === 200 ? body : { error: "no" }), { status });
   }));
   await act(async () => {
@@ -108,6 +108,19 @@ describe("MonitorTab", () => {
     expect(text).toContain("2подано");
     expect(text).toContain("1співбесід і оферів");
     expect(text).toContain("Сьогодні: 1\u00a0120 перевірок джерел за 42 тіків, помилок 43, нових збігів 4.");
+  });
+
+  it("draws the per-day charts with a readout, the cut-off day and a table", async () => {
+    await mount(200, snapshot);
+    const captions = Array.from(container.querySelectorAll("figcaption")).map((c) => c.textContent);
+    expect(captions).toEqual(["Знайдено вакансій за день", "Нові збіги за день", "Перевірки джерел за день", "За 30 днів за джерелами"]);
+    const readouts = Array.from(container.querySelectorAll("[data-testid=chart-readout]")).map((r) => r.textContent);
+    // The last fixture day (i = 29): startups 8+4·3, DOU 3+1, ATS 2+2, sites 1+1.
+    expect(readouts[0]).toMatch(/: 30 \(стартапи 20, DOU 4, ATS 4, сайти 2\)$/);
+    expect(readouts[2]).toMatch(/: 4\u00a0600 перевірок за 310 тіків, помилок 260$/);
+    expect(container.textContent).toMatch(/Обрізано вгорі: .+ — 961\./);
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(30);
+    expect(container.textContent).toContain("Перевірки рахуються по днях з");
   });
 
   it("has no statistics for a guest", async () => {
