@@ -8,6 +8,7 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { boardCounts } from "@/lib/direct/board-stats";
 import type { TickSums } from "@/lib/direct/stats";
 import type { StatusMap } from "@/lib/types";
+import { StatsCharts } from "./StatsCharts";
 import { useStats } from "./useStats";
 
 const KEY_STATUS = "jobSearchBuilder.status.v1";
@@ -71,6 +72,9 @@ export function StatsPanel() {
             ]} />
           </Group>
           <p className="text-xs text-(--muted)">{todayText(now.today)} Доба рахується за київським часом; знімок цифр зберігається щогодини.</p>
+          <Group title="По днях, 30 днів">
+            <StatsCharts report={stats.data!} />
+          </Group>
         </>
       )}
     </Panel>

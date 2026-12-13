@@ -16,4 +16,8 @@ export interface StatsReport {
   /** One snapshot per Kyiv day, oldest first; history starts with the first snapshot. */
   days: { day: string; takenAt: string; stats: StatsCounters }[];
   ticks: (TickSums & { day: string; lane: Lane })[];
+  /** Vacancies by the Kyiv day they were first seen and the kind of source (migration 0019). */
+  found?: FoundRow[];
 }
+export type SourceKind = "startups" | "dou" | "ats" | "sites";
+export interface FoundRow { day: string; kind: SourceKind; jobs: number; matches: number }
