@@ -13,7 +13,7 @@ const array=(x:unknown):unknown[]=>Array.isArray(x)?x:[];
 const str=(x:unknown)=>typeof x==="string"?x:"";
 const plain=(x:unknown)=>stripHtml(str(x).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&"));
 export function detectAts(text:string):string|undefined {
- const patterns:[RegExp,string][]=[[/https?:\/\/(?:jobs|api)\.lever\.co\/(?:v0\/postings\/)?([\w-]+)/i,"lever"],[/https?:\/\/jobs\.ashbyhq\.com\/([\w-]+)/i,"ashby"],[/https?:\/\/(?:boards|job-boards)\.greenhouse\.io\/([\w-]+)/i,"greenhouse"],[/https?:\/\/apply\.workable\.com\/([\w-]+)/i,"workable"],[/https?:\/\/careers\.smartrecruiters\.com\/([\w-]+)/i,"smartrecruiters"]];
+ const patterns:[RegExp,string][]=[[/https?:\/\/(?:jobs|api)\.lever\.co\/(?:v0\/postings\/)?([\w-]+(?:\.[\w-]+)*)/i,"lever"],[/https?:\/\/jobs\.ashbyhq\.com\/([\w-]+(?:\.[\w-]+)*)/i,"ashby"],[/https?:\/\/(?:boards|job-boards)\.greenhouse\.io\/([\w-]+)/i,"greenhouse"],[/https?:\/\/apply\.workable\.com\/([\w-]+)/i,"workable"],[/https?:\/\/careers\.smartrecruiters\.com\/([\w-]+)/i,"smartrecruiters"]];
  for(const [pattern,platform] of patterns){const m=pattern.exec(text);if(m && !['api','embed','v1'].includes(m[1]))return `${platform}:${m[1]}`;}
 }
 export function links(html:string,base:string):{url:string;label:string}[] {
@@ -58,11 +58,15 @@ export function structuredJobs(html:string,base:string):RawJob[] {
  for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi))try{walk(JSON.parse(m[1]));}catch{}
  return jobs;
 }
+/** A board name as it goes into the ATS API path: letters, digits, _ and -, dot-separated parts (primer.io), no "..". */
+export function validAtsSlug(slug:string|undefined):boolean { return !!slug && /^[\w-]+(\.[\w-]+)*$/.test(slug); }
+/** Big boards with full descriptions in the listing (Lever veeva, Ashby doit) send over 12 MB. */
+const ATS_MAX_BYTES=32_000_000;
 async function atsJobs(ats:string):Promise<RawJob[]> {
- const [platform,slug]=ats.split(':');if(!/^[\w-]+$/.test(slug))throw new Error('Невалідна назва ATS');
+ const [platform,slug]=ats.split(':');if(!validAtsSlug(slug))throw new Error('Невалідна назва ATS');
  const endpoints:Record<string,string>={lever:`https://api.lever.co/v0/postings/${slug}?mode=json`,ashby:`https://api.ashbyhq.com/posting-api/job-board/${slug}`,greenhouse:`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs?content=true`,workable:`https://apply.workable.com/api/v1/widget/accounts/${slug}?details=true`,smartrecruiters:`https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=100`};
  if(!endpoints[platform])throw new Error('Непідтримувана ATS');
- const d:unknown=JSON.parse((await publicText(endpoints[platform])).text),root=object(d);
+ const d:unknown=JSON.parse((await publicText(endpoints[platform],{},{maxBytes:ATS_MAX_BYTES})).text),root=object(d);
  const raw=platform==='lever'?d:platform==='smartrecruiters'?root.content:root.jobs;
  if(!Array.isArray(raw))throw new Error('Формат ATS змінився; вакансії не позначено закритими');
  if(platform==='smartrecruiters' && Number(root.totalFound)>100)throw new Error('SmartRecruiters: потрібна пагінація для повної перевірки');

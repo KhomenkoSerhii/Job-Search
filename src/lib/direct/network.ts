@@ -16,7 +16,9 @@ export async function publicUrl(value:string):Promise<URL> {
  if(!addresses.length || addresses.some(({address})=>/^(0|10|127|169\.254|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])|192\.0\.0|198\.(18|19)|22[4-9]|23\d|24\d|25\d)(\.|$)/.test(address)))throw new Error("Приватна мережева адреса заборонена");
  return u;
 }
-export async function publicText(value:string,init:RequestInit={}):Promise<{text:string;url:string}> {
+/** Largest response read by default; ATS job-board APIs of big companies send more (maxBytes). */
+export const MAX_RESPONSE_BYTES=8_000_000;
+export async function publicText(value:string,init:RequestInit={},{maxBytes=MAX_RESPONSE_BYTES}:{maxBytes?:number}={}):Promise<{text:string;url:string}> {
  let url=value;
  for(let i=0;i<6;i++) {
   const deadline = deadlines.getStore();
@@ -28,7 +30,7 @@ export async function publicText(value:string,init:RequestInit={}):Promise<{text
   if(!r.ok)throw new Error(`HTTP ${r.status}`);
   const reader=r.body?.getReader();if(!reader)throw new Error("Порожня відповідь");
   const chunks:Uint8Array[]=[];let size=0;
-  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8_000_000){await reader.cancel();throw new Error("Відповідь завелика");}chunks.push(value);}
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>maxBytes){await reader.cancel();throw new Error("Відповідь завелика");}chunks.push(value);}
   return {text:Buffer.concat(chunks).toString("utf8"),url};
  }
  throw new Error("Забагато перенаправлень");
