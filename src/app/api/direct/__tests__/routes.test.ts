@@ -242,13 +242,22 @@ describe('/api/direct/login', () => {
 
 describe('/api/direct/stats', () => {
   const get = (query = '', headers: Record<string, string> = ownerHeaders) => statsRoute.GET(new Request(`http://localhost/api/direct/stats${query}`, { headers }));
+  const report = { now: { sources: {}, jobs: {}, today: {} }, days: [], ticks: [] };
+  const run = (minute: number, seconds: number, status = 'completed') => ({
+    created_at: `2026-12-15T10:${minute}:00Z`, run_started_at: `2026-12-15T10:${minute}:05Z`,
+    updated_at: new Date(Date.parse(`2026-12-15T10:${minute}:05Z`) + seconds * 1000).toISOString(), status, conclusion: status === 'completed' ? 'success' : null,
+  });
+  const github = (pages: { all?: unknown; failed?: unknown; status?: number } = {}) => vi.fn(async (url: string) => {
+    if (pages.status) return new Response('{}', { status: pages.status });
+    return Response.json(String(url).includes('status=failure') ? pages.failed ?? { total_count: 0, workflow_runs: [] } : pages.all);
+  });
 
   it('gives the owner the counters and the history, days clamped to 1–366', async () => {
-    const report = { now: { sources: {}, jobs: {}, today: {} }, days: [], ticks: [] };
+    vi.stubGlobal('fetch', github({ all: { total_count: 0, workflow_runs: [] } }));
     vi.mocked(db.statsReport).mockResolvedValue(report as never);
     const res = await get();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(report);
+    expect(await res.json()).toEqual({ ...report, runs: { total: 0, failed: 0, avgSeconds: null, last: null } });
     expect(db.statsReport).toHaveBeenLastCalledWith(90);
     await get('?days=7');
     expect(db.statsReport).toHaveBeenLastCalledWith(7);
@@ -258,7 +267,27 @@ describe('/api/direct/stats', () => {
     expect(db.statsReport).toHaveBeenLastCalledWith(90);
   });
 
+  it('adds the scan runs of the last day from GitHub', async () => {
+    const fetchMock = github({ all: { total_count: 3, workflow_runs: [run(40, 0, 'in_progress'), run(30, 100), run(20, 200)] }, failed: { total_count: 1, workflow_runs: [] } });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.mocked(db.statsReport).mockResolvedValue(report as never);
+    const body = await (await get()).json();
+    expect(body.runs).toEqual({ total: 3, failed: 1, avgSeconds: 150, last: { at: '2026-12-15T10:40:00Z', status: 'in_progress', conclusion: null } });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/^https:\/\/api\.github\.com\/repos\/KhomenkoSerhii\/Job-Search\/actions\/workflows\/direct-scan\.yml\/runs\?created=%3E\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ&per_page=100$/);
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer gh-token');
+  });
+
+  it('still answers when GitHub does not, with the reason', async () => {
+    vi.stubGlobal('fetch', github({ status: 403 }));
+    vi.mocked(db.statsReport).mockResolvedValue(report as never);
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ...report, runs: null, runsError: 'GitHub: HTTP 403' });
+  });
+
   it('refuses anyone but the owner, and says when there is no database', async () => {
+    vi.stubGlobal('fetch', github({ all: { total_count: 0, workflow_runs: [] } }));
     expect((await get('', {})).status).toBe(401);
     vi.mocked(db.statsReport).mockRejectedValue(new db.DirectDbMissing('no db'));
     expect((await get()).status).toBe(503);

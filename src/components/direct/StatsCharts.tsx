@@ -14,7 +14,7 @@ const KIND_COLOR: Record<SourceKind, string> = {
 };
 const KIND_SHORT: Record<SourceKind, string> = { startups: "стартапи", dou: "DOU", ats: "ATS", sites: "сайти" };
 
-interface Series { key: string; label: string; color: string }
+export interface Series { key: string; label: string; color: string }
 interface Bar { day: string; values: Record<string, number> }
 
 const HEIGHT = 150;
@@ -40,7 +40,7 @@ function topRounded(x: number, y: number, w: number, h: number, r: number) {
 }
 
 /** Bars per day, stacked when there are several series; days above the axis are cut off and listed under the chart. */
-function DayBars({ title, series, bars, describe }: {
+export function DayBars({ title, series, bars, describe }: {
   title: string;
   series: Series[];
   bars: Bar[];

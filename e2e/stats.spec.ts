@@ -28,4 +28,7 @@ test("the statistics charts show a day on hover and the numbers in a table", asy
   const rows = page.getByRole("table").getByRole("row");
   await expect(rows).toHaveCount(31);
   await expect(rows.nth(1).getByRole("rowheader")).toHaveText(dayLabel(days[29]));
+
+  await expect(page.getByText("144 з 145")).toBeVisible();
+  await expect(page.locator("figure", { hasText: "Помилки перевірок за день" }).getByTestId("chart-readout")).toContainText("компанії 190 (14%), стартапи 70 (2%)");
 });
