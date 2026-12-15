@@ -19,5 +19,6 @@ export function statsReport(today = kyivToday()): StatsReport {
     { day, lane: "main" as const, ticks: 140, checked: 1400, errors: 190, newJobs: 1, durationMs: 4_000_000 },
     { day, lane: "startups" as const, ticks: 170, checked: 3200, errors: 70, newJobs: 3, durationMs: 3_000_000 },
   ]);
-  return { ...(base as StatsReport), found, ticks };
+  const runs = { total: 145, failed: 1, avgSeconds: 107, last: { at: new Date(Date.now() - 3 * 60_000).toISOString(), status: "completed", conclusion: "success" } };
+  return { ...(base as StatsReport), found, ticks, runs };
 }

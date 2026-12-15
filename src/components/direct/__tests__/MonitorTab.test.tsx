@@ -113,7 +113,7 @@ describe("MonitorTab", () => {
   it("draws the per-day charts with a readout, the cut-off day and a table", async () => {
     await mount(200, snapshot);
     const captions = Array.from(container.querySelectorAll("figcaption")).map((c) => c.textContent);
-    expect(captions).toEqual(["Знайдено вакансій за день", "Нові збіги за день", "Перевірки джерел за день", "За 30 днів за джерелами"]);
+    expect(captions).toEqual(["Знайдено вакансій за день", "Нові збіги за день", "Перевірки джерел за день", "За 30 днів за джерелами", "Помилки перевірок за день"]);
     const readouts = Array.from(container.querySelectorAll("[data-testid=chart-readout]")).map((r) => r.textContent);
     // The last fixture day (i = 29): startups 8+4·3, DOU 3+1, ATS 2+2, sites 1+1.
     expect(readouts[0]).toMatch(/: 30 \(стартапи 20, DOU 4, ATS 4, сайти 2\)$/);
@@ -121,6 +121,22 @@ describe("MonitorTab", () => {
     expect(container.textContent).toMatch(/Обрізано вгорі: .+ — 961\./);
     expect(container.querySelectorAll("tbody tr")).toHaveLength(30);
     expect(container.textContent).toContain("Перевірки рахуються по днях з");
+  });
+
+  it("shows the scanner health: GitHub runs, overdue sources, today's errors and tick length", async () => {
+    await mount(200, snapshot);
+    const text = container.textContent ?? "";
+    expect([...container.querySelectorAll("h3")].map((h) => h.textContent)).toContain("Сканер");
+    expect(text).toContain("144 з 145запусків GitHub за добу успішні");
+    expect(text).toContain("3 хв томуостанній запуск");
+    expect(text).toContain("1 хв 47 ссередній запуск");
+    expect(text).toContain("0джерел прострочено понад годину");
+    // Today in the fixture: main 41 errors of 820 checks over 30 ticks of 900 s in total; startups 2 of 300.
+    expect(text).toContain("5%помилок сьогодні: компанії");
+    expect(text).toContain("1%помилок сьогодні: стартапи");
+    expect(text).toContain("30 ссередній тік: компанії");
+    const readouts = Array.from(container.querySelectorAll("[data-testid=chart-readout]")).map((r) => r.textContent);
+    expect(readouts[3]).toMatch(/: помилок 260 з 4\u00a0600 перевірок; компанії 190 \(14%\), стартапи 70 \(2%\)$/);
   });
 
   it("has no statistics for a guest", async () => {

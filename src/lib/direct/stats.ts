@@ -1,4 +1,5 @@
 // «Статистика» dashboard: the shape of GET /api/direct/stats (SQL: direct_stats_report, migration 0017).
+import type { ScanRuns } from "./github.ts";
 import type { Lane } from "./types.ts";
 
 export interface StatsCounters {
@@ -18,6 +19,9 @@ export interface StatsReport {
   ticks: (TickSums & { day: string; lane: Lane })[];
   /** Vacancies by the Kyiv day they were first seen and the kind of source (migration 0019). */
   found?: FoundRow[];
+  /** The scan workflow on GitHub over the last day; null when GitHub did not answer (runsError says why). */
+  runs?: ScanRuns | null;
+  runsError?: string;
 }
 export type SourceKind = "startups" | "dou" | "ats" | "sites";
 export interface FoundRow { day: string; kind: SourceKind; jobs: number; matches: number }
