@@ -19,6 +19,18 @@ describe('technology matching',()=>{
   for(const title of ['Senior Python AI Engineer','AI-Augmented Software Engineer (PHP)','AI/ML Engineer','Voice AI Developer','Викладач курсу AI Engineer','AI Product Manager','AI Data Engineer']) expect(matchJob(title,'We also use TypeScript somewhere.').kind,title).toBe('skip');
  });
  it('does not promote an ordinary role because the text mentions AI tools',()=>{expect(matchJob('Java Engineer','We use Claude Code, Cursor and Copilot. TypeScript is a plus. AI-native company.').kind).toBe('skip');});
+ it('matches founding, product and full-stack engineers by title and the CV stack',()=>{
+  for(const title of ['Founding Full-stack / Product Engineer','Founding Engineer','Product Engineer','Senior Fullstack Developer','Software Engineer, Full Stack']) expect(matchJob(title,'You will work with TypeScript and Node.js.'),title).toMatchObject({kind:'match',reason:expect.stringContaining('Founding / product / full-stack'),evidence:['You will work with TypeScript and Node.js.']});
+ });
+ it('needs the CV stack for those roles, not a bonus, a verb or another stack',()=>{
+  expect(matchJob('Founding Engineer','TypeScript is a plus.').kind).not.toBe('match');
+  expect(matchJob('Product Engineer','You react quickly to customers. We use Python.').kind).not.toBe('match');
+  for(const title of ['Python Full-Stack Developer','Product Engineer (Symfony, PHP)','Founding Developer Relations Manager','Founding Designer','Founding Account Executive']) expect(matchJob(title,'We use TypeScript.').kind,title).not.toBe('match');
+ });
+ it('skips vacancies with Java in the title, but not JavaScript',()=>{
+  for(const title of ['Senior Full-Stack Product Engineer (Java + React)','Java AI-Native Full Stack Engineer','Full Stack Engineer (Java & JavaScript)','Java Developer']) expect(matchJob(title,'Build frontend user interfaces with React and TypeScript.'),title).toMatchObject({kind:'skip',reason:'Java у назві вакансії'});
+  expect(matchJob('Full Stack JavaScript Engineer','Build frontend user interfaces with React.').kind).toBe('match');
+ });
  it('distinguishes hybrid and unknown from remote',()=>{expect(arrangement('Hybrid, remote two days')).toBe('hybrid');expect(arrangement('Kyiv')).toBe('unknown');expect(arrangement('not remote')).toBe('office');});
 });
 describe('source discovery',()=>{

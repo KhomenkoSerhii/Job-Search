@@ -23,7 +23,7 @@ export const QUIET_FACTOR = 4;
  * scan's CPU. Bump this when matching, flag or classification rules change, so the next
  * pass evaluates every job once more.
  */
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
