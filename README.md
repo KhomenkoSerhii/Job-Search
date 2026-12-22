@@ -11,8 +11,8 @@ stack, explains why each one matched, and tracks what I do with them.
 The app has four sections.
 
 - **Inbox.** Jobs from company sites, startup boards and DOU land in one list with a
-  detail panel, split into three segments: matches (React roles, and AI-native roles
-  that use my stack), all remote engineering roles, and startups. Every job is
+  detail panel, split into three segments: matches (React roles, plus AI-native,
+  founding, product and full-stack roles that use my stack), all remote engineering roles, and startups. Every job is
   classified by role, seniority, region, salary and stack. A match gets a 0–100 score
   with the reason and quotes from the posting. Filters cover Ukraine/Europe, remote
   only, salary, AI-native roles and red flags (gambling, location limits, unpaid
@@ -89,8 +89,8 @@ flowchart LR
 - **Cheap rescans.** Each job keeps a fingerprint of its text, work arrangement and
   location. A job that was skipped before and has not changed is not evaluated again
   (on the largest board: 622 ms of CPU per check down to 33 ms).
-- **Matching and classification.** Pure TypeScript rules: React and AI-native role
-  detection, role and seniority from the title, regions from the location list
+- **Matching and classification.** Pure TypeScript rules: React, AI-native and
+  founding / product / full-stack role detection, role and seniority from the title, regions from the location list
   before the description, salary parsing, stack detection and red flags. Each match
   carries its evidence.
 - **Database access.** Every table has row-level security on and no policies. The
